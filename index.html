@@ -506,7 +506,6 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
   <nav class="tabs" aria-label="주요 화면">
     <button id="targetModeButton" class="tab main-report-tab active" data-view="dashboard" data-report-mode="target">목표달성현황</button>
     <button id="historyModeButton" class="tab main-report-tab" data-view="dashboard" data-report-mode="history">Historical Data</button>
-    <button class="tab utility-tab" data-view="validation">입력내용 확인 <span id="issueBadge" class="badge">원장 검증 전</span></button>
     <button class="tab utility-tab" data-view="settings">기준정보 관리</button>
   </nav>
 
@@ -600,6 +599,7 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
     </section>
 
     <section id="validation" class="view">
+      <span id="issueBadge" hidden></span>
       <div class="section-head"><div><p class="eyebrow">DATA CHECK</p><h2>입력내용 확인</h2></div><label class="issue-filter">확인항목<select id="issueFilter"><option value="ALL">전체</option><option value="오류">오류</option><option value="미분류">미분류</option><option value="확인">확인 필요</option></select></label></div>
       <p id="validationPending">공개본에는 실적 집계가 포함되어 있습니다. 매출원장을 불러오면 검증 결과가 표시됩니다. <a href="https://genoray-sales-report.thdtpal9812.chatgpt.site/" target="_blank" rel="noopener">내부 매출보고에서 원장 내려받기</a></p>
       <div id="validationCards" class="validation-cards"></div>
