@@ -1169,6 +1169,7 @@ function isEquipmentModel(r){const p=reportingProduct(r),s=`${r.product||''} ${p
 function officialModelGroups(rows){const groups=new Map;rows.forEach(r=>{const model=reportingProduct(r),group=officialModelGroup(r);if(!model||!isEquipmentModel(r)||group===officialModelGroupOrder.at(-1))return;if(!groups.has(group))groups.set(group,new Set);groups.get(group).add(model)});return officialModelGroupOrder.filter(label=>groups.has(label)).map(label=>({label,models:[...groups.get(label)].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}))}))}
 const officialModelNames = new Set(Object.values(officialModelsBySegment).flat());
 function popupProductName(row) {
+  if (row.publicAggregate) return ({'C-ARM':'C-arm',MAMMO:'Mammo',PANO:'Pano',CR:'CR Scanner',Sensor:'Intraoral Sensor',Standard:'Standard X-ray',Portable:'Portable X-ray','VET-CARM':'VET C-arm','VET-PORTABLE':'VET Portable X-ray','VET-STANDARD':'VET Standard X-ray'})[row.group] || row.group;
   const name = reportingProduct(row);
   return officialModelNames.has(name) ? name : '기타 제품·항목';
 }
@@ -1388,7 +1389,12 @@ function actualInsightList(title, rows, group, total) {
   return insightList(title,groupedMetrics(rows,group),total,15,!dentalSalesScope(rows));
 }
 function displayCustomer(r){const c=String(r.reportingCustomer||r.customer||'미확인').trim();return/^Genoray\s+/i.test(c)?`법인 내부거래 (${c})`:c}
-function showInsight(title){const rows=detailTransactions(),sales=sum(rows),countries=new Set(rows.map(r=>r.country).filter(x=>x&&x!=='미확인')).size,customers=new Set(rows.map(displayCustomer).filter(x=>x&&x!=='미확인')).size;insightTitle.textContent=title;insightSummary.innerHTML=`<div><span>매출액</span><strong>${eok(sales)} ${amountUnit()}</strong></div>${salesQuantityMarkup(rows)}<div><span>국가</span><strong>${fmt(countries)}개</strong></div><div><span>판매처</span><strong>${fmt(customers)}개</strong></div>`;insightBody.innerHTML=wholeCorpSalesBreakdown(rows,sales)??(actualInsightList('지역 구분',rows,salesRegion,sales)+actualInsightList('국가별 구성',rows,r=>r.country,sales)+actualInsightList('판매처 구성',rows,displayCustomer,sales)+actualInsightList('제품별 구성',rows,popupProductName,sales));insightModal.classList.add('open');insightModal.setAttribute('aria-hidden','false')}
+function publicSalesBreakdown(rows,total) {
+  return actualInsightList('법인별 실적',rows,reportingCorp,total)
+    + actualInsightList('제품군별 구성',rows,popupProductName,total)
+    + actualInsightList('법인·제품군별 실적',rows,row=>reportingCorp(row)+' · '+popupProductName(row),total);
+}
+function showInsight(title){const rows=detailTransactions(),sales=sum(rows),countries=new Set(rows.map(r=>r.country).filter(x=>x&&x!=='미확인')).size,customers=new Set(rows.map(displayCustomer).filter(x=>x&&x!=='미확인')).size;insightTitle.textContent=title;insightSummary.innerHTML=`<div><span>매출액</span><strong>${eok(sales)} ${amountUnit()}</strong></div>${salesQuantityMarkup(rows)}<div><span>국가</span><strong>${fmt(countries)}개</strong></div><div><span>판매처</span><strong>${fmt(customers)}개</strong></div>`;insightBody.innerHTML=rows.some(row=>row.publicAggregate)?publicSalesBreakdown(rows,sales):wholeCorpSalesBreakdown(rows,sales)??(actualInsightList('지역 구분',rows,salesRegion,sales)+actualInsightList('국가별 구성',rows,r=>r.country,sales)+actualInsightList('판매처 구성',rows,displayCustomer,sales)+actualInsightList(rows.some(row=>row.publicAggregate)?'제품군별 구성':'제품별 구성',rows,popupProductName,sales));insightModal.classList.add('open');insightModal.setAttribute('aria-hidden','false')}
 function targetTransactions(period){return targetRows.filter(r=>rowInPeriod(r,period)&&segmentMatches(r)&&territoryMatches(r)&&modelMatches(r)&&state.filters.tenders.includes(tenderType(r)))}
 function showTargetInsight(period,title){const p=executiveTargetPeriod(),matches=period==='cum'?p.cumulative:p.selected,rows=targetRows.filter(matches),goal=sum(rows),actual=sum(state.rows.filter(matches)),gap=goal-actual,achievement=goal?actual/goal*100:0;insightTitle.textContent=title;insightSummary.innerHTML=`<div><span>목표금액</span><strong>${eok(goal)} ${amountUnit()}</strong></div><div><span>실적</span><strong>${eok(actual)} ${amountUnit()}</strong></div><div><span>${gap>=0?'부족금액':'초과금액'}</span><strong>${eok(Math.abs(gap))} ${amountUnit()}</strong></div><div><span>달성률</span><strong>${goal?achievement.toFixed(1)+'%':'목표 미등록'}</strong></div>`;insightBody.innerHTML=insightList('법인별 목표',groupedMetrics(rows,reportingCorp),goal)+insightList('국가별 목표',groupedMetrics(rows,r=>r.country),goal)+insightList('거래처별 목표',groupedMetrics(rows,displayCustomer),goal)+insightList('제품별 목표',groupedMetrics(rows,popupProductName),goal)+insightList('제품군별 목표',groupedMetrics(rows,row=>row.productGroup),goal,Infinity,false);insightModal.classList.add('open');insightModal.setAttribute('aria-hidden','false')}
 function closeInsight(){insightModal.classList.remove('open');insightModal.setAttribute('aria-hidden','true')}
@@ -1744,7 +1750,7 @@ function showCorpPerformance(rows, goals, caption) {
        ['국가',fmt(new Set(rows.map(row=>row.country).filter(Boolean)).size)+'개'],
        ['제품',fmt(new Set(rows.map(reportingProduct)).size)+'개']];
   insightSummary.innerHTML = cards.map(([label,value])=>`<div><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('');
-  insightBody.innerHTML = wholeCorpSalesBreakdown(rows,actual) ?? (isAll
+  insightBody.innerHTML = rows.some(row=>row.publicAggregate) ? publicSalesBreakdown(rows,actual) : wholeCorpSalesBreakdown(rows,actual) ?? (isAll
     ? actualInsightList('법인별 비중',rows,reportingCorp,actual)+actualInsightList('국가별 비중',rows,row=>row.country,actual)
     : actualInsightList('국가별 비중',rows,row=>row.country,actual)+actualInsightList('제품별 비중',rows,popupProductName,actual));
   insightModal.classList.add('open');
