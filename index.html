@@ -498,10 +498,22 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
 .history-picker button,.history-picker select{width:100%;min-height:40px;padding:7px;border-radius:4px;border:1px solid #235570;background:#246481;color:#fff;font:700 13px system-ui}
 #historyPresets :is(button,select){background:#fff9df;color:#1e3446}
 .history-picker button[aria-pressed=true],#historyPresets button[aria-pressed=true]{background:#ffce3d;color:#283241;border-color:#79611f}
-.history-bars button{display:grid;grid-template-columns:90px 1fr 80px;gap:10px;align-items:center;width:100%;padding:7px;border:1px solid transparent;color:inherit;background:transparent;text-align:left;cursor:pointer}
-.history-bars button:is(:hover,:focus-visible){border-color:#2765ab;background:#eef5ff}
-.history-bars i{height:9px;background:#2866aa}
-.history-bars strong{text-align:right}
+.history-trend-panel .report-grid{display:block}
+.history-chart-scroll{overflow-x:auto;padding:4px 4px 10px}
+.history-columns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(76px,1fr);gap:6px}
+.history-column{display:grid;grid-template-rows:24px 184px minmax(28px,auto);align-items:stretch;width:100%;padding:4px;border:1px solid transparent;border-radius:3px;background:transparent;color:inherit;font:inherit;text-align:center;cursor:pointer}
+.history-column:is(:hover,:focus-visible){border-color:#2866aa;background:#edf5ff}
+.history-column strong{align-self:center;color:#164779;font-variant-numeric:tabular-nums;white-space:nowrap}
+.history-column>span:last-child{padding-top:7px;font-size:12px}
+.history-column-plot{position:relative;display:grid;grid-template-rows:var(--positive-grid) var(--negative-grid);background:repeating-linear-gradient(to top,#e9eef4 0 1px,transparent 1px 25%)}
+.history-column-positive,.history-column-negative{display:flex;flex-direction:column;align-items:center;min-height:0}
+.history-column-positive{justify-content:flex-end;border-bottom:1px solid #9bacbe}
+.history-column-negative{justify-content:flex-start}
+.history-column-plot i{display:block;width:min(40px,72%);flex:none}
+.history-product-legend{display:flex;flex-wrap:wrap;gap:12px}
+.history-product-legend span{display:flex;align-items:center;gap:5px}
+.history-product-legend i{width:10px;height:10px}
+.history-ranking-single{grid-template-columns:minmax(0,1fr)!important}
 @media(max-width:560px){#historyPresets{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body>
@@ -1283,7 +1295,7 @@ function unifiedDashboard(rows,month,cum,all){
   return`<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>실제 매출 추이</h2></div><p>선택 기간의 실제 매출과 전년 흐름을 비교합니다.</p></div>${panel('선택 기간',all?month:cum,all?'month':'cum')}</section><section id="salesBreakdown" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>법인 및 국가별 매출구조</h2></div><p>실제 매출이 어디에서 발생했는지 확인합니다.</p></div><div class="overview-grid">${breakdownRows('법인별 매출',grouped(rows,reportingCorp),'reportCorp',total)}${breakdownRows('국가별 매출 상위 30개',countrySalesRows(rows).slice(0,30),'country',total)}</div></section><section id="productBreakdown" class="dashboard-section"><div class="dashboard-section-title"><div><span>03</span><h2>사업 및 제품별 매출구조</h2></div><p>홈페이지 기준 제품명으로 실제 매출 구성을 확인합니다.</p></div><div class="business-cards">${cards}</div>${other?`<div class="segment-review-list">${other}</div>`:''}${breakdownRows('제품별 매출 상위 30개',grouped(equipmentRows,reportingProduct).slice(0,30),'reportProduct',sum(equipmentRows))}</section>`
 }
 function yearGoalSummary(rows){const years=[...(state.filters.years||[state.filters.year])].map(Number).sort((a,b)=>a-b);if(years.length<2)return'';const cards=years.map(year=>{const actual=sum(rows.filter(r=>+r.year===year)),goal=sum(targetRows.filter(r=>+r.year===year&&rowInPeriod(r,'month')&&segmentMatches(r)&&territoryMatches(r)&&modelMatches(r)&&state.filters.tenders.includes(tenderType(r)))),rate=goal?actual/goal*100:null;return`<article class="year-goal-card"><h3>${year}년</h3><div><span>목표</span><strong>${goal?eok(goal):'미등록'}${goal?` <small>${amountUnit()}</small>`:''}</strong></div><div><span>실적</span><strong>${eok(actual)} <small>${amountUnit()}</small></strong></div><div><span>달성률</span><strong class="${rate!==null&&rate>=100?'positive':''}">${rate===null?'비교 불가':rate.toFixed(1)+'%'}</strong></div></article>`}).join('');return`<section class="year-goal-summary"><div class="year-goal-title"><h2>연도별 목표 달성 현황</h2><p>선택한 연도의 목표와 실적을 각각 비교합니다.</p></div><div class="year-goal-grid">${cards}</div></section>`}
-function panel(label,s,period){const showTarget=state.reportMode==='target',t=showTarget?target(period):0,actual=s.global+s.domestic,max=Math.max(t,actual,1),trend=trendSvg(period),selectedMonths=(state.filters.months||[]).filter(m=>m!=='ALL').map(Number),showMonthBreakdown=selectedMonths.length>1&&(state.filters.years||[]).length===1,isRange=state.filters.periodMode!=='POINT',range=state.filters.month==='ALL'?allMonthsLabel():(period==='month'?state.filters.month+'월':'1~'+state.filters.month+'월'),caption=isRange?selectedPeriodLabel():`${state.filters.year}년 ${range}`;return`<article class="report-panel"><div class="report-title"><h3>${isRange?'선택 기간':label} 실적</h3><span>${caption} · 단위 ${amountUnit()}</span></div><div class="report-grid${showMonthBreakdown?' three-chart':''}"><div class="chart-block"><div class="chart-label">${showTarget?'목표 대비 실적':'실적 구성'} (단위 ${amountUnit()})</div>${showTarget?bar('목표',t,0,0,t,max,period):''}${bar('실적',s.global,s.domestic,0,actual,max,period)}<div class="legend"><span><i style="background:var(--blue)"></i>Global</span>${s.domestic?'<span><i style="background:var(--green)"></i>국내</span>':''}</div></div>${showMonthBreakdown?`<div class="chart-block"><div class="chart-label">선택 월별 실적 (단위 ${amountUnit()}) · 점을 누르면 월별 구성 표시</div>${selectedMonthTrendSvg()}</div>`:''}<div class="chart-block"><div class="chart-label">${state.reportMode==='history'?historyModes[historyView.unit][0]+' 실적 추이':'최근 10년 연도별 추이'} (단위 ${amountUnit()}) · 막대를 누르면 구성 표시</div>${trend}</div></div></article>`}
+function panel(label,s,period){if(state.reportMode==='history')return historicalTrendPanel(period);const showTarget=state.reportMode==='target',t=showTarget?target(period):0,actual=s.global+s.domestic,max=Math.max(t,actual,1),trend=trendSvg(period),selectedMonths=(state.filters.months||[]).filter(m=>m!=='ALL').map(Number),showMonthBreakdown=selectedMonths.length>1&&(state.filters.years||[]).length===1,isRange=state.filters.periodMode!=='POINT',range=state.filters.month==='ALL'?allMonthsLabel():(period==='month'?state.filters.month+'월':'1~'+state.filters.month+'월'),caption=isRange?selectedPeriodLabel():`${state.filters.year}년 ${range}`;return`<article class="report-panel"><div class="report-title"><h3>${isRange?'선택 기간':label} 실적</h3><span>${caption} · 단위 ${amountUnit()}</span></div><div class="report-grid${showMonthBreakdown?' three-chart':''}"><div class="chart-block"><div class="chart-label">${showTarget?'목표 대비 실적':'실적 구성'} (단위 ${amountUnit()})</div>${showTarget?bar('목표',t,0,0,t,max,period):''}${bar('실적',s.global,s.domestic,0,actual,max,period)}<div class="legend"><span><i style="background:var(--blue)"></i>Global</span>${s.domestic?'<span><i style="background:var(--green)"></i>국내</span>':''}</div></div>${showMonthBreakdown?`<div class="chart-block"><div class="chart-label">선택 월별 실적 (단위 ${amountUnit()}) · 점을 누르면 월별 구성 표시</div>${selectedMonthTrendSvg()}</div>`:''}<div class="chart-block"><div class="chart-label">${state.reportMode==='history'?historyModes[historyView.unit][0]+' 실적 추이':'최근 10년 연도별 추이'} (단위 ${amountUnit()}) · 막대를 누르면 구성 표시</div>${trend}</div></div></article>`}
 function bar(name,g,d,o,total,max,period){const targetOnly=name==='목표';const parts=targetOnly?`<div class="stack-part" style="width:${Math.max(0,total/max*100)}%;background:#9fa6ae"></div>`:`<div class="stack-part global" style="width:${Math.max(0,g/max*100)}%" onclick="event.stopPropagation();drill('${period}','Global')"></div><div class="stack-part domestic" style="width:${Math.max(0,d/max*100)}%" onclick="event.stopPropagation();drill('${period}','Domestic')"></div>${o?`<div class="stack-part other" style="width:${Math.max(0,o/max*100)}%"></div>`:''}`;return`<div class="stack-row"${targetOnly?` role="button" tabindex="0" aria-label="목표금액 보기" onclick="event.stopPropagation();showChartGoal('${period}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();this.click()}"`: ''}><span class="stack-label">${name}</span><div class="stack-track" ${targetOnly?'':'title="상세 거래 조회"'}>${parts}</div><b class="stack-value">${eok(total)}</b></div>`}
 function trendSvg(period){return tenYearTrendSvg(period)}
 function tenYearTrendSvg(period){const endYear=Math.max(...(state.filters.years?.length?state.filters.years:[+state.filters.year])),years=Array.from({length:Math.min(10,endYear-2015)},(_,i)=>Math.max(2016,endYear-9)+i),vals=years.map(year=>sum(trendPeriodRows(state.rows,year,period))/amountScale()),W=640,H=200,left=34,right=14,top=24,bottom=30,plotW=W-left-right,plotH=H-top-bottom,mx=Math.max(...vals,1),step=plotW/years.length,barW=Math.min(38,step*.62),y=v=>top+plotH-v/mx*plotH;let grids='';for(let i=0;i<4;i++){const gy=top+i*plotH/3;grids+=`<line class="grid-line" x1="${left}" y1="${gy}" x2="${W-right}" y2="${gy}"/>`};const bars=vals.map((v,i)=>{const x=left+i*step+(step-barW)/2,h=Math.max(v?2:0,top+plotH-y(v)),label=v?v.toFixed(1):'-';return`<g class="annual-bar" onclick="event.stopPropagation();yearDrill(${years[i]},'${period}')"><rect x="${x}" y="${y(v)}" width="${barW}" height="${h}" rx="2"/><text class="bar-value" x="${x+barW/2}" y="${Math.max(13,y(v)-6)}" text-anchor="middle">${label}</text><text class="bar-year" x="${x+barW/2}" y="${H-9}" text-anchor="middle">${years[i]}</text></g>`}).join('');return`<svg class="trend-svg annual-bars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grids}${bars}</svg>`}
@@ -1898,21 +1910,80 @@ function showHistoryBucket(first,last){
   const rows=historicalRows('month').filter(row=>{const i=historyIndex(row.year,row.month);return i>=first&&i<=last;});
   showCorpPerformance(rows,[],historyBucketName(first));
 }
-const oldTrendSvg=trendSvg;
-trendSvg=period=>{
-  if(state.reportMode!=='history'||state.filters.periodMode!=='CUSTOM')return oldTrendSvg(period);
+const historySeries = [
+  ['C-ARM','C-arm','#205ea5'],
+  ['MAMMO','Mammo','#9a4e85'],
+  ['Dental','Dental','#21806a'],
+  ['VET','VET','#b66c20'],
+  ['Other','기타','#657a8e']
+];
+function historicalTrendPanel(period) {
+  const heading=historyModes[historyView.unit][0]+' 실적 추이';
+  return '<article class="report-panel history-trend-panel"><div class="report-title"><h3>'+heading+'</h3><span>'+esc(selectedPeriodLabel())+' · 단위 '+amountUnit()+'</span></div>'
+    +'<div class="report-grid"><div class="chart-block">'+historyTrendColumns(period)+'</div></div></article>';
+}
+function historyTrendColumns() {
   const start=historyParse(state.filters.periodStart),end=historyParse(state.filters.periodEnd),step=historyModes[historyView.unit][2];
-  const totals=new Map();
-  for(let at=Math.floor(start/step)*step;at<=end;at+=step)totals.set(at,0);
+  const buckets=new Map(), used=new Set();
+  for(let i=Math.floor(start/step)*step;i<=end;i+=step)buckets.set(i,new Map(historySeries.map(([key])=>[key,0])));
   for(const row of historicalRows('month')){
-    const key=Math.floor(historyIndex(row.year,row.month)/step)*step;
-    if(totals.has(key))totals.set(key,totals.get(key)+val(row));
+    const i=Math.floor(historyIndex(row.year,row.month)/step)*step;
+    const bucket=buckets.get(i);
+    if(!bucket)continue;
+    const business=businessSegment(row), key=bucket.has(business)?business:'Other';
+    bucket.set(key,bucket.get(key)+val(row));
   }
-  const max=Math.max(1,...Array.from(totals.values(),Math.abs));
-  return '<div class="history-bars">'+[...totals].map(([i,amount])=>'<button type="button" onclick="showHistoryBucket('+i+','+(i+step-1)+')"><span>'+historyBucketName(i)+'</span><i style="width:'+(Math.abs(amount)/max*100).toFixed(2)+'%"></i><strong>'+eok(amount)+'</strong></button>').join('')+'</div>';
-};
+  let maxPos=0,maxNeg=0;
+  for(const bucket of buckets.values()){
+    let pos=0,neg=0;
+    for(const [group,value] of bucket){
+      if(value!==0)used.add(group);
+      if(value>0)pos+=value;else neg-=value;
+    }
+    maxPos=Math.max(maxPos,pos);maxNeg=Math.max(maxNeg,neg);
+  }
+  const across=Math.max(1,maxPos+maxNeg);
+  const legend=historySeries.filter(([key])=>used.has(key)).map(([,name,color])=>'<span><i style="background:'+color+'"></i>'+name+'</span>').join('');
+  const columns=[...buckets].map(([i,bucket])=>{
+    const label=historyBucketName(i), total=[...bucket.values()].reduce((acc,n)=>acc+n,0);
+    const getSegments=positive=>historySeries.map(([key,name,color])=>{
+      const value=bucket.get(key);
+      if(!value||(value>0)!==positive)return '';
+      const size=Math.abs(value)/(positive?maxPos:maxNeg)*100;
+      return '<i style="height:'+size.toFixed(4)+'%;background:'+color+'" title="'+name+' '+eok(value)+' '+amountUnit()+'"></i>';
+    }).join('');
+    return '<button type="button" class="history-column" onclick="showHistoryBucket('+i+','+(i+step-1)+')" aria-label="'+label+' '+eok(total)+' '+amountUnit()+' 구성 보기"><strong>'+eok(total)+'</strong>'
+      +'<span class="history-column-plot" style="--positive-grid:'+(maxNeg?maxPos/across*100:100)+'%;--negative-grid:'+(maxNeg/across*100)+'%"><span class="history-column-positive">'+getSegments(true)+'</span><span class="history-column-negative">'+getSegments(false)+'</span></span>'
+      +'<span>'+label+'</span></button>';
+  }).join('');
+  return '<div class="history-product-legend" aria-label="제품군">'+legend+'</div><div class="history-chart-scroll"><div class="history-columns">'+columns+'</div></div>';
+}
+function hideUnneededHistoricalRankings(){
+  const section=document.getElementById('salesBreakdown');
+  if(!section)return;
+  const grid=section.querySelector('.overview-grid');
+  if(!grid)return;
+  const rows=historicalRows('month');
+  const hasEntities=new Set(rows.map(reportingCorp).filter(name=>name&&name!=='미확인')).size>1;
+  const hasCountries=new Set(rows.map(row=>row.country).filter(name=>name&&name!=='미확인')).size>1;
+  if(!hasEntities&&!hasCountries){
+    section.remove();
+    const next=document.querySelector('#productBreakdown .dashboard-section-title span');
+    if(next)next.textContent='02';
+    return;
+  }
+  if(!hasCountries)grid.children[1]?.remove();
+  if(!hasEntities)grid.children[0]?.remove();
+  if(!hasEntities||!hasCountries)grid.classList.add('history-ranking-single');
+}
 const oldHistoryRender=render;
-render=()=>{renderHistoryControls();oldHistoryRender();};
+render=()=>{
+  renderHistoryControls();oldHistoryRender();
+  if(state.reportMode==='history'){
+    document.querySelector('.headline').hidden=true;
+    hideUnneededHistoricalRankings();
+  }
+};
 
 seed();render();
 
