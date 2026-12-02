@@ -1509,15 +1509,18 @@ function compareCorporations(a,b){
   };
   return rank(a)-rank(b);
 }
-function reportingCorp(row) {if(row.publicAggregate)return row.region||row.corp;
-  if (state.reportPerspective === 'product'||state.reportPerspective === 'corp') {
-    const regional = regionalCorporationName(row);
-    if (regional) return regional;
+function reportingCorp(row) {
+  const domestic=row.market==='Domestic'||row.country==='대한민국'||row.country==='한국';
+  if(domestic){
+    if(modelSegment(row)==='ENT')return '국내 ENT';
+    return ({'C-ARM':'국내 M',MAMMO:'국내 Mammo',Dental:'국내 Dental',VET:'국내 VET'})[businessSegment(row)]||'국내 기타';
   }
-  if (row.country !== '대한민국' && row.country !== '한국' && row.market !== 'Domestic') return row.corp || '미확인';
-  if (modelSegment(row) === 'ENT') return '국내 ENT';
-  const segment = businessSegment(row);
-  return ({'C-ARM':'국내 M', MAMMO:'국내 Mammo', Dental:'국내 Dental', VET:'국내 VET'})[segment] || '국내 기타';
+  if(row.publicAggregate)return row.region||row.corp;
+  if(state.reportPerspective==='product'||state.reportPerspective==='corp'){
+    const regional=regionalCorporationName(row);
+    if(regional)return regional;
+  }
+  return row.corp||'미확인';
 }
 function shortRegionLabel(value) {
   if (/^국내 M$/i.test(value)) return '국내 C-arm';
