@@ -1587,7 +1587,7 @@ function showReportQuantity() {
 function insightList(title, items, total, limit=15, quantity=true) {
   quantity=quantity&&showReportQuantity();
   if(title.startsWith('제품군별'))items=[...items].sort((a,b)=>groupRank(a.name)-groupRank(b.name));
-  const countryList=title==='국가별 실적'||title==='국가별 구성';
+  const countryList=title.startsWith('국가별 ');
   const renderRow=item=>`<div><span>${esc(shortRegionLabel(item.name))}</span><b>${eok(item.sales)} ${amountUnit()}</b>${quantity?`<em>${fmt(item.qty)}대</em>`:''}<small>${total?(item.sales/total*100).toFixed(1):'0.0'}%</small></div>`;
   const visible=items.slice(0,title.startsWith('법인별')?Infinity:limit).map(renderRow).join('')||'<div><span>해당 항목 없음</span></div>';
   const expandable=countryList&&items.length>limit;
