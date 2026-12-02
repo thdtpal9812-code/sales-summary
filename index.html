@@ -1531,7 +1531,7 @@ function wholeCorpSalesBreakdown(rows, total) {
     const ordered = order.map(name=>byName.get(name) || {name,sales:0,qty:0});
     ordered.push(...metrics.filter(item=>!order.includes(item.name)));
     return insightList('법인·사업군별 실적',ordered,total,ordered.length,!dentalSalesScope(rows))
-      + insightList('국가별 실적',groupedMetrics(rows,row=>row.country),total,Infinity,!dentalSalesScope(rows));
+      + insightList('국가별 실적',groupedMetrics(rows,row=>row.country),total,15,!dentalSalesScope(rows));
   }
   const regions = entity === 'GAI' ? ['US','LATAM'] : entity === 'GEG' ? ['Europe','Russia'] : ['직판','Morita','GC'];
   const regionOf = row => {
@@ -1552,7 +1552,7 @@ function wholeCorpSalesBreakdown(rows, total) {
   });
   ordered.push(...metrics.filter(item => !order.includes(item.name)));
   return insightList(entity+' 구분별 실적',ordered,total,ordered.length,!dentalSalesScope(rows))
-    + insightList('국가별 실적',groupedMetrics(rows,row=>row.country),total,Infinity,!dentalSalesScope(rows));
+    + insightList('국가별 실적',groupedMetrics(rows,row=>row.country),total,15,!dentalSalesScope(rows));
 }
 function showReportQuantity() {
   return state.reportPerspective!=='corp';
@@ -1986,7 +1986,7 @@ function headlineActualBreakdown(rows,countryRows,total,cumulative){
   const months=groupedMetrics(rows,row=>row.month+'월').sort((a,b)=>parseInt(a.name,10)-parseInt(b.name,10));
   const monthSection=cumulative?insightList('월별 실적',months,total,12,!dentalSalesScope(rows)):'';
   const countries=groupedMetrics(countryRows,row=>row.country);
-  const countrySection=insightList('국가별 실적',countries,sum(countryRows),Infinity,
+  const countrySection=insightList('국가별 실적',countries,sum(countryRows),15,
     !rows.some(row=>row.publicAggregate)&&!dentalSalesScope(countryRows));
   return monthSection+actualInsightList('법인별 실적',rows,reportingCorp,total)+countrySection
     +actualInsightList('제품군별 실적',rows,reportBusinessSegment,total)
