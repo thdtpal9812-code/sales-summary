@@ -515,12 +515,12 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
 .history-product-legend i{width:10px;height:10px}
 .history-ranking-single{grid-template-columns:minmax(0,1fr)!important}
 @media(max-width:560px){#historyPresets{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style><style>.target-contribution-period+ .target-contribution-period{margin-top:22px}.target-contribution-period>h3{margin:12px 0 8px;color:#154878;font-size:16px}</style></head>
+</style><style>.target-contribution-period+ .target-contribution-period{margin-top:22px}.target-contribution-period>h3{margin:12px 0 8px;color:#154878;font-size:16px}</style><style>#reportHome{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}#reportHome:hover{text-decoration:underline}#reportHome:focus-visible{outline:2px solid #2668ab;outline-offset:4px}</style></head>
 <body>
   <header class="topbar">
     <div>
       <p class="eyebrow">GENORAY · INTERNAL</p>
-      <h1>매출보고</h1>
+      <h1><button id="reportHome" type="button" aria-label="매출보고 홈">매출보고</button></h1>
     </div>
     <div class="top-actions">
       <span id="dataStatus" class="status">예시 데이터</span>
@@ -1930,9 +1930,9 @@ function showHistoryBucket(first,last){
 }
 const historySeries = [
   ['C-ARM','C-arm','#205ea5'],
-  ['MAMMO','Mammo','#9a4e85'],
+  ['MAMMO','Mammo','#ff9f43'],
   ['Dental','Dental','#21806a'],
-  ['VET','VET','#b66c20'],
+  ['VET','VET','#fff'],
   ['Other','기타','#657a8e']
 ];
 function historicalTrendPanel(period) {
@@ -1961,14 +1961,14 @@ function historyTrendColumns() {
     maxPos=Math.max(maxPos,pos);maxNeg=Math.max(maxNeg,neg);
   }
   const across=Math.max(1,maxPos+maxNeg);
-  const legend=historySeries.filter(([key])=>used.has(key)).map(([,name,color])=>'<span><i style="background:'+color+'"></i>'+name+'</span>').join('');
+  const legend=historySeries.filter(([key])=>used.has(key)).map(([,name,color])=>'<span><i style="background:'+color+(color==='#fff'?';box-shadow:inset 0 0 0 1px #66788a':'')+'"></i>'+name+'</span>').join('');
   const columns=[...buckets].map(([i,bucket])=>{
     const label=historyBucketName(i), total=[...bucket.values()].reduce((acc,n)=>acc+n,0);
     const getSegments=positive=>historySeries.map(([key,name,color])=>{
       const value=bucket.get(key);
       if(!value||(value>0)!==positive)return '';
       const size=Math.abs(value)/(positive?maxPos:maxNeg)*100;
-      return '<i style="height:'+size.toFixed(4)+'%;background:'+color+'" title="'+name+' '+eok(value)+' '+amountUnit()+'"></i>';
+      return '<i style="height:'+size.toFixed(4)+'%;background:'+color+(key==='VET'?';box-shadow:inset 0 0 0 1px #66788a':'')+'" title="'+name+' '+eok(value)+' '+amountUnit()+'"></i>';
     }).join('');
     return '<button type="button" class="history-column" onclick="showHistoryBucket('+i+','+(i+step-1)+')" aria-label="'+label+' '+eok(total)+' '+amountUnit()+' 구성 보기"><strong>'+eok(total)+'</strong>'
       +'<span class="history-column-plot" style="--positive-grid:'+(maxNeg?maxPos/across*100:100)+'%;--negative-grid:'+(maxNeg/across*100)+'%"><span class="history-column-positive">'+getSegments(true)+'</span><span class="history-column-negative">'+getSegments(false)+'</span></span>'
@@ -2003,7 +2003,23 @@ render=()=>{
   }
 };
 
-seed();render();
+seed();
+const startupPeriod = {periodStart:state.filters.periodStart,periodEnd:state.filters.periodEnd};
+document.getElementById('reportHome').onclick = () => {
+  closeInsight();
+  closeFilters();
+  const year = Math.max(2026,...state.rows.map(row=>row.year));
+  Object.assign(state.filters,startupPeriod,{year,years:[year],periodMode:'POINT',month:'ALL',months:['ALL'],
+    segments:['ALL'],territories:['ALL'],models:['ALL'],cephalo:['ALL'],tenders:['Private','Tender','미확인'],currency:'KRW'});
+  Object.assign(historyView,{unit:'year',anchor:null,preset:'10',targetPeriod:null});
+  Object.assign(state,{reportMode:'target',reportModeChosen:true,reportPerspective:null,fxMode:'plan',detailFilter:null,page:1});
+  localCurrencyView=false;
+  switchView('dashboard');
+  window.scrollTo(0,0);
+  render();
+  choosePerspective('corp');
+};
+render();
 
 
 
@@ -2042,9 +2058,9 @@ seed();render();
 #assistantForm button{border:0;border-radius:4px;background:#155799;color:#fff;padding:8px 12px;font:inherit;cursor:pointer}
 
 </style>
-  <button id="assistantLauncher" type="button" aria-expanded="false" aria-controls="assistantPanel">AI에게 물어보기</button>
+  <button id="assistantLauncher" type="button" aria-expanded="false" aria-controls="assistantPanel">챗봇</button>
   <section id="assistantPanel" aria-labelledby="assistantTitle" hidden>
-    <header><h2 id="assistantTitle">AI에게 물어보기</h2><button id="assistantClose" type="button" aria-label="채팅 닫기">×</button></header>
+    <header><h2 id="assistantTitle">챗봇</h2><button id="assistantClose" type="button" aria-label="채팅 닫기">×</button></header>
     <div id="assistantMessages" role="log" aria-live="polite">
       <p>현재 조회 조건의 매출 실적을 물어보세요. 거래처별 실적은 매출원장을 불러온 후 확인할 수 있습니다.</p>
     </div>
