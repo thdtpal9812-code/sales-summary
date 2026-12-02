@@ -590,6 +590,36 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
 
 </style>
 <style>.annual-stacked .annual-bar:hover rect{transform:none}</style>
+<style>
+#targetContribution .corporation-sales-panel .product-sales-row {
+  grid-template-columns: 22px minmax(0, 1fr) minmax(0, .75fr) minmax(0, 44%);
+  gap: 10px;
+}
+#targetContribution .corporation-sales-panel .product-sales-numbers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
+  gap: 8px;
+  align-items: center;
+}
+#targetContribution .corporation-sales-panel .breakdown-value,
+#targetContribution .corporation-sales-panel .breakdown-share {
+  text-align: center;
+  white-space: nowrap;
+}
+#targetContribution .corporation-sales-panel .breakdown-value {
+  font-size: clamp(13px, 1.15vw, 19px);
+}
+#targetContribution .corporation-sales-panel .breakdown-share {
+  font-size: clamp(11px, .9vw, 14px);
+}
+@media (max-width: 550px) {
+  #targetContribution .corporation-sales-panel .product-sales-row {
+    grid-template-columns: 16px minmax(0, 1fr) minmax(0, .46fr) minmax(0, 46%);
+    gap: 5px;
+  }
+  #targetContribution .corporation-sales-panel .product-sales-numbers { gap: 3px; }
+}
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -1034,7 +1064,7 @@ function latestComparableMonth() {
   if (latestMonthCache.key === key) return latestMonthCache.value;
   const latest = {Domestic:0,Global:0};
   for (const row of state.rows) {
-    if (row.year === year && Object.hasOwn(latest,row.market)) latest[row.market] = Math.max(latest[row.market],row.month);
+    if (!plannedRows.has(row) && row.year === year && Object.hasOwn(latest,row.market)) latest[row.market] = Math.max(latest[row.market],row.month);
   }
   const closingMonths = Object.values(latest).filter(Boolean);
   const value = closingMonths.length ? Math.min(...closingMonths) : 12;
@@ -1042,7 +1072,8 @@ function latestComparableMonth() {
   return value;
 }
 function allMonthsLabel() {
-  return `전체(1~${latestComparableMonth()}월)`;
+  const month=latestComparableMonth();
+  return month===12?'전체':`1~${month}월`;
 }
 function rowInPeriod(r,period='month'){const f=state.filters;if(f.periodMode==='CUSTOM'){const start=+(f.periodStart||'2016-01').replace('-',''),end=+(f.periodEnd||'2026-09').replace('-',''),key=periodKey(r.year,r.month);return key>=Math.min(start,end)&&key<=Math.max(start,end)}const years=f.years?.length?f.years:[+f.year],months=f.months?.length?f.months:[f.month],all=months.includes('ALL')||f.month==='ALL',end=all?latestComparableMonth():Math.max(...months.map(Number));return years.includes(+r.year)&&(all?r.month<=end:(period==='month'?months.map(Number).includes(+r.month):r.month<=end))}
 function segmentMatches(r){const ss=state.filters.segments,area=businessSegment(r);return ss.includes('ALL')||ss.includes('M-TOTAL')&&['C-ARM','MAMMO'].includes(area)||ss.includes('D-TOTAL')&&area==='Dental'||ss.includes('V-TOTAL')&&area==='VET'||ss.includes(modelSegment(r))}
@@ -1411,7 +1442,7 @@ function productContributionPanels(rows, names, period) {
   }).join('')}</div>`;
 }
 function breakdownRows(title,items,field,total,segment){return productSalesRows(title,items,total,field,segment)}
-function productSalesRows(title,items,total,field,segment){const listId=segment?`productSalesList-${segment}`:"productSalesList";const max=Math.max(...items.map(x=>x.value),1);return`<section class="breakdown-panel product-sales-panel"><div class="breakdown-head"><h3>${title}</h3><span>금액을 선택하면 거래내역을 확인할 수 있습니다. · ${field==='country'&&localCurrencyView&&state.filters.currency==='KRW'?'금액은 현지통화 우선 · 순위 및 비중은 원화 기준':`단위 ${amountUnit()}`}</span></div><div class="product-sales-list" id="${listId}">${items.map((x,index)=>{const key=encodeURIComponent(x.name).replace(/'/g,'%27');return`<div class="breakdown-item product-sales-row" ${index>=10?'hidden':''} ${field==='reportCorp'?'role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click()}"':''} onclick="dimensionDrill('${field}',decodeURIComponent('${key}'),'${segment||''}',this.closest('[data-target-detail-period]')?.dataset.targetDetailPeriod)"><span class="product-sales-rank">${index+1}</span><b class="product-sales-name" title="${esc(shortRegionLabel(x.name))}">${esc(shortRegionLabel(x.name))}</b><span class="breakdown-bar"><i style="width:${x.value/max*100}%"></i></span><span class="product-sales-numbers"><strong class="breakdown-value">${x.localAmount?esc(x.localAmount):eok(x.value)}</strong><span class="breakdown-share">${total?(x.value/total*100).toFixed(1):'0.0'}%</span></span></div>`}).join('')||'<div class="product-sales-empty">해당 실적이 없습니다.</div>'}</div>${items.length>10?`<div class="product-sales-footer"><button type="button" aria-expanded="false" aria-controls="${listId}" data-collapsed-label="전체 ${field==='reportProduct'?30:items.length}개 보기" onclick="toggleProductSales(this)">전체 ${field==='reportProduct'?30:items.length}개 보기</button></div>`:''}</section>`}
+function productSalesRows(title,items,total,field,segment){const listId=segment?`productSalesList-${segment}`:"productSalesList";const max=Math.max(...items.map(x=>x.value),1);return`<section class="breakdown-panel product-sales-panel${field==='reportCorp'?' corporation-sales-panel':''}"><div class="breakdown-head"><h3>${title}</h3><span>금액을 선택하면 거래내역을 확인할 수 있습니다. · ${field==='country'&&localCurrencyView&&state.filters.currency==='KRW'?'금액은 현지통화 우선 · 순위 및 비중은 원화 기준':`단위 ${amountUnit()}`}</span></div><div class="product-sales-list" id="${listId}">${items.map((x,index)=>{const key=encodeURIComponent(x.name).replace(/'/g,'%27');return`<div class="breakdown-item product-sales-row" ${index>=10?'hidden':''} ${field==='reportCorp'?'role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click()}"':''} onclick="dimensionDrill('${field}',decodeURIComponent('${key}'),'${segment||''}',this.closest('[data-target-detail-period]')?.dataset.targetDetailPeriod)"><span class="product-sales-rank">${index+1}</span><b class="product-sales-name" title="${esc(shortRegionLabel(x.name))}">${esc(shortRegionLabel(x.name))}</b><span class="breakdown-bar"><i style="width:${x.value/max*100}%"></i></span><span class="product-sales-numbers"><strong class="breakdown-value">${x.localAmount?esc(x.localAmount):eok(x.value)}</strong><span class="breakdown-share">${total?(x.value/total*100).toFixed(1):'0.0'}%</span></span></div>`}).join('')||'<div class="product-sales-empty">해당 실적이 없습니다.</div>'}</div>${items.length>10?`<div class="product-sales-footer"><button type="button" aria-expanded="false" aria-controls="${listId}" data-collapsed-label="전체 ${field==='reportProduct'?30:items.length}개 보기" onclick="toggleProductSales(this)">전체 ${field==='reportProduct'?30:items.length}개 보기</button></div>`:''}</section>`}
 function toggleProductSales(button){const expanded=button.getAttribute('aria-expanded')!=='true';button.closest('.product-sales-panel').querySelectorAll('.product-sales-row').forEach((row,index)=>{if(index>=10)row.hidden=!expanded});button.setAttribute('aria-expanded',String(expanded));button.textContent=expanded?'상위 10개만 보기':button.dataset.collapsedLabel}
 function unifiedDashboard(rows,month,cum,all){
   const total=sum(rows),segments=grouped(rows,reportBusinessSegment),names=reportBusinessGroups();
@@ -1867,7 +1898,7 @@ function renderSelectedScope() {
   const selectedYears = [...(years?.length ? years : [year])].sort((a,b)=>a-b);
   const selectedMonths = months?.length ? months : [month];
   const yearText = selectedYears.map(value=>value+'년').join(', ');
-  const monthText = selectedMonths.includes('ALL') ? `1~${latestComparableMonth()}월 전체`
+  const monthText = selectedMonths.includes('ALL') ? allMonthsLabel()
     : [...selectedMonths].sort((a,b)=>a-b).map(value=>value+'월').join(', ');
   document.getElementById('selectedScopePeriod').textContent = periodMode === 'CUSTOM'
     ? selectedPeriodLabel() : `${yearText} · ${monthText}`;
@@ -1992,7 +2023,7 @@ function executiveTargetPeriod() {
   const crossYear = custom && !f.periodStart.startsWith(year+'-') || !custom && f.years.length>1;
   const label = crossYear ? selectedPeriodLabel() : custom
     ? formatSelectedMonths(Array.from({length:monthNo-Number(f.periodStart.slice(5))+1},(_,i)=>Number(f.periodStart.slice(5))+i))
-    : formatSelectedMonths(all?['ALL']:months);
+    : all ? allMonthsLabel() : formatSelectedMonths(months);
   const multiple = crossYear || (custom ? f.periodStart !== f.periodEnd : months.length > 1);
   const selected = row => (custom || crossYear ? rowInPeriod(row,'month') : row.year===year&&months.includes(row.month)) && executiveRowMatch(row);
   const cumulative = row => row.year===year && row.month<=monthNo && executiveRowMatch(row);
