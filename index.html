@@ -1306,7 +1306,7 @@ function modelSegment(r){
   if(/SENSOR|GIX/.test(text))return'Sensor';
   if(/\bCR\b|GEN-X\s*CR|SCANX/.test(text))return'CR';
   if(/STANDARD|\bDVAS\b/.test(text))return'Standard';
-  if(/\bP[23]\b|PORT-?X|PORTABLE|INTRAORAL\s+X-RAY/.test(text))return'Portable';
+  if(/\bP[23]\b|\bPORT\b|PORT-?X|PORTABLE|INTRAORAL\s+X-RAY/.test(text))return'Portable';
   
   if(/3D|CBCT|GT[- ]?300|PAPAYA\+/.test(text))return'CBCT';
   return'PANO';
