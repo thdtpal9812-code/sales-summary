@@ -2145,18 +2145,17 @@ function contributionBusinessMatches(row,name){
     ? businessSegment(row)==='Dental'&&dentalReportGroups.includes(reportProductGroup(row))
     : reportBusinessSegment(row)===name;
 }
-function achievementBar(name,actual,goal,detailAction,secondary){
+function achievementBar(name,actual,goal,detailAction,prior){
   const rate=goal>0?actual/goal*100:null;
   const width=Math.max(0,Math.min(rate||0,100));
-  return `<button class="target-progress-row" type="button" onclick="${esc(detailAction)}"><span>${esc(name)}</span><div aria-hidden="true"><i style="width:${width}%"></i></div><strong class="${performanceTone(rate,100)}">${rate===null?'목표 미등록':rate.toFixed(1)+'%'}</strong><small>${secondary}</small></button>`;
+  return `<button class="target-progress-row" type="button" onclick="${esc(detailAction)}"><span>${esc(name)}</span><div aria-hidden="true"><i style="width:${width}%"></i></div><strong class="${performanceTone(rate,100)}">${rate===null?'목표 미등록':rate.toFixed(1)+'%'}</strong><small>목표 ${eok(goal)} · 실적 ${eok(actual)} ${amountUnit()}<br>전년 대비 ${growthMarkup(actual,prior)}</small></button>`;
 }
 function targetProgressSection(actualRows,goalRows,period){
   const prior=priorExecutiveRows(period);
   const businessItems=reportBusinessGroups().map(name=>{
     const matches=row=>contributionBusinessMatches(row,name);
     const actual=sum(actualRows.filter(matches)),goal=sum(goalRows.filter(matches));
-    const secondary=`목표 ${eok(goal)} · 실적 ${eok(actual)} ${amountUnit()}<br>전년 대비 ${growthMarkup(actual,sum(prior.filter(matches)))}`;
-    return achievementBar(name,actual,goal,`showBusinessGoalInsight(${JSON.stringify(name)},'${period}')`,secondary);
+    return achievementBar(name,actual,goal,`showBusinessGoalInsight(${JSON.stringify(name)},'${period}')`,sum(prior.filter(matches)));
   }).join('');
   const actualByCorp=priorAmounts(actualRows,overviewCorporation);
   const goalByCorp=priorAmounts(goalRows,overviewCorporation);
@@ -2164,8 +2163,7 @@ function targetProgressSection(actualRows,goalRows,period){
   const names=[...new Set([...actualByCorp.keys(),...goalByCorp.keys()])].filter(name=>!isOtherLabel(name)).sort(compareCorporations);
   const corporationItems=names.map(name=>{
     const actual=actualByCorp.get(name)||0,goal=goalByCorp.get(name)||0;
-    return achievementBar(name,actual,goal,`showCorporationSalesDetail(${JSON.stringify(name)},'${period}')`,
-      `전년 대비 ${growthMarkup(actual,priorByCorp.get(name))}`);
+    return achievementBar(name,actual,goal,`showCorporationSalesDetail(${JSON.stringify(name)},'${period}')`,priorByCorp.get(name));
   }).join('')||'<p class="product-sales-empty">해당 목표·실적이 없습니다.</p>';
   return `<div class="target-corp-grid"><section class="target-progress-panel"><div class="breakdown-head"><h3>사업군별 목표 달성</h3><span>사업군을 누르면 목표·실적 상세를 볼 수 있습니다.</span></div>${businessItems}</section><section class="target-progress-panel"><div class="breakdown-head"><h3>법인별 실적현황</h3><span>목표 대비 달성률 · 법인을 누르면 실적 상세를 볼 수 있습니다.</span></div>${corporationItems}</section></div>`;
 }
