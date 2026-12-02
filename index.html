@@ -2076,13 +2076,13 @@ function showCorporationSalesDetail(name,period) {
 }
 function corporationSalesList(title,items,quantity,fullWidth){
   const country=!quantity, limit=country?15:Infinity, extra=items.length>limit;
-  const columns=quantity?'minmax(0,1fr) auto auto':'minmax(0,1fr) auto';
+  const columns=quantity?'minmax(0,1fr) minmax(0,28%) minmax(0,24%)':'minmax(0,1fr) minmax(0,46%)';
   const amount=item=>eok(item.sales)+' '+amountUnit();
-  const row=item=>`<div role="row" style="grid-template-columns:${columns}"><span role="cell">${esc(item.name)}</span><b role="cell">${amount(item)}</b>${quantity?`<em role="cell">${fmt(item.qty)}대</em>`:''}</div>`;
+  const row=item=>`<div role="row" style="grid-template-columns:${columns}"><span role="cell">${esc(item.name)}</span><b role="cell" style="text-align:center">${amount(item)}</b>${quantity?`<em role="cell" style="text-align:center">${fmt(item.qty)}대</em>`:''}</div>`;
   const heading=title+(country?' (Top 15)':'');
   const toggle=extra?` <button type="button" aria-expanded="false" onclick="toggleCountryList(this)" style="border:0;background:transparent;color:#145595;font:inherit;font-size:.8em;cursor:pointer">▸ 전체보기</button>`:'';
   const rest=extra?`<section class="country-list-extra" hidden>${items.slice(limit).map(row).join('')}</section>`:'';
-  return `<section class="insight-list"${fullWidth?' style="grid-column:1/-1"':''}><h3><span>${heading}${toggle}</span></h3><section role="table" aria-label="${title}"><div role="row" style="grid-template-columns:${columns};font-weight:700"><span role="columnheader">${quantity?(fullWidth?'모델':'제품군'):'국가'}</span><b role="columnheader">매출액</b>${quantity?'<b role="columnheader">판매량</b>':''}</div>${items.slice(0,limit).map(row).join('')||'<p>해당 실적 없음</p>'}${rest}</section></section>`;
+  return `<section class="insight-list"${fullWidth?' style="grid-column:1/-1"':''}><h3><span>${heading}${toggle}</span></h3><section role="table" aria-label="${title}"><div role="row" style="grid-template-columns:${columns};font-weight:700"><span role="columnheader">${quantity?(fullWidth?'모델':'제품군'):'국가'}</span><b role="columnheader" style="text-align:center">매출액</b>${quantity?'<b role="columnheader" style="text-align:center">판매량</b>':''}</div>${items.slice(0,limit).map(row).join('')||'<p>해당 실적 없음</p>'}${rest}</section></section>`;
 }
 function showHeadlineActual(period) {
   const point=executiveTargetPeriod();
@@ -2096,7 +2096,7 @@ function showHeadlineActual(period) {
 }
 const publicCountryRows=(window.PUBLIC_COUNTRY_TOTALS||[]).map(
   ([year,month,market,corp,region,business,group,model,country,krw])=>
-    ({year,month,market,corp,region,business,group,model,country,krw,publicAggregate:true,
+    ({year,month,market,corp,region:!region||region===corp?regionalCorporationName({corp,country})||region:region,business,group,model,country,krw,publicAggregate:true,
       productGroup:group,product:model,currencyName:'KRW',tender:''}));
 function headlineActualBreakdown(rows,countryRows,total,cumulative){
   const months=groupedMetrics(rows,row=>row.month+'월').sort((a,b)=>parseInt(a.name,10)-parseInt(b.name,10));
