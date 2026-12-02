@@ -1559,7 +1559,13 @@ function showReportQuantity() {
 }
 function insightList(title, items, total, limit=15, quantity=true) {
   quantity=quantity&&showReportQuantity();
-  return `<section class="insight-list${quantity?'':' insight-list--amount'}"><h3>${title}<small>${quantity?'금액 · 수량 · 비중':'금액 · 비중'}</small></h3>${items.slice(0,limit).map(item=>`<div><span>${esc(shortRegionLabel(item.name))}</span><b>${eok(item.sales)} ${amountUnit()}</b>${quantity?`<em>${fmt(item.qty)}대</em>`:''}<small>${total?(item.sales/total*100).toFixed(1):'0.0'}%</small></div>`).join('')||'<div><span>해당 항목 없음</span></div>'}</section>`;
+  const countryList=title==='국가별 실적'||title==='국가별 구성';
+  const renderRow=item=>`<div><span>${esc(shortRegionLabel(item.name))}</span><b>${eok(item.sales)} ${amountUnit()}</b>${quantity?`<em>${fmt(item.qty)}대</em>`:''}<small>${total?(item.sales/total*100).toFixed(1):'0.0'}%</small></div>`;
+  const visible=items.slice(0,limit).map(renderRow).join('')||'<div><span>해당 항목 없음</span></div>';
+  const more=countryList&&items.length>limit
+    ? '<details><summary style="padding:10px 13px;cursor:pointer;color:#145595;font-weight:700">전체보기</summary>'+items.slice(limit).map(renderRow).join('')+'</details>'
+    : '';
+  return `<section class="insight-list${quantity?'':' insight-list--amount'}"><h3>${title}${countryList?' (Top 15)':''}<small>${quantity?'금액 · 수량 · 비중':'금액 · 비중'}</small></h3>${visible}${more}</section>`;
 }
 function dentalSalesScope(rows) {
   return rows.length > 0 && rows.every(row=>businessSegment(row)==='Dental');
