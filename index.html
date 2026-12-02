@@ -1964,9 +1964,22 @@ function showHeadlineActual(period) {
   const point=executiveTargetPeriod();
   const cumulative=period==='cum';
   const caption=cumulative?point.year+'년 1~'+point.monthNo+'월 누계':selectedPeriodLabel();
-  showCorpPerformance(state.rows.filter(cumulative?point.cumulative:point.selected),[],caption,false);
+  const rows=state.rows.filter(cumulative?point.cumulative:point.selected);
+  showCorpPerformance(rows,[],caption,false,(actual)=>headlineActualBreakdown(rows,actual,cumulative));
 }
-function showCorpPerformance(rows, goals, caption, showGoals=state.reportMode==='target') {
+function headlineActualBreakdown(rows,total,cumulative){
+  const months=groupedMetrics(rows,row=>row.month+'월').sort((a,b)=>parseInt(a.name,10)-parseInt(b.name,10));
+  const monthSection=cumulative?insightList('월별 실적',months,total,12,!dentalSalesScope(rows)):'';
+  const countryRows=rows.map(row=>row.publicAggregate&&row.market==='Domestic'?{...row,country:'대한민국'}:row);
+  const countriesMissing=countryRows.some(row=>row.publicAggregate&&!row.country);
+  const countrySection=countriesMissing
+    ?'<section class="insight-list insight-list--amount"><h3>국가별 실적</h3><p>공개 집계에서 해외 국가별 실적을 보려면 매출원장을 불러오세요.</p></section>'
+    :actualInsightList('국가별 실적',countryRows,row=>row.country,total);
+  return monthSection+actualInsightList('법인별 실적',rows,reportingCorp,total)+countrySection
+    +actualInsightList('제품군별 실적',rows,reportBusinessSegment,total)
+    +actualInsightList('모델별 실적',rows,popupProductName,total);
+}
+function showCorpPerformance(rows, goals, caption, showGoals=state.reportMode==='target', breakdown) {
   const actual = sum(rows);
   const goal = sum(goals);
   const isAll = state.filters.territories.includes('ALL');
@@ -1978,7 +1991,7 @@ function showCorpPerformance(rows, goals, caption, showGoals=state.reportMode===
        ['국가',fmt(new Set(rows.map(row=>row.country).filter(Boolean)).size)+'개'],
        ['제품',fmt(new Set(rows.map(reportingProduct)).size)+'개']];
   insightSummary.innerHTML = cards.map(([label,value])=>`<div><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('');
-  insightBody.innerHTML = rows.some(row=>row.publicAggregate)?publicSalesBreakdown(rows,actual):wholeCorpSalesBreakdown(rows,actual) ?? (isAll
+  insightBody.innerHTML = breakdown?breakdown(actual):rows.some(row=>row.publicAggregate)?publicSalesBreakdown(rows,actual):wholeCorpSalesBreakdown(rows,actual) ?? (isAll
     ? actualInsightList('법인별 비중',rows,reportingCorp,actual)+actualInsightList('국가별 비중',rows,row=>row.country,actual)
     : actualInsightList('국가별 비중',rows,row=>row.country,actual)+actualInsightList('모델별 비중',rows,popupProductName,actual));
   insightModal.classList.add('open');
