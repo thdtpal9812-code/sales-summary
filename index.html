@@ -2063,7 +2063,7 @@ function showCorporationSalesDetail(name,period) {
   const source=state.rows.some(row=>row.publicAggregate)?publicCountryRows:state.rows;
   const countryScope=source.filter(belongs);
   const known=new Set(countryScope.map(row=>row.country).filter(country=>country&&country!=='미확인'));
-  const multiCountry=!name.startsWith('국내')&&(/^GK-|^Europe /i.test(name)||known.size>1);
+  const multiCountry=!name.startsWith('국내')&&(/^(?:GK-|Europe |LATAM )/i.test(name)||known.size>1);
   const dimensions=multiCountry
     ? groupedMetrics(rows,reportProductGroup).sort((a,b)=>groupRank(a.name)-groupRank(b.name))
     : groupedMetrics(rows,row=>row.publicAggregate&&!row.model?'기타 제품·항목':reportingProduct(row));
