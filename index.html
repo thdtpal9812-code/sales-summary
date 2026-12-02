@@ -1321,7 +1321,7 @@ function showHistoricalPeriodComparison(period = 'month') {
   const amount = value => eok(value) + ' ' + amountUnit();
   const cards = [['선택기간 매출',amount(current)],['전년 동일기간 매출',rate===null?'—':amount(previous)],
     ['증감액',rate===null?'—':amount(current-previous)],['증감률',rate===null?'비교 불가':(rate>=0?'+':'')+rate.toFixed(1)+'%']];
-  if(priorRows)cards.push(['전년 동일기간 대비',growthText(growthRate(actual,sum(priorRows)))]);
+
   insightSummary.innerHTML = cards.map(([label,value])=>`<div><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('');
   insightBody.innerHTML = '';
   insightModal.classList.add('open');
@@ -2320,6 +2320,7 @@ function showCorpPerformance(rows, goals, caption, showGoals=state.reportMode===
     : [['실적',eok(actual)+' '+amountUnit()],...salesQuantityCards(rows),
        ['국가',fmt(new Set(countryRows.map(row=>row.country).filter(country=>country&&country!=='미확인')).size)+'개'],
        ['제품',fmt(new Set(rows.map(reportingProduct)).size)+'개']];
+  if(priorRows)cards.push(['전년 동일기간 대비',growthText(growthRate(actual,sum(priorRows)))]);
   insightSummary.innerHTML = cards.map(([label,value])=>`<div><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('');
   insightBody.innerHTML = breakdown?breakdown(actual):rows.some(row=>row.publicAggregate)?publicSalesBreakdown(rows,actual):wholeCorpSalesBreakdown(rows,actual) ?? (isAll
     ? actualInsightList('법인별 비중',rows,reportingCorp,actual)+actualInsightList('국가별 비중',rows,row=>row.country,actual)
