@@ -2301,7 +2301,7 @@ const publicCountryRows=(window.PUBLIC_COUNTRY_TOTALS||[]).map(
       productGroup:group,product:model,currencyName:'KRW',tender:''}));
 function headlineGoalActualBreakdown(rows,goals,countryRows,cumulative,prior,countryPrior){
   const table=(label,column,data,group,past,order=null,limit=Infinity)=>
-    performanceTable(label,column,data,goals,group,order,limit,[],null,past,false,false);
+    performanceTable(label,column,data,goals,group,order,limit,[],null,past);
   const monthlyOrder=(a,b)=>parseInt(a,10)-parseInt(b,10);
   const monthSection=cumulative?table('월별','월',rows,row=>row.month+'월',prior,monthlyOrder):'';
   return monthSection
@@ -2325,7 +2325,7 @@ function showCorpPerformance(rows, goals, caption, showGoals=state.reportMode===
   const isAll = state.filters.territories.includes('ALL');
   insightTitle.textContent = `${caption} · ${isAll?'전사':'선택 법인'} 실적 구성`;
   const cards = comparisonOnly
-    ? [['목표',goals.length?eok(goal)+' '+amountUnit():'목표 미등록'],['실적',eok(actual)+' '+amountUnit()]]
+    ? [['목표',goals.length?eok(goal)+' '+amountUnit():'목표 미등록'],['실적',eok(actual)+' '+amountUnit()],['달성률',goal>0?(actual/goal*100).toFixed(1)+'%':'목표 미등록']]
     : showGoals
     ? [['목표',goals.length?eok(goal)+' '+amountUnit():'목표 미등록'],['실적',eok(actual)+' '+amountUnit()],
        ['달성률',goal?((actual/goal)*100).toFixed(1)+'%':'목표 미등록'],['차이',goals.length?eok(actual-goal)+' '+amountUnit():'—'], ...salesQuantityCards(rows).filter(([label])=>label!=='판매수량')]
