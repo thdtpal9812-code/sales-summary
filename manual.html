@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>매출보고 사용 매뉴얼</title>
+  <style>
+    :root{color-scheme:light;--navy:#002060;--blue:#0070b8;--ink:#161616;--rule:#d9e1eb}
+    *{box-sizing:border-box}body{margin:0;background:#f1f5fa;color:var(--ink);font:1rem/1.65 system-ui,"Malgun Gothic",sans-serif}
+    .masthead{background:var(--navy);color:#fff;border-bottom:6px solid var(--blue)}
+    .masthead-inner,.layout{width:min(1120px,calc(100% - 36px));margin:auto}
+    .masthead-inner{padding:28px 0 34px}.masthead a{color:#d8ecff;text-underline-offset:4px;font-size:.9rem}
+    h1{font-size:clamp(1.8rem,4.2vw,3rem);margin:14px 0 0;line-height:1.2;letter-spacing:-.04em}
+    .layout{display:grid;grid-template-columns:235px minmax(0,1fr);align-items:start;gap:26px;padding:28px 0 52px}
+    nav{position:sticky;top:16px;padding:16px;background:white;border:1px solid var(--rule);border-radius:10px}
+    nav h2{font-size:1rem;margin:0 0 8px;color:var(--navy)}nav ul{list-style:none;padding:0;margin:0}
+    nav a{display:block;padding:7px 8px;color:#174273;font-size:.9rem;text-decoration:none;border-radius:5px}
+    nav a:hover,nav a:focus-visible{background:#eaf4ff;text-decoration:underline}
+    section{scroll-margin-top:16px;background:#fff;border:1px solid var(--rule);border-radius:12px;box-shadow:0 3px 12px #0020600b;overflow:hidden}
+    section+section{margin-top:20px}
+    section h2{display:flex;gap:12px;align-items:center;margin:0;padding:14px 22px;background:#f3f7fd;color:var(--navy);border-bottom:1px solid var(--rule);font-size:1.25rem;line-height:1.4}
+    .section-no{font-size:.8rem;color:white;background:var(--navy);padding:.25rem .48rem;border-radius:5px}
+    section p{margin:20px 22px 14px;padding:10px 14px;border-left:4px solid var(--blue);background:#edf7fe;font-weight:700}
+    section ol{margin:0;padding:0 22px 22px;list-style:none;counter-reset:step}
+    section li{counter-increment:step;display:grid;grid-template-columns:1.7rem minmax(0,1fr);gap:.65rem;padding:8px 0}
+    section li::before{content:counter(step);display:grid;place-items:center;width:1.6rem;height:1.6rem;border:1px solid #afd2ea;border-radius:50%;background:#eef8ff;color:#005989;font-size:.8rem;font-weight:800}
+    section li+li{border-top:1px solid #edf0f4}
+    @media(max-width:740px){.layout{grid-template-columns:1fr;gap:14px}nav{position:static}nav ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}section h2{padding-inline:16px}section p{margin-inline:16px}section ol{padding-inline:16px}}
+  </style>
+</head>
+<body>
+  <header class="masthead"><div class="masthead-inner">
+    <a href="./">← 매출보고로 돌아가기</a>
+    <h1>매출보고 사용 매뉴얼</h1>
+  </div></header>
+  <div class="layout">
+    <nav aria-label="목차"><h2>목차</h2><ul id="contents"></ul></nav>
+    <main id="guide"></main>
+  </div>
+  <script>
+window.SALES_APP_MANUAL = [
+  [
+    "overview",
+    "처음 열었을 때",
+    "먼저 볼 화면을 고르세요.",
+    [
+      "목표와 비교하려면 상단의 ‘목표달성현황’을 누릅니다.",
+      "과거 실적과 추이를 보려면 상단의 ‘Historical Data’를 누릅니다.",
+      "대상을 바꾸려면 화면 상단의 ‘법인선택’ 또는 ‘제품선택’을 누릅니다.",
+      "왼쪽 상단의 ‘매출보고’를 누르면 처음 화면으로 돌아갑니다."
+    ]
+  ],
+  [
+    "reports",
+    "목표달성현황과 Historical Data",
+    "목표 대비 실적은 ‘목표달성현황’, 과거 매출은 ‘Historical Data’에서 보세요.",
+    [
+      "목표달성현황 상단에서 연간 목표, 선택월 실적, 누계 실적을 확인합니다.",
+      "달성률은 해당 기간 실적을 같은 기간 목표로 나눈 값입니다. 연간 목표 진척률은 누계 실적을 연간 목표로 나눈 값입니다.",
+      "Historical Data에서는 연도별·분기별·월별 막대를 눌러 해당 시점의 구성을 확인합니다."
+    ]
+  ],
+  [
+    "selection",
+    "법인과 제품 고르기",
+    "화면 상단의 ‘법인선택’ 또는 ‘제품선택’을 누르세요.",
+    [
+      "팝업에서 비교할 법인이나 제품군을 선택합니다.",
+      "제품의 세부 모델을 보려면 해당 제품군 옆 ‘모델 보기’를 누릅니다.",
+      "선택을 반영하려면 ‘적용하기’를 누릅니다. 팝업의 선택을 비우려면 ‘초기화’, 닫으려면 오른쪽 위 ×를 누릅니다."
+    ]
+  ],
+  [
+    "period",
+    "조회 기간 설정",
+    "Historical Data의 ‘기간’에서 원하는 단위를 고르세요.",
+    [
+      "‘연도별’, ‘분기별’, ‘월별’ 중 하나를 누릅니다.",
+      "기준 연도·분기·월을 고르고 최근 기간 버튼을 누릅니다. 선택한 단위와 기간 버튼은 노란색으로 표시됩니다.",
+      "목표달성현황에서는 연도·월을 고르거나 ‘직접 기간선택’에서 시작월과 종료월을 정해 ‘기간 적용’을 누릅니다."
+    ]
+  ],
+  [
+    "comparison",
+    "서로 떨어진 두 달 비교",
+    "두 달의 숫자만 비교하려면 챗봇에 두 날짜와 대상을 같이 적으세요.",
+    [
+      "예를 들어 “2024년 7월과 2026년 7월의 전사 매출을 각각 비교해줘”라고 입력합니다.",
+      "화면에서 확인하려면 Historical Data → 월별에서 기준월을 첫 번째 날짜로 고르고 해당 막대의 금액을 확인합니다. 기준월을 두 번째 날짜로 바꿔 같은 방식으로 확인합니다.",
+      "법인이나 제품을 비교한다면 두 날짜에 같은 조회 대상을 적용하세요."
+    ]
+  ],
+  [
+    "currency",
+    "표시 통화와 환율",
+    "기간 아래에서 ‘원화로 보기’ 또는 ‘현지통화로 보기’를 누르세요.",
+    [
+      "오른쪽 ‘통화 및 환율’에서 실적환율, 계획환율, 직접입력 중 하나를 선택합니다.",
+      "직접입력에서는 환율을 적고 ‘입력한 환율 적용’을 누릅니다.",
+      "여러 현지통화가 있는 조회에서는 표시할 통화 선택 버튼이 나타날 수 있습니다."
+    ]
+  ],
+  [
+    "details",
+    "그래프와 상세 실적",
+    "보고 화면의 금액이나 막대를 눌러 볼 수 있는 상세를 여세요.",
+    [
+      "팝업에서 선택 기간의 구성과 비중을 확인합니다.",
+      "판매실적 화면에서는 제품명으로 검색하고 ‘판매실적 CSV 저장’을 누를 수 있습니다.",
+      "‘돌아가기’로 보고 화면으로, ‘조건 초기화’로 상세의 기본 상태로 돌아갑니다."
+    ]
+  ],
+  [
+    "ledger",
+    "집계와 원장 내려받기",
+    "공개 화면 오른쪽 상단의 ‘집계 내려받기’를 누르세요.",
+    [
+      "법인·제품군·모델별 매출 집계가 엑셀(.xlsx)로 저장됩니다.",
+      "보유한 거래 단위 원장을 불러오면 같은 위치에서 원장을 내려받을 수 있습니다."
+    ]
+  ],
+  [
+    "upload",
+    "원장 불러오기",
+    "오른쪽 상단의 ‘매출원장 불러오기’를 누르세요.",
+    [
+      "거래 단위 매출원장이 든 엑셀 파일을 선택합니다.",
+      "파일을 인식하면 앱이 불러온 원장을 기준으로 실적과 입력내용 확인을 다시 집계합니다."
+    ]
+  ],
+  [
+    "validation",
+    "입력내용 확인",
+    "상단 ‘입력내용 확인’을 누르세요.",
+    [
+      "탭 옆 숫자는 확인할 항목 수입니다. 원장 행 번호와 확인 사유를 확인할 수 있습니다.",
+      "챗봇에 “입력내용 확인 건수와 사유를 알려줘”라고 물어 요약을 볼 수 있습니다."
+    ]
+  ],
+  [
+    "mappings",
+    "기준정보 관리",
+    "상단 ‘기준정보 관리’에서 표기를 연결할 수 있습니다.",
+    [
+      "제품명·법인·국가·사업영역 중 구분을 고르고 원본 값과 적용 값을 적습니다.",
+      "‘기준정보 등록’을 누르면 적용한 기준으로 다시 집계합니다. 등록 내역은 관리대장에서 확인합니다."
+    ]
+  ],
+  [
+    "chat",
+    "챗봇 질문하기",
+    "떠 있는 ‘챗봇’ 버튼을 누르고 질문을 적으세요.",
+    [
+      "질문에 기간을 쓰면 해당 기간을 사용합니다. 기간을 쓰지 않은 새 질문의 기본값은 전체 기간입니다.",
+      "예를 들어 “국내 Dental 매출이 가장 높은 해는?” 또는 “원장 엑셀은 어디서 받아?”라고 질문할 수 있습니다.",
+      "‘보내기’를 누르면 답변이 표시됩니다. 창을 닫으려면 오른쪽 위 ×를 누릅니다."
+    ]
+  ],
+  [
+    "classification",
+    "제품과 법인의 분류 기준",
+    "제품명과 법인은 보고서의 분류 기준으로 표시됩니다.",
+    [
+      "Medical은 C-arm과 Mammo를 합친 범위입니다. Dental과 VET는 별도로 집계합니다.",
+      "대한민국 실적은 국내로 분류합니다. GK 실적을 따로 볼 때 국내 거래는 제외됩니다.",
+      "GAI는 US와 LATAM, GEG는 Europe과 Russia로 나뉩니다.",
+      "상세 팝업의 기타 제품·항목에는 공식 모델 목록과 연결되지 않은 과거 모델이나 원장 표기가 포함됩니다.",
+      "Tender와 일반매출은 원장에서 근거가 확인된 값만 적용합니다. 근거가 없는 거래의 판매구분은 미확인입니다."
+    ]
+  ],
+  [
+    "metrics",
+    "매출·수량·목표 해석",
+    "같은 기간과 범위를 맞춘 뒤 숫자를 비교하세요.",
+    [
+      "매출액과 판매 수량은 원장의 별도 값입니다. 금액 행을 수량으로 환산하지 않습니다.",
+      "달성률은 해당 기간 실적을 해당 기간 목표로 나눕니다. 진척률은 누계 실적을 연간 목표로 나눕니다.",
+      "전년 대비는 같은 월을 비교합니다. 매출이 가장 높은 시점을 물으면 매출액 순위를 사용합니다.",
+      "챗봇은 새 질문에 기간이 없으면 전체 기간을 사용합니다. 앞 질문을 이어 묻는 경우에는 그때 적용한 조건을 이어갈 수 있습니다."
+    ]
+  ],
+  [
+    "executive",
+    "경영진 보고 전 확인할 항목",
+    "먼저 결론을 확인하고, 법인과 제품군이 그 결과에 얼마나 영향을 줬는지 보세요.",
+    [
+      "목표달성현황에서 실적, 같은 기간 목표, 달성률을 확인합니다. 연간 목표 진척률도 함께 볼 때는 분모가 연간 목표임을 표시합니다.",
+      "전년 대비는 같은 기간끼리 비교합니다. 해가 진행 중이면 국내·글로벌 집계 마감월을 먼저 확인합니다.",
+      "전사 숫자 뒤에는 차이가 가장 큰 법인과 제품군을 봅니다. 필요하면 국가나 거래처로 범위를 좁힙니다.",
+      "원장에서 확인되는 변화와 별도 자료가 필요한 사업상 원인을 구분해서 보고합니다.",
+      "챗봇에는 “두 해를 같은 기간으로 맞춰 매출 차이가 큰 법인과 제품군을 보여줘” 또는 “등록된 목표 기준으로 어느 정도 부족한지 알려줘”라고 물을 수 있습니다."
+    ]
+  ],
+  [
+    "first_use",
+    "처음 보는 화면에서 막힐 때",
+    "무엇을 확인하려는지 정한 뒤 상단에서 보고 화면을 고르세요.",
+    [
+      "목표와 비교하려면 목표달성현황, 과거 매출 자체를 보려면 Historical Data를 누릅니다.",
+      "대상을 지정하려면 법인선택 또는 제품선택에서 항목을 고른 다음 적용하기를 누릅니다.",
+      "금액이 예상과 다르면 지금 보고 있는 법인·제품, 기간, 표시 통화부터 확인합니다.",
+      "과거 실적은 있어도 해당 연도 목표는 없을 수 있습니다. 챗봇에서 목표가 등록된 연도와 매출 기록의 범위를 각각 확인할 수 있습니다.",
+      "자세한 거래를 보고 싶으면 오른쪽 상단의 원장 내려받기로 엑셀을 받습니다. 보고 화면에서는 막대나 지원되는 지표를 눌러 구성을 볼 수 있습니다."
+    ]
+  ]
+];
+
+</script>
+  <script>
+    const make=(tag,text)=>{
+      const element=document.createElement(tag);
+      if(text)element.textContent=text;
+      return element;
+    };
+    for(const [index,[id,title,lead,steps]] of window.SALES_APP_MANUAL.entries()){
+      const number=String(index+1).padStart(2,'0');
+      const item=make('li'),link=make('a',number+'  '+title);
+      link.href='#'+id;item.append(link);document.getElementById('contents').append(item);
+      const section=make('section'),list=make('ol');
+      section.id=id;
+      for(const step of steps){const line=make('li');line.append(make('span',step));list.append(line);}
+      const heading=make('h2'),badge=make('span',number);
+      badge.className='section-no';heading.append(badge,make('span',title));
+      section.append(heading,make('p',lead),list);
+      document.getElementById('guide').append(section);
+    }
+  </script>
+</body>
+</html>
