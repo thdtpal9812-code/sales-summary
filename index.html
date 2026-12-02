@@ -2176,7 +2176,7 @@ function showBusinessGoalInsight(segment,period='month'){
     const corporations=performanceTable('법인별','법인',rows,goals,row=>shortRegionLabel(reportingCorp(row)),compareCorporations,Infinity,[],period);
     const products=segment==='Dental'
       ? performanceTable('제품군별','제품군',rows,goals,reportProductGroup,(a,b)=>groupRank(a)-groupRank(b),Infinity,dentalReportGroups)
-      : performanceTable('모델별','모델',rows,goals,popupProductName,(a,b)=>a.localeCompare(b,'ko',{numeric:true}));
+      : performanceTable('모델별','모델',rows,goals,popupProductName);
     return `<section style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:14px"><section>${corporations}</section><section>${products}</section></section>`;
   };
   showCorpPerformance(rows,goals,`${segment} 목표 달성`,true,breakdown);
