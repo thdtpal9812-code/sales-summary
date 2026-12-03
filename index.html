@@ -1307,8 +1307,8 @@ const officialModelsBySegment={
   Standard:['DVAS'],
   Portable:['PORT-X Ⅱ','PORT-X Ⅲ','PORT-X IV'],
   'VET-CARM':['VETERA ACE','VETERA FD','VETERA PRIME','VETERA CLASSIC','VETERA TURBO'],
-  'VET-PORTABLE':['VETERA PX','VETERA PE','PORT-X IVe (동물용)'],
-  'VET-STANDARD':['VETERA DM','DVAS-W (동물용)']
+  'VET-PORTABLE':['VETERA PX','VETERA PE'],
+  'VET-STANDARD':['VETERA DM','VETERA DW']
 };
 function modelScopeLabel(segments){if(segments.includes('ALL'))return'전체 모델';const labels=segments.map(x=>productSegmentLabels[x]||`${x} 전체`);return labels.length===1?labels[0]:'선택 제품군 전체'}
 function setOptions(){const years=[...new Set(state.rows.map(r=>r.year))].filter(Boolean).sort((a,b)=>b-a),periodRows=state.rows.filter(r=>rowInPeriod(r,'month')),medical=['C-ARM','MAMMO'],dental=['ENT','CBCT','PANO','Portable','Standard','Sensor','CR'],ss=state.filters.segments,ts=state.filters.territories,ms=state.filters.models,modelRows=periodRows.filter(r=>segmentMatches(r)&&territoryMatches(r)),modelGroups=officialModelGroups(modelRows),models=modelGroups.flatMap(g=>g.models);state.filters.models=ms.includes('ALL')?['ALL']:ms.filter(m=>models.includes(m));if(!state.filters.models.length)state.filters.models=['ALL'];yearSelect.innerHTML=years.map(y=>`<option ${y===+state.filters.year?'selected':''}>${y}</option>`).join('');const selectedMonths=state.filters.months?.length?state.filters.months:[state.filters.month];monthMenu.innerHTML=`<label><input type="checkbox" value="ALL" ${selectedMonths.includes('ALL')?'checked':''}>${allMonthsLabel()}</label>`+Array.from({length:12},(_,i)=>`<label><input type="checkbox" value="${i+1}" ${(selectedMonths.includes(i+1)||(selectedMonths.includes('ALL')&&i+1<=latestComparableMonth()))?'checked':''}>${i+1}월</label>`).join('');monthButton.textContent=selectedMonths.includes('ALL')?allMonthsLabel():selectedMonths.length<=3?selectedMonths.map(m=>m+'월').join(', '):`${selectedMonths.length}개 월 선택`;const yearChecks=list=>list.map(y=>`<label><input type="checkbox" value="${y}" ${state.filters.periodMode!=='CUSTOM'&&state.filters.years.includes(y)?'checked':''}>${y}년</label>`).join('');yearOldMenu.innerHTML=yearChecks(years.filter(y=>y<2020).sort((a,b)=>b-a));yearNewMenu.innerHTML=yearChecks(years.filter(y=>y>=2020).sort((a,b)=>b-a));periodStart.value=state.filters.periodStart;periodEnd.value=state.filters.periodEnd;selectedYearsLabel.textContent=state.filters.periodMode==='CUSTOM'?`${state.filters.periodStart.replace('-','년 ')}월 ~ ${state.filters.periodEnd.replace('-','년 ')}월`:[...state.filters.years].sort((a,b)=>b-a).map(y=>y+'년').join(', ');const segmentLabel=v=>productSegmentLabels[v]?.replace(/ 전체$/,'')||v,checks=(total,items)=>`<label><input type="checkbox" value="${total}" ${ss.includes('ALL')||ss.includes(total)?'checked':''}>${segmentLabel(total)}</label>`+items.map(v=>`<label><input type="checkbox" value="${v}" ${!ss.includes('ALL')&&ss.includes(v)?'checked':''}>${segmentLabel(v)}</label>`).join('');productMedicalMenu.innerHTML=checks('M-TOTAL',medical);productDentalMenu.innerHTML=checks('D-TOTAL',dental);const selectedMedical=medical.filter(x=>ss.includes(x)),selectedDental=dental.filter(x=>ss.includes(x));productMedicalButton.textContent=ss.includes('ALL')||ss.includes('M-TOTAL')?'M-TOTAL':selectedMedical.length?selectedMedical.map(segmentLabel).join(', '):'Medical 선택';productDentalButton.textContent=ss.includes('ALL')||ss.includes('D-TOTAL')?'D-TOTAL':selectedDental.length?selectedDental.map(segmentLabel).join(', '):'Dental 선택';const territoryDefs=[[territoryAllMenu,[['전사','ALL']]],[territoryDomesticMenu,[['국내','DOMESTIC']]],[territoryGlobalMenu,[['글로벌 전체','GLOBAL'],['Russia','RUSSIA']]],[territoryGKMenu,[['GK','GK'],['GJ','GJ'],['GC','GC'],['MORITA','MORITA']]],[territoryUSMenu,[['US','US'],['GT','GT']]],[territoryLATAMMenu,[['LATAM','LATAM'],['GS','GS']]],[territoryEUROPEMenu,[['EUROPE','EUROPE']]]];territoryDefs.forEach(([menu,items])=>menu.innerHTML=items.map(([label,value])=>`<label><input type="checkbox" value="${value}" ${ts.includes(value)?'checked':''}>${label}</label>`).join(''));const territoryLabels={ALL:'전사',DOMESTIC:'국내',GLOBAL:'글로벌',RUSSIA:'Russia',GK:'GK',GJ:'GJ',GC:'GC',MORITA:'MORITA',US:'US',GT:'GT',LATAM:'LATAM',GS:'GS',EUROPE:'EUROPE'};selectedTerritoriesLabel.textContent=ts.map(x=>territoryLabels[x]||x).join(', ');const activeModels=state.filters.models,scopeLabel=modelScopeLabel(ss);modelMenu.innerHTML=`<label><input type="checkbox" value="ALL" ${activeModels.includes('ALL')?'checked':''}>${scopeLabel}</label>`+modelGroups.map(g=>`<div class="model-group-title">${esc(g.label)}</div>${g.models.map(m=>`<label><input type="checkbox" value="${esc(m)}" ${activeModels.includes(m)?'checked':''}>${esc(m)}</label>`).join('')}`).join('');modelButton.textContent=activeModels.includes('ALL')?scopeLabel:activeModels.length<=2?activeModels.join(', '):`${activeModels.length}개 모델 선택`;bindYearChecks();bindMonthChecks();bindProductChecks();bindTerritoryChecks();bindModelChecks()}
@@ -1366,7 +1366,7 @@ function modelSegment(r){
   if(businessSegment(r)==='Dental'&&/^(?:DVAS(?:-[CMW])?|STANDARD(?: X-?RAY)?)$/i.test(String(r.model||r.product||r.group||'').trim()))return 'Standard';
   if(r.publicAggregate)return r.group;
   const area=businessSegment(r),text=`${r.productGroup||''} ${r.productSub||''} ${r.product||''}`.toUpperCase();
-  if(area==='VET'){if(/VETERA\s*(?:PX|PE)|PORTABLE|HANDHELD|PORT-X/.test(text))return'VET-PORTABLE';if(/VETERA\s*DM|STANDARD/.test(text))return'VET-STANDARD';return'VET-CARM'}
+  if(area==='VET'){if(/VETERA\s*(?:PX|PE)|PORTABLE|HANDHELD|PORT-X/.test(text))return'VET-PORTABLE';if(/VETERA\s*D[MW]|STANDARD/.test(text))return'VET-STANDARD';return'VET-CARM'}
   if(area==='C-ARM'||area==='MAMMO')return area;
   if(area!=='Dental')return'기타';
   if(/\bENT\b/.test(text))return'ENT';
@@ -1392,13 +1392,13 @@ function reportingProduct(r){
   let p=String((r.publicAggregate?r.model||r.group:r.product)||'').replace(/[Ⅱⅱ]/g,'II').replace(/[Ⅲⅲ]/g,'III').replace(/[Ⅳⅳ]/g,'IV').trim();
   const compact=p.toUpperCase().replace(/\s+/g,'');
   if(/^(?:HESTIA(?:L|LARGE|\(모델미확인\))?|HT(?:L|\(L\))?)$/.test(compact))return 'HESTIA L';
-  const vetera=compact.match(/^VETERA(ACE|FD|PRIME|CLASSIC|TURBO|PX|PE|DM)$/);
+  const vetera=compact.match(/^VETERA(ACE|FD|PRIME|CLASSIC|TURBO|PX|PE|DM|DW)$/);
   if(vetera)return 'VETERA '+vetera[1];
   if(/^(?:P4|PORT-?X(?:IV|4))(?:VET|\(동물용\))$/.test(compact))return 'VETERA PX';
-  if(/^(?:P4E|PORT-?X(?:IVE|4E))(?:VET|\(동물용\))$/.test(compact))return 'PORT-X IVe (동물용)';
+  if(/^(?:P4E|PORT-?X(?:IVE|4E))(?:VET|\(동물용\))$/.test(compact))return 'VETERA PE';
   const vetDvas=compact.match(/^DVAS-?([MW])\(동물용\)$/);
-  if(vetDvas)return vetDvas[1]==='M'?'VETERA DM':'DVAS-W (동물용)';
-  if(/^DVAS-?M$/.test(compact)&&businessSegment(r)==='VET')return 'VETERA DM';
+  if(vetDvas)return vetDvas[1]==='M'?'VETERA DM':'VETERA DW';
+  if(/^DVAS-?[MW]$/.test(compact)&&businessSegment(r)==='VET')return 'VETERA D'+compact.at(-1);
   if(r.publicAggregate)return p;
   if(/^(?:Z2090T|Z29T|ZEN-?2090T(?:URBO)?|ZEN-2090TURBO)$/.test(compact))return'ZEN-2090 TURBO';
   if(/^(?:ACE|BELLIGERACE)$/.test(compact))return'BELLIGER ACE';
