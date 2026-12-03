@@ -1549,6 +1549,16 @@ function bar(name,g,d,o,total,max,period,targetOnly,annual){
   return `<div class="stack-row" role="button" tabindex="0" style="cursor:pointer;${annual?'grid-template-columns:minmax(105px,auto) minmax(0,1fr) auto':''}" aria-label="${name} 상세 보기" onclick="event.stopPropagation();${action}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();this.click()}"><span class="stack-label">${name}</span><div class="stack-track">${parts}</div><b class="stack-value">${eok(total)}</b></div>`;
 }
 function trendSvg(period){return tenYearTrendSvg(period)}
+const annualHistoryGoals={"2016":47634000000,"2017":54387000000,"2018":61099000000,"2019":72551000000,"2020":76834000000,"2021":73915000000,"2022":84809000000,"2023":95669000000,"2024":112298090891,"2025":121913435859};
+
+function annualHistoryGoal(year){
+  const {territories,segments,models,tenders,currency}=state.filters;
+  if(!territories.includes('ALL')||!segments.includes('ALL')||!models.includes('ALL')||tenders.length!==3)return null;
+  const amount=annualHistoryGoals[year];
+  if(!amount)return null;
+  const value=planAmount(amount,year,currency);
+  return Number.isFinite(value)?value:null;
+}
 function tenYearTrendSvg(period) {
   const endYear=period==='annual-progress'?executiveTargetPeriod().year:Math.max(...(state.filters.years?.length?state.filters.years:[+state.filters.year]));
   const firstYear=Math.max(2016,endYear-9);
@@ -1567,18 +1577,18 @@ function tenYearTrendSvg(period) {
       if(value)used.add(key);
       if(value>0)positive+=value;else negative+=value;
     }
-    return {year,groups,total:sum(rows),positive,negative,prior:sum(trendPeriodRows(state.rows,year-1,period))};
+    return {year,groups,total:sum(rows),positive,negative,goal:annualHistoryGoal(year),prior:sum(trendPeriodRows(state.rows,year-1,period))};
   });
   const W=640,H=219,left=34,right=14,top=24,bottom=49,plotH=H-top-bottom;
   const min=Math.min(0,...buckets.map(bucket=>bucket.negative));
-  const max=Math.max(0,...buckets.map(bucket=>bucket.positive));
+  const max=Math.max(0,...buckets.map(bucket=>Math.max(bucket.positive,bucket.goal??0)));
   const y=value=>top+(max-value)/(max-min||1)*plotH;
   const step=(W-left-right)/buckets.length,barW=Math.min(38,step*.62);
   const grids=Array.from({length:4},(_,i)=>{
     const gy=top+i*plotH/3;
     return `<line class="grid-line" x1="${left}" y1="${gy}" x2="${W-right}" y2="${gy}"/>`;
   }).join("");
-  const bars=buckets.map(({year,groups,total,positive,prior},i)=>{
+  const bars=buckets.map(({year,groups,total,positive,prior,goal},i)=>{
     const x=left+i*step+(step-barW)/2,center=x+barW/2;
     let up=0,down=0;
     const segments=historySeries.map(([key,name,color])=>{
@@ -1591,9 +1601,13 @@ function tenYearTrendSvg(period) {
     }).join("");
     const label=total?(total/amountScale()).toFixed(1):"-";
     const yoy=growthRate(total,prior);
-    return `<g class="annual-bar" role="button" tabindex="0" aria-label="${year}년 실적 구성 보기" onclick="event.stopPropagation();yearDrill(${year},'${period}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();yearDrill(${year},'${period}')}">${segments}<text class="bar-value" x="${center}" y="${Math.max(13,y(positive)-6)}" text-anchor="middle">${label}</text><text class="bar-year" x="${center}" y="${H-24}" text-anchor="middle">${year}</text><text class="bar-year" x="${center}" y="${H-9}" text-anchor="middle" style="fill:${yoy===null?'#576777':yoy>=0?'#176046':'#a32132'}">${growthText(yoy)}</text></g>`;
+    const marker=goal===null?'':`<line x1="${x-2}" x2="${x+barW+2}" y1="${y(goal)}" y2="${y(goal)}" stroke="#854900" stroke-width="2.5" stroke-dasharray="4 2"><title>${year}년 전사 연간 목표 ${eok(goal)} ${amountUnit()}</title></line>`;
+    return `<g class="annual-bar" role="button" tabindex="0" aria-label="${year}년 실적 구성 보기" onclick="event.stopPropagation();yearDrill(${year},'${period}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();yearDrill(${year},'${period}')}">${segments}${marker}<text class="bar-value" x="${center}" y="${Math.max(13,y(positive)-6)}" text-anchor="middle">${label}</text><text class="bar-year" x="${center}" y="${H-24}" text-anchor="middle">${year}</text><text class="bar-year" x="${center}" y="${H-9}" text-anchor="middle" style="fill:${yoy===null?'#576777':yoy>=0?'#176046':'#a32132'}">${growthText(yoy)}</text></g>`;
   }).join("");
-  return `<svg class="trend-svg annual-bars annual-stacked" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grids}${bars}</svg>`+renderHistoryLegend(used);
+  return `<svg class="trend-svg annual-bars annual-stacked" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grids}${bars}</svg>`+renderHistoryLegend(used)+annualGoalLegend(buckets.some(bucket=>bucket.goal!==null));
+}
+function annualGoalLegend(visible){
+  return visible?'<div class="history-product-legend"><span><i style="background:#854900"></i>전사 연간 목표</span></div>':'';
 }
 function selectedMonthTrendSvg(){
   const y=+state.filters.year,months=(state.filters.months||[]).filter(m=>m!=='ALL').map(Number).sort((a,b)=>a-b),showPlan=state.reportMode==='target';
@@ -2249,15 +2263,17 @@ function progressMarkup(actual,planned){
   return `<strong class="${performanceTone(value,100)}">${value===null?'목표 미등록':value.toFixed(1)+'%'}</strong>`;
 }
 function showAnnualProgressInsight(year){
-  const rateLabel=Number.isInteger(year)?'달성률':'진척률';
   const {year:reportYear,monthNo,goals,rows,prior,countries,priorCountries}=annualProgressContext(year);
-  const target=sum(goals),actual=sum(rows);
+  const historicalGoal=Number.isInteger(year)?annualHistoryGoal(year):null;
+  const rateLabel=Number.isInteger(year)&&(historicalGoal===null||monthNo===12)?'달성률':'진척률';
+  const hasGoal=historicalGoal!==null||goals.length>0;
+  const target=historicalGoal??sum(goals),actual=sum(rows);
   const value=amount=>eok(amount)+' '+amountUnit();
   insightTitle.textContent=`${reportYear}년 연간실적 · 1~${monthNo}월 누계`;
-  insightSummary.innerHTML=`<div><span>연간목표 (1~12월)</span><strong>${goals.length?value(target):'목표 미등록'}</strong></div>
+  insightSummary.innerHTML=`<div><span>연간목표 (1~12월)</span><strong>${hasGoal?value(target):'목표 미등록'}</strong></div>
     <div><span>누계실적 (1~${monthNo}월)</span><strong>${value(actual)}</strong></div>
     <div><span>${rateLabel}</span>${progressMarkup(actual,target)}</div>
-    <div><span>잔여매출</span><strong>${goals.length?value(Math.max(0,target-actual)):'—'}</strong></div>`;
+    <div><span>잔여매출</span><strong>${hasGoal?value(Math.max(0,target-actual)):'—'}</strong></div>`;
   insightBody.innerHTML=Number.isInteger(year)?productGroupPerformance(rows,goals,prior,rateLabel):[
     performanceTable('법인별','법인',rows,goals,overviewCorporation,compareCorporations,Infinity,[],null,prior,rateLabel),
     performanceTable('국가별','국가',countries,goals,row=>row.country,null,15,[],null,priorCountries,rateLabel),
@@ -2577,6 +2593,8 @@ targetModeButton.onclick=event=>{
 function showHistoryBucket(first,last){
   const rows=historicalRows('month').filter(row=>{const i=historyIndex(row.year,row.month);return i>=first&&i<=last;});
   showCorpPerformance(rows,[],historyBucketName(first));
+  const goal=historyView.unit==='year'&&first%12===0&&last-first===11?annualHistoryGoal(Math.floor(first/12)):null;
+  if(goal!==null)insightSummary.innerHTML='<div><span>전사 연간 목표</span><strong>'+eok(goal)+' '+amountUnit()+'</strong></div><div><span>선택 기간 실적</span><strong>'+eok(sum(rows))+' '+amountUnit()+'</strong></div><div><span>연간 목표 대비</span>'+progressMarkup(sum(rows),goal)+'</div>';
 }
 const historySeries = [
   ['C-ARM','C-arm','#205ea5'],
@@ -2616,7 +2634,8 @@ function historyTrendColumns() {
     maxPos=Math.max(maxPos,pos);maxNeg=Math.max(maxNeg,neg);
   }
   const across=Math.max(1,maxPos+maxNeg);
-  const legend=renderHistoryLegend(used);
+  const goalAt=i=>historyView.unit==='year'?annualHistoryGoal(Math.floor(i/12)):null;
+  const legend=renderHistoryLegend(used)+annualGoalLegend([...buckets.keys()].some(i=>goalAt(i)!==null));
   const columns=[...buckets].map(([i,bucket])=>{
     const label=historyBucketName(i), total=[...bucket.values()].reduce((acc,n)=>acc+n,0);
     const getSegments=positive=>historySeries.map(([key,name,color])=>{
@@ -2627,7 +2646,7 @@ function historyTrendColumns() {
     }).join('');
     return '<button type="button" class="history-column" onclick="showHistoryBucket('+i+','+(i+step-1)+')" aria-label="'+label+' '+eok(total)+' '+amountUnit()+' 구성 보기"><strong>'+eok(total)+'</strong>'
       +'<span class="history-column-plot" style="--positive-grid:'+(maxNeg?maxPos/across*100:100)+'%;--negative-grid:'+(maxNeg/across*100)+'%"><span class="history-column-positive">'+getSegments(true)+'</span><span class="history-column-negative">'+getSegments(false)+'</span></span>'
-      +'<span>'+label+'</span></button>';
+      +'<span>'+label+'</span>'+(goalAt(i)===null?'':'<small>목표 '+eok(goalAt(i))+'</small>')+'</button>';
   }).join('');
   return legend+'<div class="history-chart-scroll"><div class="history-columns">'+columns+'</div></div>';
 }
