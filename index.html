@@ -2299,7 +2299,10 @@ function showCorporationSalesDetail(name,period,cArmContribution=false) {
     :row=>rowInPeriod({...row,year:row.year+1},period)&&executiveRowMatch(row);
   const prior=state.rows.filter(row=>belongs(row)&&prevMatch(row));
   insightTitle.textContent=name+(cArmContribution?' · C-arm':'')+' 실적 상세';
-  insightSummary.innerHTML=`<div><span>전년 동일기간 대비</span>${growthMarkup(sum(rows),sum(prior))}</div>`;
+  const actual=sum(rows);
+  const goal=sum(targetRows.filter(row=>periodMatches(row)&&belongs(row)));
+  insightSummary.innerHTML=(point?`<div><span>목표</span><strong>${goal?eok(goal)+' '+amountUnit():'목표 미등록'}</strong></div><div><span>실적</span><strong>${eok(actual)} ${amountUnit()}</strong></div><div><span>진척률</span>${progressMarkup(actual,goal)}</div>`:'')
+    +`<div><span>전년 동일기간 대비</span>${growthMarkup(actual,sum(prior))}</div>`;
   insightBody.innerHTML=corporationSalesList(group===model?'모델별 구성':'제품군별 구성',dimensions,true,!showCountries,cArmContribution?null:priorAmounts(prior,group))
     +(showCountries?corporationSalesList('국가별 매출액',groupedMetrics(countryScope.filter(periodMatches),row=>row.country),false,false,priorAmounts(countryScope.filter(prevMatch),row=>row.country)):'');
   insightModal.classList.add('open');
