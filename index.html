@@ -647,7 +647,7 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
   .sales-comparison-lines {padding-left:0;border-left:0}
 }
 </style>
-</head>
+<style>.corporation-tree>summary::-webkit-details-marker{display:none}.corporation-tree[open]>summary [aria-hidden=true]{display:inline-block;transform:rotate(90deg)}.insight-list .corporation-tree-row:hover,.insight-list .corporation-tree-row:focus-within,.corporation-tree>summary:focus-visible{background:#eaf3ff;outline:1px solid #2670c0;outline-offset:-1px}</style></head>
 <body>
   <header class="topbar">
     <div>
@@ -1298,7 +1298,7 @@ function selectedPeriodLabel(){const f=state.filters;if(f.periodMode==='CUSTOM')
 const productSegmentLabels={'M-TOTAL':'Medical 전체','D-TOTAL':'Dental 전체','V-TOTAL':'VET 전체','C-ARM':'C-arm 전체','MAMMO':'Mammography 전체',ENT:'ENT 전체',CBCT:'CBCT 전체',PANO:'PANO 전체',Portable:'Portable X-ray 전체',Standard:'Standard X-ray 전체',Sensor:'Intraoral Sensor 전체',CR:'CR Scanner 전체','VET-CARM':'VET C-arm 전체','VET-PORTABLE':'VET Portable X-ray 전체','VET-STANDARD':'VET Standard X-ray 전체'};
 const officialModelsBySegment={
   'C-ARM':['BELLIGER ACE','OSCAR 15','OSCAR 15FD','OSCAR 15i','OSCAR PRIME','OSCAR CLASSIC','ZEN-2090 TURBO'],
-  MAMMO:['HESTIA L','HESTIA S','HESTIA T','HESTIA (모델 미확인)','DMX-600','MX-600','MX-600 RETROFIT'],
+  MAMMO:['HESTIA LARGE','HESTIA S','HESTIA T','DMX-600','MX-600','MX-600 RETROFIT'],
   CBCT:['GT300','GT300-C','PAPAYA 3D PREMIUM+','PAPAYA 3D+'],
   PANO:['PAPAYA+'],
   ENT:['PAPAYA 3D PREMIUM ENT'],
@@ -1306,9 +1306,9 @@ const officialModelsBySegment={
   Sensor:['GIX-1'],
   Standard:['DVAS'],
   Portable:['PORT-X Ⅱ','PORT-X Ⅲ','PORT-X IV'],
-  'VET-CARM':['VETERA ACE','VETERA PRIME','VETERA CLASSIC','VETERA TURBO'],
-  'VET-PORTABLE':['VETERA PE'],
-  'VET-STANDARD':['VETERA DM']
+  'VET-CARM':['VETERA ACE','VETERA FD','VETERA PRIME','VETERA CLASSIC','VETERA TURBO'],
+  'VET-PORTABLE':['VETERA PX','VETERA PE','PORT-X IV (동물용)','PORT-X IVe (동물용)'],
+  'VET-STANDARD':['VETERA DM','DVAS-M (동물용)','DVAS-W (동물용)']
 };
 function modelScopeLabel(segments){if(segments.includes('ALL'))return'전체 모델';const labels=segments.map(x=>productSegmentLabels[x]||`${x} 전체`);return labels.length===1?labels[0]:'선택 제품군 전체'}
 function setOptions(){const years=[...new Set(state.rows.map(r=>r.year))].filter(Boolean).sort((a,b)=>b-a),periodRows=state.rows.filter(r=>rowInPeriod(r,'month')),medical=['C-ARM','MAMMO'],dental=['ENT','CBCT','PANO','Portable','Standard','Sensor','CR'],ss=state.filters.segments,ts=state.filters.territories,ms=state.filters.models,modelRows=periodRows.filter(r=>segmentMatches(r)&&territoryMatches(r)),modelGroups=officialModelGroups(modelRows),models=modelGroups.flatMap(g=>g.models);state.filters.models=ms.includes('ALL')?['ALL']:ms.filter(m=>models.includes(m));if(!state.filters.models.length)state.filters.models=['ALL'];yearSelect.innerHTML=years.map(y=>`<option ${y===+state.filters.year?'selected':''}>${y}</option>`).join('');const selectedMonths=state.filters.months?.length?state.filters.months:[state.filters.month];monthMenu.innerHTML=`<label><input type="checkbox" value="ALL" ${selectedMonths.includes('ALL')?'checked':''}>${allMonthsLabel()}</label>`+Array.from({length:12},(_,i)=>`<label><input type="checkbox" value="${i+1}" ${(selectedMonths.includes(i+1)||(selectedMonths.includes('ALL')&&i+1<=latestComparableMonth()))?'checked':''}>${i+1}월</label>`).join('');monthButton.textContent=selectedMonths.includes('ALL')?allMonthsLabel():selectedMonths.length<=3?selectedMonths.map(m=>m+'월').join(', '):`${selectedMonths.length}개 월 선택`;const yearChecks=list=>list.map(y=>`<label><input type="checkbox" value="${y}" ${state.filters.periodMode!=='CUSTOM'&&state.filters.years.includes(y)?'checked':''}>${y}년</label>`).join('');yearOldMenu.innerHTML=yearChecks(years.filter(y=>y<2020).sort((a,b)=>b-a));yearNewMenu.innerHTML=yearChecks(years.filter(y=>y>=2020).sort((a,b)=>b-a));periodStart.value=state.filters.periodStart;periodEnd.value=state.filters.periodEnd;selectedYearsLabel.textContent=state.filters.periodMode==='CUSTOM'?`${state.filters.periodStart.replace('-','년 ')}월 ~ ${state.filters.periodEnd.replace('-','년 ')}월`:[...state.filters.years].sort((a,b)=>b-a).map(y=>y+'년').join(', ');const segmentLabel=v=>productSegmentLabels[v]?.replace(/ 전체$/,'')||v,checks=(total,items)=>`<label><input type="checkbox" value="${total}" ${ss.includes('ALL')||ss.includes(total)?'checked':''}>${segmentLabel(total)}</label>`+items.map(v=>`<label><input type="checkbox" value="${v}" ${!ss.includes('ALL')&&ss.includes(v)?'checked':''}>${segmentLabel(v)}</label>`).join('');productMedicalMenu.innerHTML=checks('M-TOTAL',medical);productDentalMenu.innerHTML=checks('D-TOTAL',dental);const selectedMedical=medical.filter(x=>ss.includes(x)),selectedDental=dental.filter(x=>ss.includes(x));productMedicalButton.textContent=ss.includes('ALL')||ss.includes('M-TOTAL')?'M-TOTAL':selectedMedical.length?selectedMedical.map(segmentLabel).join(', '):'Medical 선택';productDentalButton.textContent=ss.includes('ALL')||ss.includes('D-TOTAL')?'D-TOTAL':selectedDental.length?selectedDental.map(segmentLabel).join(', '):'Dental 선택';const territoryDefs=[[territoryAllMenu,[['전사','ALL']]],[territoryDomesticMenu,[['국내','DOMESTIC']]],[territoryGlobalMenu,[['글로벌 전체','GLOBAL'],['Russia','RUSSIA']]],[territoryGKMenu,[['GK','GK'],['GJ','GJ'],['GC','GC'],['MORITA','MORITA']]],[territoryUSMenu,[['US','US'],['GT','GT']]],[territoryLATAMMenu,[['LATAM','LATAM'],['GS','GS']]],[territoryEUROPEMenu,[['EUROPE','EUROPE']]]];territoryDefs.forEach(([menu,items])=>menu.innerHTML=items.map(([label,value])=>`<label><input type="checkbox" value="${value}" ${ts.includes(value)?'checked':''}>${label}</label>`).join(''));const territoryLabels={ALL:'전사',DOMESTIC:'국내',GLOBAL:'글로벌',RUSSIA:'Russia',GK:'GK',GJ:'GJ',GC:'GC',MORITA:'MORITA',US:'US',GT:'GT',LATAM:'LATAM',GS:'GS',EUROPE:'EUROPE'};selectedTerritoriesLabel.textContent=ts.map(x=>territoryLabels[x]||x).join(', ');const activeModels=state.filters.models,scopeLabel=modelScopeLabel(ss);modelMenu.innerHTML=`<label><input type="checkbox" value="ALL" ${activeModels.includes('ALL')?'checked':''}>${scopeLabel}</label>`+modelGroups.map(g=>`<div class="model-group-title">${esc(g.label)}</div>${g.models.map(m=>`<label><input type="checkbox" value="${esc(m)}" ${activeModels.includes(m)?'checked':''}>${esc(m)}</label>`).join('')}`).join('');modelButton.textContent=activeModels.includes('ALL')?scopeLabel:activeModels.length<=2?activeModels.join(', '):`${activeModels.length}개 모델 선택`;bindYearChecks();bindMonthChecks();bindProductChecks();bindTerritoryChecks();bindModelChecks()}
@@ -1385,12 +1385,20 @@ function officialModelGroups(rows){const groups=new Map;rows.forEach(r=>{const m
 const officialModelNames = new Set(Object.values(officialModelsBySegment).flat());
 function popupProductName(row) {
   const name = reportingProduct(row);
-  return officialModelNames.has(name) ? name : '기타 모델·항목';
+  return officialModelNames.has(name) ? name : businessSegment(row)==='VET'?'모델 미확인':'기타 모델·항목';
 }
 
-function reportingProduct(r){if(r.publicAggregate)return r.model||r.group;
-  let p=String(r.product||'').replace(/[Ⅱⅱ]/g,'II').replace(/[Ⅲⅲ]/g,'III').replace(/[Ⅳⅳ]/g,'IV').trim();
+function reportingProduct(r){
+  let p=String((r.publicAggregate?r.model||r.group:r.product)||'').replace(/[Ⅱⅱ]/g,'II').replace(/[Ⅲⅲ]/g,'III').replace(/[Ⅳⅳ]/g,'IV').trim();
   const compact=p.toUpperCase().replace(/\s+/g,'');
+  if(/^(?:HESTIA(?:L|LARGE|\(모델미확인\))?|HT(?:L|\(L\))?)$/.test(compact))return 'HESTIA LARGE';
+  const vetera=compact.match(/^VETERA(ACE|FD|PRIME|CLASSIC|TURBO|PX|PE|DM)$/);
+  if(vetera)return 'VETERA '+vetera[1];
+  if(/^(?:P4|PORT-?X(?:IV|4))(?:VET|\(동물용\))$/.test(compact))return 'PORT-X IV (동물용)';
+  if(/^(?:P4E|PORT-?X(?:IVE|4E))(?:VET|\(동물용\))$/.test(compact))return 'PORT-X IVe (동물용)';
+  const vetDvas=compact.match(/^DVAS-?([MW])\(동물용\)$/);
+  if(vetDvas)return 'DVAS-'+vetDvas[1]+' (동물용)';
+  if(r.publicAggregate)return p;
   if(/^(?:Z2090T|Z29T|ZEN-?2090T(?:URBO)?|ZEN-2090TURBO)$/.test(compact))return'ZEN-2090 TURBO';
   if(/^(?:ACE|BELLIGERACE)$/.test(compact))return'BELLIGER ACE';
   if(/^O15(?:\(9"?\))?$/.test(compact))return'OSCAR 15';
@@ -1403,7 +1411,6 @@ function reportingProduct(r){if(r.publicAggregate)return r.model||r.group;
   if(/^GT-?300-?C$/.test(compact))return'GT300-C';
   const hestiaVariant = compact.match(/^(?:HESTIA|HT)(?:\(([LST])\)|-?([LST]))$/);
   if (hestiaVariant) return 'HESTIA ' + (hestiaVariant[1] || hestiaVariant[2]);
-  if (/^(?:HESTIA|HT)$/.test(compact)) return 'HESTIA (모델 미확인)';
   if(/^(?:OSCARPRIME(?:[LS]|\([LS]\))?|OP(?:\([LS]\))?)$/.test(compact))return'OSCAR PRIME';
   if(/^PAPAYA3DPREMIUM/.test(compact)){if(/ENT/.test(compact))return'PAPAYA 3D PREMIUM ENT';if(/\+/.test(compact))return'PAPAYA 3D PREMIUM+';return'PAPAYA 3D PREMIUM'}
   if(/^P3D\(P\)\+.*ENT/.test(compact)||/^P3D\(P\).*ENT/.test(compact))return'PAPAYA 3D PREMIUM ENT';
@@ -2221,26 +2228,49 @@ function showCorpOverview(period) {
 }
 function performanceTable(label,column,rows,goals,group,compare,limit=Infinity,requiredNames=[],detailPeriod=null,priorRows=null,annualProgress=false,showRate=true){
   const prior=priorRows?priorAmounts(priorRows,group):null;
+  const corporationTable=column==='법인';
   const actuals=new Map(groupedMetrics(rows,group).map(item=>[item.name,item.sales]));
   const targets=new Map(groupedMetrics(goals,group).map(item=>[item.name,item.sales]));
-  const names=[...new Set([...actuals.keys(),...targets.keys(),...(prior?.keys()||[]),...requiredNames])].filter(name=>label==='국가별'||!isOtherLabel(name));
+  const names=[...new Set([...actuals.keys(),...targets.keys(),...(prior?.keys()||[]),...requiredNames])].filter(name=>corporationTable||label==='국가별'||requiredNames.includes(name)||!isOtherLabel(name));
   if(label==='제품군별'&&showStandardGroup()&&!names.includes('Standard X-ray'))names.push('Standard X-ray');
   names.sort((a,b)=>Number(a==='기타')-Number(b==='기타')||(compare?compare(a,b):(actuals.get(b)||0)-(actuals.get(a)||0)||(targets.get(b)||0)-(targets.get(a)||0)));
   const amount=value=>eok(value)+' '+amountUnit();
   const columns=`minmax(0,1.15fr) repeat(${2+Number(showRate)+Number(Boolean(prior))},minmax(0,1fr))`;
-  const row=(name,actual,goal)=>{
+  const row=(name,actual,goal,{previous=prior?.get(name),level=0,expandable=false}={})=>{
     const rate=goal?actual/goal*100:null;
-    const action=detailPeriod?` onclick="showCorporationSalesDetail(${esc(JSON.stringify(name))},'${detailPeriod}')" `:'';
-    const cell=detailPeriod?`<button type="button" aria-label="${esc(name)} 실적 상세" style="border:0;background:transparent;color:#145595;padding:0;font:inherit;font-weight:700;cursor:pointer;text-align:left">${esc(name)}</button>`:esc(name);
-    return `<div style="grid-template-columns:${columns}${detailPeriod?';cursor:pointer':''}" role="row"${action}><span role="cell">${cell}</span><b role="cell">${goal===undefined?'미등록':amount(goal)}</b><b role="cell">${amount(actual)}</b>${showRate?`<b role="cell" class="${performanceTone(rate,100)}">${rate===null?'—':rate.toFixed(1)+'%'}</b>`:''}${prior?growthMarkup(actual,name==='합계'?sum(priorRows):prior.get(name)):''}</div>`;
+    const action=!expandable&&detailPeriod?` onclick="showCorporationSalesDetail(${esc(JSON.stringify(name))},'${detailPeriod}')" `:'';
+    const cell=expandable?`<span aria-hidden="true">▸ </span>${esc(name)}`:detailPeriod?`<button type="button" aria-label="${esc(name)} 실적 상세" style="border:0;background:transparent;color:#145595;padding:0;font:inherit;font-weight:700;cursor:pointer;text-align:left">${esc(name)}</button>`:esc(name);
+    return `<div style="grid-template-columns:${columns}${detailPeriod||expandable?';cursor:pointer':''}" class="${corporationTable?'corporation-tree-row':''}" role="row"${action}><span role="cell" style="padding-inline-start:${level*12}px">${cell}</span><b role="cell">${goal===undefined?'미등록':amount(goal)}</b><b role="cell">${amount(actual)}</b>${showRate?`<b role="cell" class="${performanceTone(rate,100)}">${rate===null?'—':rate.toFixed(1)+'%'}</b>`:''}${prior?growthMarkup(actual,name==='합계'?sum(priorRows):previous):''}</div>`;
   };
   const render=name=>row(name,actuals.get(name)||0,targets.get(name));
-  const cells=names.slice(0,limit).map(render).join('');
+  const parentCorporation=name=>{
+    if(/^GK[- ]/i.test(name))return 'GK';
+    if(/^(?:GAI[- ]|US |LATAM )/i.test(name))return 'GAI';
+    if(/^(?:GEG[- ]|Europe |Russia )/i.test(name))return 'GEG';
+    return /^(?:GJ|GC|GT|GS|Morita)[- ][MD]$/i.test(name)?name.split(/[- ]/)[0]:name;
+  };
+  const renderTree=(name,leaves,level,children)=>{
+    const total=values=>leaves.reduce((sum,key)=>sum+(values?.get(key)||0),0);
+    const hasGoal=leaves.some(key=>targets.has(key));
+    const hasPrior=leaves.some(key=>prior?.has(key));
+    const markup=row(name,total(actuals),hasGoal?total(targets):undefined,{level,expandable:!!children,previous:hasPrior?total(prior):undefined});
+    return children?`<details class="corporation-tree"><summary style="list-style:none">${markup}</summary>${children}</details>`:markup;
+  };
+  const renderMarket=(name,leaves)=>{
+    const groups=Map.groupBy(leaves,name==='국내'?()=> '국내':parentCorporation);
+    const children=[...groups].map(([parent,keys])=>name==='국내'
+      ?keys.filter(key=>key!=='국내').map(key=>renderTree(key,[key],1)).join('')
+      :renderTree(parent,keys,1,keys.some(key=>key!==parent)?keys.map(key=>renderTree(key,[key],2)).join(''):'')).join('');
+    return renderTree(name,leaves,0,children);
+  };
+  const cells=corporationTable
+    ?['국내','글로벌'].map(market=>renderMarket(market,names.filter(name=>name.startsWith('국내')===(market==='국내')))).join('')
+    :names.slice(0,limit).map(render).join('');
   const extra=names.length>limit;
   const toggle=extra?` <button type="button" aria-expanded="false" onclick="toggleCountryList(this)" style="border:0;background:transparent;color:#145595;font:inherit;font-size:.8em;cursor:pointer">▸ 전체보기</button>`:'';
   const rest=extra?`<section class="country-list-extra" hidden>${names.slice(limit).map(render).join('')}</section>`:'';
   const totals=label==='제품군별'&&names.length?row('합계',sum(rows),goals.length?sum(goals):undefined):'';
-  return `<section class="insight-list" style="grid-column:1/-1"><h3><span>${label} ${annualProgress?(annualProgress==='달성률'?'연간 달성':'연간 진척'):'목표·실적'}${limit===15?' (Top 15)':''}${toggle}</span></h3><section role="table" aria-label="${label} 목표·실적"><div style="grid-template-columns:${columns};font-weight:700" role="row"><span role="columnheader">${column}</span><b role="columnheader">${annualProgress?'연간목표':'목표'}</b><b role="columnheader">${annualProgress?'누계실적':'실적'}</b>${showRate?`<b role="columnheader">${annualProgress||'달성률'}</b>`:''}${prior?`<b role="columnheader">${annualProgress?'전년 동기 대비':'전년 대비'}</b>`:''}</div>${cells||'<p>해당 항목 없음</p>'}${rest}${totals}</section></section>`;
+  return `<section class="insight-list" style="grid-column:1/-1"><h3><span>${corporationTable?'법인':label+' '+(annualProgress?(annualProgress==='달성률'?'연간 달성':'연간 진척'):'목표·실적')}${limit===15?' (Top 15)':''}${toggle}</span></h3><section role="table" aria-label="${corporationTable?'법인':label+' 목표·실적'}"><div style="grid-template-columns:${columns};font-weight:700" role="row"><span role="columnheader">${column}</span><b role="columnheader">${annualProgress?'연간목표':'목표'}</b><b role="columnheader">${annualProgress?'누계실적':'실적'}</b>${showRate?`<b role="columnheader">${annualProgress||'달성률'}</b>`:''}${prior?`<b role="columnheader">${annualProgress?'전년 동기 대비':'전년 대비'}</b>`:''}</div>${cells||'<p>해당 항목 없음</p>'}${rest}${totals}</section></section>`;
 }
 function showCorporationSalesDetail(name,period,cArmContribution=false) {
   const point=state.reportMode==='target'?executiveTargetPeriod():null;
@@ -2346,10 +2376,10 @@ function showBusinessGoalInsight(segment,period='month'){
   const rows=state.rows.filter(applies),goals=targetRows.filter(applies);
   const prior=priorExecutiveRows(period).filter(row=>contributionBusinessMatches(row,segment));
   const breakdown=()=>{
-    const corporations=performanceTable('법인별','법인',rows,goals,row=>shortRegionLabel(reportingCorp(row)),compareCorporations,Infinity,[],period,prior);
+    const corporations=performanceTable('법인별','법인',rows,goals,overviewCorporation,compareCorporations,Infinity,[],period,prior);
     const products=segment==='Dental'
       ? performanceTable('제품군별','제품군',rows,goals,reportProductGroup,(a,b)=>groupRank(a)-groupRank(b),Infinity,dentalReportGroups,null,prior)
-      : performanceTable('모델별','모델',rows,goals,popupProductName,null,Infinity,[],null,prior);
+      : performanceTable('모델별','모델',rows,goals,popupProductName,null,Infinity,segment==='VET'?[...officialModelNames].filter(model=>model.startsWith('VETERA')).concat(['모델 미확인']):[],null,prior);
     return `<section style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:14px"><section>${corporations}</section><section>${products}</section></section>`;
   };
   showCorpPerformance(rows,goals,`${segment} 목표 달성`,true,breakdown,rows,prior);
