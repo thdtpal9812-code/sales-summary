@@ -2247,7 +2247,7 @@ function performanceTable(label,column,rows,goals,group,compare,limit=Infinity,r
     if(/^GK[- ]/i.test(name))return 'GK';
     if(/^(?:GAI[- ]|US |LATAM )/i.test(name))return 'GAI';
     if(/^(?:GEG[- ]|Europe |Russia )/i.test(name))return 'GEG';
-    return /^(?:GJ|GC|GT|GS|Morita)[- ][MD]$/i.test(name)?name.split(/[- ]/)[0]:name;
+    return /^GJ[- ][MD]$/i.test(name)?'GJ':name;
   };
   const renderTree=(name,leaves,level,children)=>{
     const total=values=>leaves.reduce((sum,key)=>sum+(values?.get(key)||0),0);
