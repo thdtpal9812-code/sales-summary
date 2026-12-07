@@ -2401,7 +2401,7 @@ function showAnnualProductDetail({year:reportYear,goals,rows,prior,periodLabel,a
   }
   const hasPendingOther=rows.some(row=>row.companyOtherSales&&row.year===2026&&row.month>=11);
   insightBody.innerHTML=productGroupPerformance(rows,tableGoals,prior,rateLabel,historicalGoal??undefined)
-    +(hasPendingOther?'<p class="scope-notice show">기타매출은 2026년 12월 4일 원장 기준이며, 11~12월에는 승인 미완료 금액이 포함되어 있습니다.</p>':'');
+    +(hasPendingOther?'<p class="other-sales-source" style="grid-column:1/-1;margin:0;color:#53677b;font-size:13px">기타매출은 2026년 12월 4일 원장 기준이며, 11~12월에는 승인 미완료 금액이 포함되어 있습니다.</p>':'');
   insightModal.classList.add('open');
   insightModal.setAttribute('aria-hidden','false');
 }
