@@ -2524,19 +2524,18 @@ function corporationSalesList(title,items,quantity,fullWidth,prior){
 function showHeadlineActual(period) {
   const point=executiveTargetPeriod();
   const cumulative=period==='cum';
+  const matches=cumulative?point.cumulative:point.selected;
   const caption=cumulative?point.year+'년 1~'+point.monthNo+'월 누계':selectedPeriodLabel();
-  const rows=state.rows.filter(cumulative?point.cumulative:point.selected);
-  const countryRows=rows.some(row=>row.publicAggregate)
-    ?publicCountryRows.filter(cumulative?point.cumulative:point.selected)
-    :rows;
-  const prior=priorExecutiveRows(period),countryPrior=priorExecutiveRows(period,countryReportSource());
+  const ledgerRows=state.rows.filter(matches);
+  const rows=withAnnualDart(ledgerRows,row=>matches({...row,market:'Company'}));
+  const countrySource=countryReportSource();
+  const countryRows=countrySource.filter(matches);
+  const prior=priorExecutiveRows(period),countryPrior=priorExecutiveRows(period,countrySource);
+  const goals=targetRows.filter(matches);
   if(state.reportPerspective==='corp'&&state.reportMode==='target'){
-    const goals=targetRows.filter(cumulative?point.cumulative:point.selected);
-    const breakdown=()=>cumulative?headlineGoalActualBreakdown(rows,goals,countryRows,true,prior,countryPrior):productGroupPerformance(rows,goals,prior);
-    showCorpPerformance(rows,goals,caption,true,breakdown,countryRows,prior,true);
-    return;
+    const breakdown=()=>headlineGoalActualBreakdown(rows,goals,countryRows,cumulative,prior,countryPrior);
+    return showCorpPerformance(rows,goals,caption,true,breakdown,countryRows,prior,true);
   }
-  const goals=targetRows.filter(cumulative?point.cumulative:point.selected);
   if(!cumulative)return showCorpPerformance(rows,goals,caption,true,()=>productGroupPerformance(rows,goals,prior),countryRows,prior,true);
   showCorpPerformance(rows,[],caption,false,actual=>headlineActualBreakdown(rows,countryRows,actual,cumulative,prior,countryPrior),countryRows,prior);
 }
@@ -2550,14 +2549,15 @@ function productGroupPerformance(rows,goals,prior,rateLabel=false,totalGoalOverr
   return performanceTable('제품군별','제품군',rows,goals,group,(a,b)=>groupRank(a)-groupRank(b),Infinity,includesOther?['기타매출']:[],null,prior,rateLabel,true,false,totalGoalOverride);
 }
 function headlineGoalActualBreakdown(rows,goals,countryRows,cumulative,prior,countryPrior){
-  const table=(label,column,data,group,past,order=null,limit=Infinity)=>
-    performanceTable(label,column,data,goals,group,order,limit,[],null,past);
   const monthlyOrder=(a,b)=>parseInt(a,10)-parseInt(b,10);
-  const monthSection=cumulative?table('월별','월',rows,row=>row.month+'월',prior,monthlyOrder):'';
+  const monthly=row=>row.month+'월';
+  const isAllocated=row=>!row.companyOtherSales;
+  const ordinaryGoals=goals.filter(isAllocated);
+  const monthSection=cumulative?performanceTable('월별','월',rows.filter(row=>!row.annualReconciliation),goals,monthly,monthlyOrder,Infinity,[],null,prior.filter(row=>!row.annualReconciliation)):'';
   return monthSection
-    +table('법인별','법인',rows,overviewCorporation,prior,compareCorporations)
-    +table('국가별','국가',countryRows,row=>row.country,countryPrior,null,15)
-    +table('제품군별','제품군',rows,overviewProductGroup,prior,(a,b)=>groupRank(a)-groupRank(b));
+    +performanceTable('법인별','법인',rows.filter(isAllocated),ordinaryGoals,overviewCorporation,compareCorporations,Infinity,[],null,prior.filter(isAllocated))
+    +performanceTable('국가별','국가',countryRows,ordinaryGoals,row=>row.country,null,15,[],null,countryPrior)
+    +productGroupPerformance(rows,goals,prior);
 }
 function headlineActualBreakdown(rows,countryRows,total,cumulative,prior,countryPrior){
   const comparison=cumulative?'전년 누계 대비':'전년 동일기간 대비';
