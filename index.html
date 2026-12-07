@@ -1116,11 +1116,6 @@ function readOtherSalesActuals(){
   catch{return {};}
 }
 function loadProductActuals(rows){
-  state.ledgerAnnualBeforeExclusions=new Map();
-  for(const row of rows){
-    if(!Number.isInteger(row.year)||row.year<2016||row.year>2025||row.market==='Other')continue;
-    state.ledgerAnnualBeforeExclusions.set(row.year,(state.ledgerAnnualBeforeExclusions.get(row.year)||0)+actualKrw(row,'actual'));
-  }
   state.rows=rows.filter(row=>!excludeLedgerOtherActual(row));
   applyOtherSalesActuals();
 }
@@ -1654,8 +1649,7 @@ const consolidatedAnnualKrw={
 function annualDartAdjustment(year,rows){
   const consolidated=consolidatedAnnualKrw[year];
   if(!consolidated||!companyOtherScope()||state.filters.currency!=='KRW'||!rows.length)return [];
-  const ledgerKrw=state.ledgerAnnualBeforeExclusions?.get(year);
-  if(ledgerKrw===undefined)return [];
+  const ledgerKrw=rows.reduce((total,row)=>total+actualKrw(row,'actual'),0);
   const krw=consolidated-ledgerKrw;
   return [{...companyOtherRow(null,krw),year,annualReconciliation:true}];
 }
