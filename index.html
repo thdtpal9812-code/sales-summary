@@ -2370,7 +2370,7 @@ function achievementBar(name,actual,goal,detailAction,prior,{expandable=false,le
   const width=Math.max(0,Math.min(rate||0,100));
   const tag=expandable?'summary':detailAction?'button':'div';
   const action=detailAction?` type="button" onclick="${esc(detailAction)}"`:'';
-  return `<${tag} class="target-progress-row"${action}><span style="padding-inline-start:${level*12}px">${expandable?`<span class="corp-tree-caret" aria-hidden="true">▸ </span>`: ''}${esc(name)}</span><div aria-hidden="true"><i style="width:${width}%"></i></div><strong class="${performanceTone(rate,100)}">${rate===null?'목표 미등록':rate.toFixed(1)+'%'}</strong><small>목표 ${eok(goal)} · 실적 ${eok(actual)} ${amountUnit()}<br>전년 대비 ${growthMarkup(actual,prior)}</small></${tag}>`;
+  return `<${tag} class="target-progress-row"${action}><span style="padding-inline-start:${level*12}px">${expandable?`<span class="corp-tree-caret" aria-hidden="true">▸ </span>`: ''}${esc(name)}</span><div aria-hidden="true"><i style="width:${width}%"></i></div><strong class="${performanceTone(rate,100)}">${rate===null?'목표 미등록':rate.toFixed(1)+'%'}</strong><small>목표 ${goal?eok(goal):'미등록'} · 실적 ${eok(actual)} ${amountUnit()}<br>전년 대비 ${growthMarkup(actual,prior)}</small></${tag}>`;
 }
 function targetProgressSection(actualRows,goalRows,period){
   const prior=priorExecutiveRows(period);
