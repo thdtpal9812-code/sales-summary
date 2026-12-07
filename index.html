@@ -795,7 +795,13 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
         <article class="mapping-card">
           <div class="mapping-head"><div><h3>2026년 기타매출 실적</h3><p>2026년 12월 4일 기타매출 원장 기준입니다. 11~12월에는 승인 미완료 금액이 포함되어 있습니다. 수정값은 이 브라우저에 저장됩니다.</p></div></div>
           <form id="otherSalesForm" class="mapping-form"><label>월<select id="otherSalesMonth"></select></label><label>실적 (원)<input id="otherSalesAmount" type="number" step="1" placeholder="비워 두면 미입력"></label><button class="button primary" type="submit">저장</button></form>
-          <p>연간 목표 58억 원 · 선택 월 목표 <strong id="otherSalesMonthTarget"></strong></p><p id="otherSalesStatus" role="status"></p>
+          <p>연간 목표 58억 원 · 선택 월 목표 <strong id="otherSalesMonthTarget"></strong></p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <button id="otherSalesImportButton" class="button primary" type="button">기타매출 엑셀 불러오기</button>
+            <button id="otherSalesTemplateButton" class="button" type="button">입력 양식 내려받기</button>
+            <input id="otherSalesFile" type="file" accept=".xlsx,.xls" hidden>
+          </div>
+          <p>2026년 기타매출 원장 또는 입력 양식을 선택하세요. 금액이 있는 달만 덮어씁니다.</p>
+          <p id="otherSalesStatus" role="status"></p>
         </article>
         <article class="mapping-card"><div class="mapping-head"><div><h3>기준정보 관리대장</h3><p>과거 명칭이나 미분류 값을 현재 사용하는 명칭으로 연결합니다. 등록 즉시 전체 실적을 다시 집계합니다.</p></div><button id="resetMappings" class="button">사용자 등록 초기화</button></div><div class="mapping-form"><label>구분<select id="mappingType"><option value="product">모델명</option><option value="corp">법인</option><option value="country">국가</option><option value="business">사업영역</option></select></label><label>원본 값<input id="mappingSource" placeholder="예: OSCAR 15"></label><label>적용 값<input id="mappingTarget" placeholder="예: OSCAR 15 Standard"></label><button id="addMapping" class="button primary">기준정보 등록</button></div><div class="mapping-summary" id="mappingSummary"></div><div class="table-wrap mapping-table"><table><thead><tr><th>구분</th><th>원본 값</th><th>적용 값</th><th>영향 거래</th><th></th></tr></thead><tbody id="mappingBody"></tbody></table></div></article>
       </div>
@@ -1127,6 +1133,65 @@ function applyOtherSalesActuals(amounts=readOtherSalesActuals()){
     if(Number.isSafeInteger(amount))state.rows.push(companyOtherRow(month,amount));
   }
 }
+function parseOtherSalesWorkbook(workbook,spreadsheet){
+  const values={};
+  const label=value=>String(value??'').trim().replace(/\s+/g,'');
+  const monthOf=value=>{
+    const m=label(value).match(/^(0?[1-9]|1[0-2])월?$/);
+    return m?Number(m[1]):null;
+  };
+  const amountAt=value=>{
+    if(value===null||value===undefined||label(value)==='')return null;
+    const amount=typeof value==='number'?value:Number(label(value).replace(/,/g,''));
+    if(!Number.isSafeInteger(amount))throw new Error('실적 금액은 원 단위 정수로 입력해 주세요.');
+    return amount;
+  };
+  const set=(month,value)=>{
+    const amount=amountAt(value);
+    if(amount!==null)values[month]=amount;
+  };
+  const monthsFromSummary=new Set();
+  for(const name of workbook.SheetNames){
+    const matrix=spreadsheet.utils.sheet_to_json(workbook.Sheets[name],{header:1,range:0,defval:null,blankrows:true});
+    const header=matrix.findIndex(row=>row.some(cell=>label(cell)==='월')
+      &&row.some(cell=>['기타매출실적(원)','기타매출(원)'].includes(label(cell))));
+    if(header>=0){
+      const columns=matrix[header].map(label);
+      const yearColumn=columns.indexOf('연도'),monthColumn=columns.indexOf('월');
+      const amountColumn=columns.findIndex(cell=>['기타매출실적(원)','기타매출(원)'].includes(cell));
+      if(yearColumn<0)throw new Error('입력 양식에 연도 열이 필요합니다.');
+      const seen=new Set();
+      for(const row of matrix.slice(header+1)){
+        if(label(row[amountColumn])==='')continue;
+        const month=monthOf(row[monthColumn]);
+        if(Number(row[yearColumn])!==otherSalesYear||!month)throw new Error('연도는 2026년, 월은 1~12월로 입력해 주세요.');
+        if(seen.has(month))throw new Error(month+'월이 중복됐습니다.');
+        seen.add(month);set(month,row[amountColumn]);
+      }
+      if(!Object.keys(values).length)throw new Error('입력 양식에 실적 금액이 없습니다.');
+      return values;
+    }
+    const title=matrix.slice(0,4).flat().map(label).join(' ');
+    if(!title.includes(String(otherSalesYear))||!title.includes('기타매출'))continue;
+    const total=matrix.find(row=>row.some(cell=>label(cell)==='기타매출계'));
+    const months=matrix.find(row=>row.some(cell=>label(cell)==='월')&&row.filter(cell=>monthOf(cell)).length>1);
+    if(total&&months){
+      months.forEach((cell,index)=>{
+        const month=monthOf(cell);
+        if(month&&label(total[index])!==''){set(month,total[index]);monthsFromSummary.add(month);}
+      });
+      continue;
+    }
+    const month=monthOf(name);
+    const totalRow=matrix.find(row=>row.some(cell=>label(cell)==='합계'));
+    if(month&&totalRow&&!monthsFromSummary.has(month)){
+      const column=totalRow.findIndex(cell=>label(cell)==='합계');
+      set(month,totalRow[column+1]);
+    }
+  }
+  if(!Object.keys(values).length)throw new Error('2026년 월별 기타매출 합계를 찾지 못했습니다. 원장 또는 입력 양식을 확인해 주세요.');
+  return values;
+}
 function connectOtherSalesForm(){
   const form=document.getElementById('otherSalesForm'), month=document.getElementById('otherSalesMonth');
   const amount=document.getElementById('otherSalesAmount'),status=document.getElementById('otherSalesStatus');
@@ -1134,6 +1199,30 @@ function connectOtherSalesForm(){
   const target=document.getElementById('otherSalesMonthTarget');
   const sync=()=>{target.textContent=otherSalesTargetForMonth(Number(month.value)).toLocaleString('ko-KR')+'원';const overrides=readOtherSalesActuals();amount.value=(Object.hasOwn(overrides,month.value)?overrides[month.value]:importedOtherSalesActuals[month.value])??'';status.textContent='';};
   month.onchange=sync;
+  const fileInput=document.getElementById('otherSalesFile');
+  document.getElementById('otherSalesImportButton').onclick=()=>fileInput.click();
+  document.getElementById('otherSalesTemplateButton').onclick=()=>{
+    const book=XLSX.utils.book_new();
+    const table=[['연도','월','기타매출 실적(원)'],...Array.from({length:12},(_,i)=>[otherSalesYear,i+1,null])];
+    XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet(table),'기타매출');
+    XLSX.writeFile(book,'2026년_기타매출_입력양식.xlsx');
+  };
+  fileInput.onchange=async()=>{
+    const file=fileInput.files[0];
+    if(!file)return;
+    fileInput.value='';
+    status.textContent='월별 기타매출을 확인하고 있습니다…';
+    try{
+      const book=XLSX.read(await file.arrayBuffer(),{type:'array'});
+      const incoming=parseOtherSalesWorkbook(book,XLSX);
+      const amounts={...readOtherSalesActuals(),...incoming};
+      localStorage.setItem(otherSalesStorageKey,JSON.stringify(amounts));
+      applyOtherSalesActuals(amounts);
+      render();
+      sync();
+      status.textContent=Object.keys(incoming).map(value=>value+'월').join(', ')+' 기타매출을 반영했습니다.';
+    }catch(error){status.textContent=error.message||'기타매출 파일을 읽지 못했습니다.';}
+  };
   form.onsubmit=event=>{
     event.preventDefault();
     const amounts=readOtherSalesActuals(),value=amount.valueAsNumber;
