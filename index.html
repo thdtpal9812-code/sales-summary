@@ -1616,7 +1616,8 @@ const consolidatedAnnualKrw={
 function annualDartAdjustment(year,rows){
   const consolidated=consolidatedAnnualKrw[year];
   if(!consolidated||!companyOtherScope()||state.filters.currency!=='KRW'||!rows.length)return [];
-  const krw=consolidated-sum(rows);
+  const ledgerKrw=rows.reduce((total,row)=>total+actualKrw(row,'actual'),0);
+  const krw=consolidated-ledgerKrw;
   return [{...companyOtherRow(null,krw),year,annualReconciliation:true}];
 }
 function withAnnualDart(rows,predicate){
