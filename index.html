@@ -432,13 +432,16 @@ body .headline.three .metric-sub { font-size: 15px; line-height: 1.65; }
 .insight-body:empty{display:none}
 .product-contribution-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .product-contribution-column{min-width:0}
-.product-contribution-card{display:block;width:100%;padding:14px 16px;text-align:left;border:1px solid #bbcce0;background:#f5f9fe;color:#18395e;font:inherit;cursor:pointer}
+.product-contribution-card{display:block;width:100%;padding:16px;text-align:left;border:1px solid #bbcce0;background:#f5f9fe;color:#18395e;font:inherit;cursor:pointer;container-type:inline-size}
 .product-contribution-card:hover,.product-contribution-card:focus-visible{background:#e7f1ff;border-color:#2368b8}
-.product-contribution-card>strong{display:block;font-size:18px;margin-bottom:10px}
+.product-contribution-card:focus-visible{outline:2px solid #2368b8;outline-offset:2px}
+.product-contribution-card>strong{display:block;font-size:20px;margin-bottom:12px}
 .product-contribution-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.product-contribution-metrics>span{display:block;min-width:0;padding:10px 8px;background:#fff;border:1px solid #d5e1ef;border-radius:5px}
 .product-contribution-metrics small,.product-contribution-metrics b{display:block}
-.product-contribution-metrics small{font-size:12px;color:#53677b;margin-bottom:4px}
-.product-contribution-metrics b{font-size:15px;overflow-wrap:anywhere}
+.product-contribution-metrics small{font-size:13px;color:#40566f;line-height:1.35}
+.product-contribution-metrics b{margin:4px 0;font-size:clamp(17px,3.7cqi,23px);line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@container (max-width:440px){.product-contribution-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:1000px){.product-contribution-grid{grid-template-columns:1fr}}
 @media(max-width:480px){.product-contribution-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .headline.three .metric-item .metric-percent.performance-positive{background:#176046!important}
