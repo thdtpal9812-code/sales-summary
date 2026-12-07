@@ -2408,16 +2408,16 @@ function performanceTable(label,column,rows,goals,group,compare,limit=Infinity,r
   const targets=new Map(groupedMetrics(goals,group).map(item=>[item.name,item.sales]));
   const names=[...new Set([...actuals.keys(),...targets.keys(),...(targetOnly?[]:prior?.keys()||[]),...requiredNames])].filter(name=>column==='모델' ? !isOtherLabel(name) && name!=='모델 미확인' && (actuals.get(name)||0)!==0 : corporationTable||label==='국가별'||requiredNames.includes(name)||!isOtherLabel(name));
   if(label==='제품군별'&&showStandardGroup()&&!names.includes('Standard X-ray'))names.push('Standard X-ray');
-  names.sort((a,b)=>Number(a==='기타')-Number(b==='기타')||(compare?compare(a,b):(actuals.get(b)||0)-(actuals.get(a)||0)||(targets.get(b)||0)-(targets.get(a)||0)));
+  names.sort((a,b)=>Number(a==='기타'||a==='기타매출')-Number(b==='기타'||b==='기타매출')||(compare?compare(a,b):(actuals.get(b)||0)-(actuals.get(a)||0)||(targets.get(b)||0)-(targets.get(a)||0)));
   const amount=value=>eok(value)+' '+amountUnit();
   const columns=`minmax(0,1.15fr) repeat(${(targetOnly?1:2)+Number(showRate)+Number(Boolean(prior))},minmax(0,1fr))`;
   const row=(name,actual,goal,{previous=prior?.get(name),level=0,expandable=false}={})=>{
-    const rate=goal?actual/goal*100:null;
+    const rate=goal&&actual!==null?actual/goal*100:null;
     const action=!expandable&&detailPeriod?` onclick="showCorporationSalesDetail(${esc(JSON.stringify(name))},'${detailPeriod}')" `:'';
     const cell=expandable?`<span aria-hidden="true">▸ </span>${esc(name)}`:detailPeriod?`<button type="button" aria-label="${esc(name)} 실적 상세" style="border:0;background:transparent;color:#145595;padding:0;font:inherit;font-weight:700;cursor:pointer;text-align:left">${esc(name)}</button>`:esc(name);
-    return `<div style="grid-template-columns:${columns}${detailPeriod||expandable?';cursor:pointer':''}" class="${corporationTable?'corporation-tree-row':''}" role="row"${action}><span role="cell" style="padding-inline-start:${level*12}px">${cell}</span>${targetOnly?'':`<b role="cell">${goal===undefined?'미등록':amount(goal)}</b>`}<b role="cell">${amount(actual)}</b>${showRate?`<b role="cell" class="${performanceTone(rate,100)}">${rate===null?'—':rate.toFixed(1)+'%'}</b>`:''}${prior?growthMarkup(actual,name==='합계'?sum(priorRows):previous):''}</div>`;
+    return `<div style="grid-template-columns:${columns}${detailPeriod||expandable?';cursor:pointer':''}" class="${corporationTable?'corporation-tree-row':''}" role="row"${action}><span role="cell" style="padding-inline-start:${level*12}px">${cell}</span>${targetOnly?'':`<b role="cell">${goal===undefined?'미등록':amount(goal)}</b>`}<b role="cell">${actual===null?'미입력':amount(actual)}</b>${showRate?`<b role="cell" class="${performanceTone(rate,100)}">${rate===null?'—':rate.toFixed(1)+'%'}</b>`:''}${prior?(actual===null?'<span role="cell">—</span>':growthMarkup(actual,name==='합계'?sum(priorRows):previous)):''}</div>`;
   };
-  const render=name=>row(name,actuals.get(name)||0,targets.get(name));
+  const render=name=>row(name,actuals.get(name)??(name==='기타매출'?null:0),targets.get(name));
   const renderTree=(name,leaves,level,children)=>{
     const total=values=>leaves.reduce((sum,key)=>sum+(values?.get(key)||0),0);
     const hasGoal=leaves.some(key=>targets.has(key));
@@ -2496,7 +2496,9 @@ const publicCountryRows=(window.PUBLIC_COUNTRY_TOTALS||[]).map(
     ({year,month,market,corp,region:!region||region===corp?regionalCorporationName({corp,country})||region:region,business,group,model,country,krw,planKrw,actualKrw,publicAggregate:true,
       productGroup:group,product:model,currencyName,foreignAmount,forecastSource,tender})).filter(row=>!isLedgerOtherSales(row));
 function productGroupPerformance(rows,goals,prior,rateLabel=false){
-  return performanceTable('제품군별','제품군',rows,goals,overviewProductGroup,(a,b)=>groupRank(a)-groupRank(b),Infinity,[],null,prior,rateLabel);
+  const includesOther=goals.some(row=>row.companyOtherSales)||rows.some(row=>row.companyOtherSales);
+  const group=row=>row.companyOtherSales?'기타매출':overviewProductGroup(row);
+  return performanceTable('제품군별','제품군',rows,goals,group,(a,b)=>groupRank(a)-groupRank(b),Infinity,includesOther?['기타매출']:[],null,prior,rateLabel);
 }
 function headlineGoalActualBreakdown(rows,goals,countryRows,cumulative,prior,countryPrior){
   const table=(label,column,data,group,past,order=null,limit=Infinity)=>
