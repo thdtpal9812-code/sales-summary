@@ -1638,7 +1638,7 @@ function panel(label,actualSummary,period,annual=null){
 function bar(name,g,d,o,total,max,period,targetOnly,annual){
   const part=(amount,style)=>`<div class="stack-part ${style}" style="width:${Math.max(0,amount/max*100)}%${targetOnly?';background:#9fa6ae':''}"></div>`;
   const parts=targetOnly?part(total,''):part(g,'global')+part(d,'domestic')+(o?part(o,'other'):'');
-  const action=annual?'showAnnualProgressInsight()':`showCorpOverview('${period}')`;
+  const action=`showChartPeriodCorporations('${period}',${Boolean(annual)})`;
   return `<div class="stack-row" role="button" tabindex="0" style="cursor:pointer;${annual?'grid-template-columns:minmax(105px,auto) minmax(0,1fr) auto':''}" aria-label="${name} 상세 보기" onclick="event.stopPropagation();${action}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();this.click()}"><span class="stack-label">${name}</span><div class="stack-track">${parts}</div><b class="stack-value">${targetOnly&&!total?'목표 미등록':eok(total)}</b></div>`;
 }
 function trendSvg(period){return tenYearTrendSvg(period)}
@@ -1730,7 +1730,7 @@ function selectedMonthTrendSvg(){
   const value=(yr,m)=>sum(state.rows.filter(r=>r.year===yr&&r.month===m&&segmentMatches(r)&&territoryMatches(r)&&modelMatches(r)&&state.filters.tenders.includes(tenderType(r))))/amountScale();
   const cur=months.map(m=>value(y,m)),prev=months.map(m=>value(y-1,m)),plan=months.map(m=>convertKrw(state.targets[`${y}-${m}`])/amountScale()),mx=Math.max(...cur,...prev,...(showPlan?plan:[0]),1),W=640,H=180,p=28;
   const x=i=>months.length===1?W/2:p+i*(W-2*p)/(months.length-1),yy=v=>H-p-v/mx*(H-2*p),path=a=>a.map((v,i)=>(i?'L':'M')+x(i)+','+yy(v)).join(' ');
-  const dots=cur.map((v,i)=>`<g class="month-point" role="button" tabindex="0" aria-label="${y}년 ${months[i]}월 실적 구성 보기" onclick="monthDrill(${months[i]},${y})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();monthDrill(${months[i]},${y})}"><circle class="trend-hit" cx="${x(i)}" cy="${yy(v)}" r="15"></circle><circle class="trend-dot" cx="${x(i)}" cy="${yy(v)}" r="4.5"></circle><text class="trend-value" x="${x(i)}" y="${Math.max(12,yy(v)-9)}" text-anchor="middle">${v?v.toFixed(1):'-'}</text></g>`).join('');
+  const dots=cur.map((v,i)=>`<g class="month-point" role="button" tabindex="0" aria-label="${y}년 ${months[i]}월 실적 구성 보기" onclick="showChartMonthCorporations(${y},${months[i]})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showChartMonthCorporations(${y},${months[i]})}"><circle class="trend-hit" cx="${x(i)}" cy="${yy(v)}" r="15"></circle><circle class="trend-dot" cx="${x(i)}" cy="${yy(v)}" r="4.5"></circle><text class="trend-value" x="${x(i)}" y="${Math.max(12,yy(v)-9)}" text-anchor="middle">${v?v.toFixed(1):'-'}</text></g>`).join('');
   const prior=prev.map((v,i)=>v?`<text class="trend-value prior-value" x="${x(i)}" y="${Math.min(160,yy(v)+14)}" text-anchor="middle">${v.toFixed(1)}</text>`:'').join(''),labels=months.map((m,i)=>`<text x="${x(i)}" y="176" text-anchor="middle">${m}월</text>`).join('');
   return`<svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${showPlan?`<path class="trend-line plan" d="${path(plan)}"/>`:''}<path class="trend-line prior" d="${path(prev)}"/><path class="trend-line current" d="${path(cur)}"/>${prior}${dots}${labels}</svg><div class="legend"><span><i style="background:var(--blue)"></i>${y} 실적</span>${showPlan?`<span><i style="background:#999"></i>${y} 계획</span>`:''}<span><i style="background:#c4c7cb"></i>${y-1} 실적</span></div>`
 }function annualTrendSvg(){const years=[...new Set(state.rows.filter(r=>rowInPeriod(r,'month')).map(r=>r.year))].sort((a,b)=>a-b),vals=years.map(y=>sum(filtered('month').filter(r=>r.year===y))/amountScale()),W=640,H=180,p=24,mx=Math.max(...vals,1),x=i=>years.length===1?W/2:p+i*(W-2*p)/(years.length-1),yy=v=>H-p-v/mx*(H-2*p),path=vals.map((v,i)=>(i?'L':'M')+x(i)+','+yy(v)).join(' '),dots=vals.map((v,i)=>`<circle class="trend-dot" cx="${x(i)}" cy="${yy(v)}" r="3.3" onclick="yearDrill(${years[i]})"></circle><text class="trend-value" x="${x(i)}" y="${Math.max(12,yy(v)-7)}" text-anchor="middle">${v.toFixed(1)}</text>`).join(''),labels=years.map((y,i)=>`<text x="${x(i)}" y="176" text-anchor="middle">${years.length>10&&i%2?'' : String(y).slice(2)}</text>`).join('');return`<svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path class="trend-line current" d="${path}"/>${dots}${labels}</svg><div class="legend"><span><i style="background:var(--blue)"></i>연도별 실적</span></div>`}
@@ -2398,7 +2398,7 @@ function targetProgressSection(actualRows,goalRows,period){
   }):'<p class="product-sales-empty">해당 목표·실적이 없습니다.</p>';
   return `<div class="target-corp-grid"><section class="target-progress-panel"><div class="breakdown-head"><h3>사업군별 목표 달성</h3><span>사업군을 누르면 목표·실적 상세를 볼 수 있습니다.</span></div>${businessItems}</section><section class="target-progress-panel corporation-progress-panel"><div class="breakdown-head"><h3>법인별 실적현황</h3><span>목표 대비 달성률 · 법인을 누르면 실적 상세를 볼 수 있습니다.</span></div>${corporationItems}</section></div>`;
 }
-function targetCorpDashboard(){const annual=annualProgressContext();return`<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>목표 대비 달성 현황</h2></div><p>목표·실적과 최근 10년 흐름을 한 화면에서 확인합니다.</p></div><div class="corp-overview-click" role="button" tabindex="0" title="구성 보기" onclick="showAnnualProgressInsight()" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();showAnnualProgressInsight()}">${panel('연간',summary(annual.rows),'cum',annual)}</div></section><section id="targetContribution" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>사업군 및 법인별 달성 현황</h2></div><p>사업군별 목표 달성률과 법인별 실적을 확인합니다.</p></div>${targetContributionPeriods(targetProgressSection)}</section>`}
+function targetCorpDashboard(){const annual=annualProgressContext();return`<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>목표 대비 달성 현황</h2></div><p>목표·실적과 최근 10년 흐름을 한 화면에서 확인합니다.</p></div><div class="corp-overview-click" role="button" tabindex="0" title="구성 보기" onclick="showChartPeriodCorporations('cum',true)" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();showChartPeriodCorporations('cum',true)}">${panel('연간',summary(annual.rows),'cum',annual)}</div></section><section id="targetContribution" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>사업군 및 법인별 달성 현황</h2></div><p>사업군별 목표 달성률과 법인별 실적을 확인합니다.</p></div>${targetContributionPeriods(targetProgressSection)}</section>`}
 function annualProgressContext(year){
   const point=executiveTargetPeriod();
   year??=point.year;
@@ -2569,13 +2569,14 @@ function headlineActualBreakdown(rows,countryRows,total,cumulative,prior,country
   return monthSection+insightList('법인별 실적',groupedMetrics(rows,reportingCorp),total,Infinity,!dentalSalesScope(rows),priorAmounts(prior,reportingCorp),comparison)+countrySection
     +insightList('제품군별 실적',overviewMetrics(rows,overviewProductGroup),total,Infinity,!dentalSalesScope(rows),priorAmounts(prior,overviewProductGroup),comparison);
 }
-function showCorpPerformance(rows, goals, caption, showGoals=state.reportMode==='target', breakdown, countryRows=rows,priorRows=null,comparisonOnly=false) {
+function showCorpPerformance(rows, goals, caption, showGoals=state.reportMode==='target', breakdown, countryRows=rows,priorRows=null,comparisonOnly=false,goalOverride) {
   const actual = sum(rows);
-  const goal = sum(goals);
+  const goal = goalOverride??sum(goals);
+  const hasGoal=goalOverride!=null||goals.length>0;
   const isAll = state.filters.territories.includes('ALL');
   insightTitle.textContent = `${caption} · ${isAll?'전사':'선택 법인'} 실적 구성`;
   const cards = comparisonOnly
-    ? [['목표',goals.length?eok(goal)+' '+amountUnit():'목표 미등록'],['실적',eok(actual)+' '+amountUnit()],['달성률',goal>0?(actual/goal*100).toFixed(1)+'%':'목표 미등록']]
+    ? [['목표',hasGoal?eok(goal)+' '+amountUnit():'목표 미등록'],['실적',eok(actual)+' '+amountUnit()],['달성률',goal>0?(actual/goal*100).toFixed(1)+'%':'목표 미등록']]
     : showGoals
     ? [['목표',goals.length?eok(goal)+' '+amountUnit():'목표 미등록'],['실적',eok(actual)+' '+amountUnit()],
        ['달성률',goal?((actual/goal)*100).toFixed(1)+'%':'목표 미등록'],['차이',goals.length?eok(actual-goal)+' '+amountUnit():'—'], ...salesQuantityCards(rows).filter(([label])=>label!=='판매수량')]
@@ -2621,25 +2622,30 @@ function trendPeriodRows(source,year,period){
   const months=f.month==='ALL'||period==='cum'?Array.from({length:end},(_,i)=>i+1):selected.length?selected:[Number(f.month)];
   return collect(row=>row.year===year&&months.includes(row.month));
 }
-function showCorpYearInsight(year,period='month'){
-  const rows=trendPeriodRows(state.rows,year,period);
-  if(state.reportMode==='target'){
-    const prior=trendPeriodRows(state.rows,year-1,period);
-    const {periodMode,periodStart,periodEnd,month}=state.filters;
-    const fullYear=periodMode==='CUSTOM'?periodStart.slice(5)==='01'&&periodEnd.slice(5)==='12'&&periodStart.slice(0,4)===periodEnd.slice(0,4):month==='ALL'&&latestComparableMonth()===12;
-    return showAnnualProductDetail({year,rows,goals:annualGoalRows(year),prior,periodLabel:fullYear?'1~12월 누계':'선택 기간',actualLabel:fullYear?'누계실적 (1~12월)':'선택 기간 실적',fullYear});
-  }
-  const goals=[];
-  const source=countryReportSource(),countries=trendPeriodRows(source,year,period);
-  const prior=trendPeriodRows(state.rows,year-1,period),countryPrior=trendPeriodRows(source,year-1,period);
-  const breakdown=total=>
-    insightList('법인별 실적',overviewMetrics(rows,overviewCorporation),total,Infinity,!dentalSalesScope(rows),priorAmounts(prior,overviewCorporation))
-    +insightList('국가별 실적',groupedMetrics(countries,row=>row.country),sum(countries),15,false,priorAmounts(countryPrior,row=>row.country))
-    +insightList('제품군별 구성',overviewMetrics(rows,overviewProductGroup),total,Infinity,!dentalSalesScope(rows),priorAmounts(prior,overviewProductGroup));
-  showCorpPerformance(rows,goals,`${year}년`,state.reportMode==='target',breakdown,countries,prior);
+function showChartCorporations(rows,goals,prior,caption,annualGoal=null){
+  const allocated=row=>!row.companyOtherSales;
+  const showGoals=state.reportMode==='target'||annualGoal!==null;
+  const breakdown=()=>performanceTable('법인별','법인',rows.filter(allocated),goals.filter(allocated),
+    overviewCorporation,compareCorporations,Infinity,[],null,prior.filter(allocated),false,showGoals);
+  showCorpPerformance(rows,goals,caption,showGoals,breakdown,[],prior,showGoals,annualGoal);
 }
-const yearDrillCaseBase=yearDrill;
-yearDrill=(year,period)=>period==='annual-progress'?showAnnualProgressInsight(year):(state.reportPerspective==='corp'||state.reportMode==='target')?showCorpYearInsight(year,period):yearDrillCaseBase(year);
+function showChartPeriodCorporations(period,annual=false){
+  if(!annual)return showChartCorporations(filtered(period),targetTransactions(period),priorExecutiveRows(period),selectedPeriodLabel());
+  const {year,monthNo,goals,rows,prior}=annualProgressContext();
+  const actual=withAnnualDart(rows,row=>row.year===year&&row.month<=monthNo);
+  const previous=withAnnualDart(prior,row=>row.year===year-1&&row.month<=monthNo);
+  showChartCorporations(actual,goals,previous,year+'년 1~'+monthNo+'월 누계',annualHistoryGoal(year));
+}
+function showChartMonthCorporations(year,month){
+  const inMonth=(row,selectedYear)=>row.year===selectedYear&&row.month===month&&executiveRowMatch(row);
+  showChartCorporations(state.rows.filter(row=>inMonth(row,year)),targetRows.filter(row=>inMonth(row,year)),
+    state.rows.filter(row=>inMonth(row,year-1)),year+'년 '+month+'월');
+}
+yearDrill=(year,period='month')=>{
+  const rows=trendPeriodRows(state.rows,year,period),prior=trendPeriodRows(state.rows,year-1,period);
+  const goals=state.reportMode==='target'?annualGoalRows(year):[];
+  return showChartCorporations(rows,goals,prior,year+'년',annualHistoryGoal(year));
+};
 const baseRender=render;
 render=()=>{syncAutoTargets();baseRender()};
 const renderMultiYearGoalBase=render;
@@ -2752,18 +2758,19 @@ targetModeButton.onclick=event=>{
   oldTargetClick(event);
 };
 function showHistoryBucket(first,last){
-  const inBucket=row=>{const i=historyIndex(row.year,row.month);return i>=first&&i<=last;};
-  const ledgerRows=historicalRows('month').filter(inBucket);
-  const rows=historyView.unit==='year'?withAnnualDart(ledgerRows,row=>inBucket(row)&&rowInPeriod(row,'month')):ledgerRows;
+  const inBucket=(row,shift=0)=>{
+    const index=historyIndex(row.year+shift,row.month);
+    return index>=first&&index<=last&&rowInPeriod({...row,year:row.year+shift},'month');
+  };
+  const selected=historicalRows('month').filter(row=>inBucket(row));
+  const prior=historicalRows('month',1).filter(row=>inBucket(row,1));
+  const fullYear=historyView.unit==='year'&&first%12===0&&last-first===11;
   const year=Math.floor(first/12);
-  if(historyView.unit==='year'&&Array.from({length:12},(_,i)=>i+1).every(month=>rowInPeriod({year,month},'month'))&&annualHistoryGoal(year)!==null){
-    const prior=withAnnualDart(state.rows.filter(row=>row.year===year-1&&executiveRowMatch(row)),row=>row.year===year-1);
-    return showAnnualProductDetail({year,goals:[],rows,prior,periodLabel:'1~12월 누계',actualLabel:'누계실적 (1~12월)',fullYear:true});
-  }
-  showCorpPerformance(rows,[],historyBucketName(first));
-  insightBody.insertAdjacentHTML('afterbegin',dartAnnualNote(rows));
-  const goal=historyView.unit==='year'&&first%12===0&&last-first===11?annualHistoryGoal(Math.floor(first/12)):null;
-  if(goal!==null)insightSummary.innerHTML='<div><span>전사 연간 목표</span><strong>'+eok(goal)+' '+amountUnit()+'</strong></div><div><span>연간 기타매출 목표 (포함)</span><strong>'+eok(planAmount(annualOtherSalesGoals[Math.floor(first/12)]*1e8,Math.floor(first/12),state.filters.currency))+' '+amountUnit()+'</strong></div><div><span>선택 기간 실적</span><strong>'+eok(sum(rows))+' '+amountUnit()+'</strong></div><div><span>연간 목표 대비</span>'+progressMarkup(sum(rows),goal)+'</div>';
+  const rows=fullYear?withAnnualDart(selected,row=>inBucket(row)):selected;
+  const previous=fullYear?withAnnualDart(prior,row=>inBucket(row,1)):prior;
+  const annualGoal=fullYear&&Array.from({length:12},(_,i)=>i+1).every(month=>inBucket({year,month}))
+    ?annualHistoryGoal(year):null;
+  showChartCorporations(rows,[],previous,historyBucketName(first),annualGoal);
 }
 const historySeries = [
   ['C-ARM','C-arm','#205ea5'],
