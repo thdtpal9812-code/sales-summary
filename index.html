@@ -792,6 +792,11 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
       <div class="settings-grid">
         <article><h3>월별 목표</h3><p>달성률 계산에 사용할 연도별 월 목표를 입력합니다. 입력하지 않은 달은 ‘목표 미등록’으로 표시합니다.</p><div id="targetInputs" class="target-grid"></div></article>
         <article><h3>분류기준</h3><p>동일 모델의 철자와 로마자 표기만 대표 모델명으로 통합하며, 세대가 다른 모델은 별도로 유지합니다.</p><div class="rule-list"><span>법인 구분</span><b>관계사 코드와 Dental(D), Medical(M) 구분</b><span>국내외 구분</span><b>사업자번호, 거래처 국가 및 수출계정 기준</b><span>사업영역</span><b>제품 계정과 공식 제품군 기준</b></div></article>
+        <article class="mapping-card">
+          <div class="mapping-head"><div><h3>2026년 기타매출 실적</h3><p>김민제 대리에게 확인한 월별 금액을 원 단위로 입력합니다. 입력값은 이 브라우저에 저장됩니다.</p></div></div>
+          <form id="otherSalesForm" class="mapping-form"><label>월<select id="otherSalesMonth"></select></label><label>실적 (원)<input id="otherSalesAmount" type="number" step="1" placeholder="비워 두면 미입력"></label><button class="button primary" type="submit">저장</button></form>
+          <p>연간 목표 58억 원 · 선택 월 목표 <strong id="otherSalesMonthTarget"></strong></p><p id="otherSalesStatus" role="status"></p>
+        </article>
         <article class="mapping-card"><div class="mapping-head"><div><h3>기준정보 관리대장</h3><p>과거 명칭이나 미분류 값을 현재 사용하는 명칭으로 연결합니다. 등록 즉시 전체 실적을 다시 집계합니다.</p></div><button id="resetMappings" class="button">사용자 등록 초기화</button></div><div class="mapping-form"><label>구분<select id="mappingType"><option value="product">모델명</option><option value="corp">법인</option><option value="country">국가</option><option value="business">사업영역</option></select></label><label>원본 값<input id="mappingSource" placeholder="예: OSCAR 15"></label><label>적용 값<input id="mappingTarget" placeholder="예: OSCAR 15 Standard"></label><button id="addMapping" class="button primary">기준정보 등록</button></div><div class="mapping-summary" id="mappingSummary"></div><div class="table-wrap mapping-table"><table><thead><tr><th>구분</th><th>원본 값</th><th>적용 값</th><th>영향 거래</th><th></th></tr></thead><tbody id="mappingBody"></tbody></table></div></article>
       </div>
     </section>
@@ -1056,7 +1061,58 @@ window.TARGET_ROWS=[{"year":2027,"month":1,"corp":"GAI-D","connected":"연결","
 </script>
   <script>
 const state={rows:[],issues:[],targets:{},mappings:[],issueFilter:'ALL',detailSearch:'',detailTender:'ALL',detailSort:{key:'sales',direction:'desc'},reportMode:'target',reportModeChosen:true,reportPerspective:null,fxMode:'plan',exchangeRates:{USD:0,EUR:0,JPY:0,CNY:0},planRates:{USD:0,EUR:0,JPY:0,CNY:0},directRates:{USD:0,EUR:0,JPY:0,CNY:0},rateHistory:{USD:[],EUR:[],JPY:[],CNY:[]},planRateHistory:{USD:[],EUR:[],JPY:[],CNY:[]},filters:{year:2026,years:[2026],month:9,periodMode:'POINT',periodStart:'2016-01',periodEnd:'2026-09',months:[9],segments:['ALL'],territories:['ALL'],models:['ALL'],cephalo:['ALL'],tenders:['Private','Tender','미확인'],currency:'KRW'},detailFilter:null,page:1,pageSize:80,fileName:'예시 데이터'};
-const targetRows=(window.TARGET_ROWS||[]).map(row=>({...row,country:canonicalCountry(row.country)}));
+function isLedgerOtherSales(row){
+  return [row.model,row.product,row.group,row.productGroup,row.category].some(value=>
+    /^(?:[MD]\s*[-–]\s*)?기타(?:\s*매출|\s*\(\s*(?:[A-Z]|상품)\s*\))?$/i.test(String(value??'').trim()));
+}
+const otherSalesYear=2026,otherSalesTargetKrw=5_800_000_000;
+const otherSalesStorageKey='genoray.other-sales.actual.2026';
+function companyOtherRow(month,krw){
+  return {year:otherSalesYear,month,krw,qty:0,corp:'기타',market:'Company',business:'기타',group:'기타',
+    productGroup:'기타',product:'기타매출',model:'기타매출',country:'',currencyName:'KRW',tender:'',companyOtherSales:true};
+}
+function otherSalesTargetForMonth(month){
+  return Math.round(otherSalesTargetKrw*month/12)-Math.round(otherSalesTargetKrw*(month-1)/12);
+}
+const targetRows=(window.TARGET_ROWS||[]).filter(row=>row.year!==otherSalesYear||!isLedgerOtherSales(row))
+  .map(row=>({...row,country:canonicalCountry(row.country)}))
+  .concat(Array.from({length:12},(_,i)=>companyOtherRow(i+1,otherSalesTargetForMonth(i+1))));
+function companyOtherScope(){
+  const f=state.filters;
+  return f.territories.includes('ALL')&&f.segments.includes('ALL')&&f.models.includes('ALL')
+    &&f.tenders.length===3&&(f.cephalo||['ALL']).includes('ALL');
+}
+function readOtherSalesActuals(){
+  try{return JSON.parse(localStorage.getItem(otherSalesStorageKey)||'{}')||{};}
+  catch{return {};}
+}
+function applyOtherSalesActuals(amounts=readOtherSalesActuals()){
+  state.rows=state.rows.filter(row=>!row.companyOtherSales);
+  for(let month=1;month<=12;month++){
+    const amount=amounts[month];
+    if(Number.isSafeInteger(amount))state.rows.push(companyOtherRow(month,amount));
+  }
+}
+function connectOtherSalesForm(){
+  const form=document.getElementById('otherSalesForm'), month=document.getElementById('otherSalesMonth');
+  const amount=document.getElementById('otherSalesAmount'),status=document.getElementById('otherSalesStatus');
+  month.innerHTML=Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'월</option>').join('');
+  const target=document.getElementById('otherSalesMonthTarget');
+  const sync=()=>{target.textContent=otherSalesTargetForMonth(Number(month.value)).toLocaleString('ko-KR')+'원';amount.value=readOtherSalesActuals()[month.value]??'';status.textContent='';};
+  month.onchange=sync;
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const amounts=readOtherSalesActuals(),value=amount.valueAsNumber;
+    if(amount.value!==''&&!Number.isSafeInteger(value)){status.textContent='원 단위 정수를 입력해 주세요.';return;}
+    if(amount.value==='')delete amounts[month.value];else amounts[month.value]=value;
+    try{localStorage.setItem(otherSalesStorageKey,JSON.stringify(amounts));}
+    catch{status.textContent='이 브라우저에 저장할 수 없습니다.';return;}
+    applyOtherSalesActuals(amounts);
+    render();
+    status.textContent=amount.value===''?'해당 월의 입력값을 삭제했습니다.':'해당 월 실적을 저장했습니다.';
+  };
+  sync();
+}
 const aliases={year:['연도','년도','yyyy','year'],month:['월','mm','month'],corp:['법인','판매법인','판매조직'],connected:['연결여부','연결'],category:['관리항목','사업영역','제품구분'],country:['국가'],customer:['거래처','판매처','고객'],productGroup:['제품군'],productSub:['세부제품군','제품군2'],product:['제품','품목','모델'],qty:['판매수량','수량','qty'],foreignAmount:['외화금액'],currencyName:['통화'],krw:['원화금액','매출액','krw'],usd:['달러금액','usd'],tender:['tender','P/T','PT','입찰구분','판매구분','텐더구분','RMK_DCK','ISU_DOCK'],note:['비고']};
 const businessMap={Medical:['C-ARM','C-Arm','MAMMO','Mammo','Medical'],Dental:['CT','PAN','Portable','Sensor','CR','Dental'],Veterinary:['VETERA','Veterinary','VET']};
 const planRateTable={2022:{USD:1080,EUR:1290,JPY:9.8,CNY:163},2023:{USD:1250,EUR:1350,JPY:9.5,CNY:190},2024:{USD:1250,EUR:1350,JPY:9,CNY:175},2025:{USD:1300,EUR:1400,JPY:9,CNY:180},2026:{USD:1380,EUR:1640,JPY:9.4,CNY:195},2027:{USD:1340,EUR:1500,JPY:8.5,CNY:200}};
@@ -1071,12 +1127,13 @@ function inferBusiness(row){const src=`${row.category} ${row.productGroup} ${row
 function inferMarket(row){const s=`${row.connected} ${row.corp}`.toLowerCase(),country=canonicalCountry(row.country);if(s.includes('조정'))return'Other';if(country==='대한민국'||country==='한국')return'Domestic';if(country&&country!=='미확인')return'Global';if(s.includes('글로벌')||s.includes('해외'))return'Global';if(s.includes('국내'))return'Domestic';return'Global'}
 const mappingFields={product:'product',corp:'corp',country:'country',business:'business'},mappingLabels={product:'모델명',corp:'법인',country:'국가',business:'사업영역'};
 function baseValue(row,type){return String(row._base?.[mappingFields[type]]??row[mappingFields[type]]??'').trim()}
-function applyMappings(){state.rows.forEach(row=>{if(row.publicAggregate)return;if(!row._base)row._base={product:row.product,corp:row.corp,country:row.country,business:row.business};row.product=row._base.product;row.corp=row._base.corp;row.country=row._base.country;for(const m of state.mappings.filter(x=>x.type!=='business'))if(baseValue(row,m.type)===m.source)row[mappingFields[m.type]]=m.target;row.country=canonicalCountry(row.country);row.business=inferBusiness(row);for(const m of state.mappings.filter(x=>x.type==='business'))if(baseValue(row,m.type)===m.source)row.business=m.target;row.market=inferMarket(row)});rebuildIssues()}
-function rebuildIssues(){const issues=[];state.rows.forEach(row=>{if(row.publicAggregate)return;if(!row.year||row.month<1||row.month>12)issues.push({row:row.sourceRow,type:'오류',message:'연도 또는 월 확인 필요',value:`${row.year} / ${row.month}`});if(!row.corp)issues.push({row:row.sourceRow,type:'오류',message:'법인 누락',value:'-'});if(!row.product)issues.push({row:row.sourceRow,type:'오류',message:'모델명 누락',value:'-'});if(!row.customer&&!String(row.corp).includes('조정'))issues.push({row:row.sourceRow,type:'오류',message:'거래처 누락',value:row.product||'-'});if(row.market==='Global'&&!row.country)issues.push({row:row.sourceRow,type:'확인',message:'해외 거래의 국가 누락',value:row.customer||row.product});if(row.foreignAmount&&!row.currencyName)issues.push({row:row.sourceRow,type:'오류',message:'외화금액이 있으나 통화 누락',value:fmt(row.foreignAmount)});if(row.business==='미분류')issues.push({row:row.sourceRow,type:'미분류',message:'사업영역 분류 확인 필요',value:`${row.productGroup} / ${row.product}`});if(businessSegment(row)==='공통·확인필요')issues.push({row:row.sourceRow,type:'확인',message:'여러 사업이 함께 기재된 매출',value:row.product||row.productGroup})});state.issues=issues}
+function applyMappings(){state.rows.forEach(row=>{if(row.publicAggregate||row.companyOtherSales)return;if(!row._base)row._base={product:row.product,corp:row.corp,country:row.country,business:row.business};row.product=row._base.product;row.corp=row._base.corp;row.country=row._base.country;for(const m of state.mappings.filter(x=>x.type!=='business'))if(baseValue(row,m.type)===m.source)row[mappingFields[m.type]]=m.target;row.country=canonicalCountry(row.country);row.business=inferBusiness(row);for(const m of state.mappings.filter(x=>x.type==='business'))if(baseValue(row,m.type)===m.source)row.business=m.target;row.market=inferMarket(row)});rebuildIssues()}
+function rebuildIssues(){const issues=[];state.rows.forEach(row=>{if(row.publicAggregate||row.companyOtherSales)return;if(!row.year||row.month<1||row.month>12)issues.push({row:row.sourceRow,type:'오류',message:'연도 또는 월 확인 필요',value:`${row.year} / ${row.month}`});if(!row.corp)issues.push({row:row.sourceRow,type:'오류',message:'법인 누락',value:'-'});if(!row.product)issues.push({row:row.sourceRow,type:'오류',message:'모델명 누락',value:'-'});if(!row.customer&&!String(row.corp).includes('조정'))issues.push({row:row.sourceRow,type:'오류',message:'거래처 누락',value:row.product||'-'});if(row.market==='Global'&&!row.country)issues.push({row:row.sourceRow,type:'확인',message:'해외 거래의 국가 누락',value:row.customer||row.product});if(row.foreignAmount&&!row.currencyName)issues.push({row:row.sourceRow,type:'오류',message:'외화금액이 있으나 통화 누락',value:fmt(row.foreignAmount)});if(row.business==='미분류')issues.push({row:row.sourceRow,type:'미분류',message:'사업영역 분류 확인 필요',value:`${row.productGroup} / ${row.product}`});if(businessSegment(row)==='공통·확인필요')issues.push({row:row.sourceRow,type:'확인',message:'여러 사업이 함께 기재된 매출',value:row.product||row.productGroup})});state.issues=issues}
 function persistMappings(){localStorage.setItem('genoray.mappings',JSON.stringify(state.mappings))}
 function parseSheet(matrix){const hr=findHeader(matrix);if(hr<0)throw new Error('연도, 거래처, 제품 머리글을 찾지 못했습니다. 원장 시트를 확인해 주세요.');const headers=matrix[hr];const m=mapHeaders(headers);const required=['year','month','corp','customer','product','qty'];const missing=required.filter(k=>m[k]===undefined);if(missing.length)throw new Error(`필수 열을 찾지 못했습니다: ${missing.join(', ')}`);const rows=[];const issues=[];matrix.slice(hr+1).forEach((raw,i)=>{if(!raw||raw.every(v=>v==null||v===''))return;const get=k=>m[k]===undefined?'':raw[m[k]];const row={sourceRow:hr+i+2,year:+get('year'),month:+get('month'),corp:String(get('corp')??'').trim(),connected:String(get('connected')??'').trim(),category:String(get('category')??'').trim(),country:canonicalCountry(get('country')),customer:String(get('customer')??'').trim(),productGroup:String(get('productGroup')??'').trim(),productSub:String(get('productSub')??'').trim(),product:String(get('product')??'').trim(),qty:money(get('qty')),foreignAmount:money(get('foreignAmount')),currencyName:String(get('currencyName')??'').trim(),krw:money(get('krw')),usd:money(get('usd')),tender:String(get('tender')??'').trim(),note:String(get('note')??'').trim()};row.business=inferBusiness(row);row.market=inferMarket(row);if(!row.year||!row.month||!row.corp||!row.product)issues.push({row:row.sourceRow,type:'오류',message:'연도, 월, 법인 또는 제품 누락',value:[row.year,row.month,row.corp,row.product].join(' / ')});if(row.foreignAmount&&!row.currencyName)issues.push({row:row.sourceRow,type:'오류',message:'외화금액이 있으나 통화 누락',value:fmt(row.foreignAmount)});if(row.business==='미분류')issues.push({row:row.sourceRow,type:'미분류',message:'사업영역 분류 확인 필요',value:`${row.productGroup} / ${row.product}`});rows.push(row)});return{rows,issues,headerRow:hr+1}}
 function seed() {
-  state.rows = window.PUBLIC_ACTUALS.map(row=>({...row,publicAggregate:true,country:row.country||'',customer:'',productGroup:row.group,product:row.model||row.group,currencyName:row.currencyName||'KRW',tender:row.tender||''}));
+  state.rows = window.PUBLIC_ACTUALS.filter(row=>!isLedgerOtherSales(row)).map(row=>({...row,publicAggregate:true,country:row.country||'',customer:'',productGroup:row.group,product:row.model||row.group,currencyName:row.currencyName||'KRW',tender:row.tender||''}));
+  applyOtherSalesActuals();
   state.fileName = '2026년 글로벌 1~12월 · 국내 1~9월 + C-arm 10~12월 추정';
   dataStatus.textContent = state.fileName;
   exportLedger.textContent = '집계 내려받기';
@@ -1108,7 +1165,7 @@ function allMonthsLabel() {
   return month===12?'전체':`1~${month}월`;
 }
 function rowInPeriod(r,period='month'){const f=state.filters;if(f.periodMode==='CUSTOM'){const start=+(f.periodStart||'2016-01').replace('-',''),end=+(f.periodEnd||'2026-09').replace('-',''),key=periodKey(r.year,r.month);return key>=Math.min(start,end)&&key<=Math.max(start,end)}const years=f.years?.length?f.years:[+f.year],months=f.months?.length?f.months:[f.month],all=months.includes('ALL')||f.month==='ALL',end=all?latestComparableMonth():Math.max(...months.map(Number));return years.includes(+r.year)&&(all?r.month<=end:(period==='month'?months.map(Number).includes(+r.month):r.month<=end))}
-function segmentMatches(r){const ss=state.filters.segments,area=businessSegment(r);return ss.includes('ALL')||ss.includes('M-TOTAL')&&['C-ARM','MAMMO'].includes(area)||ss.includes('D-TOTAL')&&area==='Dental'||ss.includes('V-TOTAL')&&area==='VET'||ss.includes(modelSegment(r))}
+function segmentMatches(r){if(r.companyOtherSales)return companyOtherScope();const ss=state.filters.segments,area=businessSegment(r);return ss.includes('ALL')||ss.includes('M-TOTAL')&&['C-ARM','MAMMO'].includes(area)||ss.includes('D-TOTAL')&&area==='Dental'||ss.includes('V-TOTAL')&&area==='VET'||ss.includes(modelSegment(r))}
 function visibleBusinessGroups(names) {
   const {segments, territories} = state.filters;
   const medicalOnly = territories.length > 0 && territories.every(value => /-M$/i.test(value));
@@ -1255,7 +1312,7 @@ function val(r){
   return convertKrw(r.krw);
 }
 function sum(rows,key){return rows.reduce((a,r)=>a+(key?money(r[key]):val(r)),0)}
-function summary(rows){return{sales:sum(rows),qty:sum(rows,'qty'),global:sum(rows.filter(r=>r.market==='Global')),domestic:sum(rows.filter(r=>r.market==='Domestic')),other:sum(rows.filter(r=>r.market==='Other'))}}
+function summary(rows){return{sales:sum(rows),qty:sum(rows,'qty'),global:sum(rows.filter(r=>r.market==='Global')),domestic:sum(rows.filter(r=>r.market==='Domestic')),other:sum(rows.filter(r=>r.companyOtherSales))}}
 function target(period) {
   const selectedYears = state.filters.periodMode === 'CUSTOM'
     ? targetRows.filter(row => rowInPeriod(row, period)).map(row => row.year)
@@ -1530,7 +1587,7 @@ function panel(label,actualSummary,period,annual=null){
   if(state.reportMode==='history')return historicalTrendPanel(period);
   const showTarget=state.reportMode==='target';
   const planned=annual?sum(annual.goals):showTarget?target(period):0;
-  const actual=actualSummary.global+actualSummary.domestic;
+  const actual=actualSummary.sales;
   const max=Math.max(planned,actual,1);
   const trend=trendSvg(annual?'annual-progress':period);
   const selectedMonths=(state.filters.months||[]).filter(month=>month!=='ALL');
@@ -1542,7 +1599,7 @@ function panel(label,actualSummary,period,annual=null){
   const comparison=annual
     ? '진척률 '+progressMarkup(actual,planned)
     : '전년 동일기간 대비 '+growthMarkup(actual,sum(priorExecutiveRows(period)));
-  return `<article class="report-panel"><div class="report-title"><h3>${title}</h3><span>${caption} · 단위 ${amountUnit()}</span></div><div class="report-grid${showMonthBreakdown?' three-chart':''}"><div class="chart-block"><div class="chart-label">${annual?'연간목표 대비 누계실적':showTarget?'목표 대비 실적':'실적 구성'} (단위 ${amountUnit()})</div>${showTarget?bar(annual?'연간목표':'목표',0,0,0,planned,max,period,true,Boolean(annual)):''}${bar(annual?'선택기간 누계실적':'실적',actualSummary.global,actualSummary.domestic,0,actual,max,period,false,Boolean(annual))}<p style="margin:8px 0;text-align:right;font-size:12px">${comparison}</p><div class="legend"><span><i style="background:var(--blue)"></i>Global</span>${actualSummary.domestic?'<span><i style="background:var(--green)"></i>국내</span>':''}</div></div>${showMonthBreakdown?`<div class="chart-block"><div class="chart-label">선택 월별 실적 (단위 ${amountUnit()}) · 점을 누르면 월별 구성 표시</div>${selectedMonthTrendSvg()}</div>`:''}<div class="chart-block"><div class="chart-label">최근 10년 연도별 추이 (단위 ${amountUnit()}) · 전년 대비 증감률 · 막대를 누르면 구성 표시</div>${trend}</div></div></article>`;
+  return `<article class="report-panel"><div class="report-title"><h3>${title}</h3><span>${caption} · 단위 ${amountUnit()}</span></div><div class="report-grid${showMonthBreakdown?' three-chart':''}"><div class="chart-block"><div class="chart-label">${annual?'연간목표 대비 누계실적':showTarget?'목표 대비 실적':'실적 구성'} (단위 ${amountUnit()})</div>${showTarget?bar(annual?'연간목표':'목표',0,0,0,planned,max,period,true,Boolean(annual)):''}${bar(annual?'선택기간 누계실적':'실적',actualSummary.global,actualSummary.domestic,actualSummary.other,actual,max,period,false,Boolean(annual))}<p style="margin:8px 0;text-align:right;font-size:12px">${comparison}</p><div class="legend"><span><i style="background:var(--blue)"></i>Global</span>${actualSummary.other?'<span><i style="background:#657a8e"></i>기타매출</span>':''}${actualSummary.domestic?'<span><i style="background:var(--green)"></i>국내</span>':''}</div></div>${showMonthBreakdown?`<div class="chart-block"><div class="chart-label">선택 월별 실적 (단위 ${amountUnit()}) · 점을 누르면 월별 구성 표시</div>${selectedMonthTrendSvg()}</div>`:''}<div class="chart-block"><div class="chart-label">최근 10년 연도별 추이 (단위 ${amountUnit()}) · 전년 대비 증감률 · 막대를 누르면 구성 표시</div>${trend}</div></div></article>`;
 }
 function bar(name,g,d,o,total,max,period,targetOnly,annual){
   const part=(amount,style)=>`<div class="stack-part ${style}" style="width:${Math.max(0,amount/max*100)}%${targetOnly?';background:#9fa6ae':''}"></div>`;
@@ -1551,6 +1608,7 @@ function bar(name,g,d,o,total,max,period,targetOnly,annual){
   return `<div class="stack-row" role="button" tabindex="0" style="cursor:pointer;${annual?'grid-template-columns:minmax(105px,auto) minmax(0,1fr) auto':''}" aria-label="${name} 상세 보기" onclick="event.stopPropagation();${action}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();this.click()}"><span class="stack-label">${name}</span><div class="stack-track">${parts}</div><b class="stack-value">${eok(total)}</b></div>`;
 }
 function trendSvg(period){return tenYearTrendSvg(period)}
+const annualOtherSalesGoals={2016:24,2017:24,2018:24,2019:24,2020:24,2021:24,2022:24,2023:24,2024:36,2025:52};
 const annualHistoryGoals={"2016":47634000000,"2017":54387000000,"2018":61099000000,"2019":72551000000,"2020":76834000000,"2021":73915000000,"2022":84809000000,"2023":95669000000,"2024":112298090891,"2025":121913435859};
 
 function annualHistoryGoal(year){
@@ -1766,7 +1824,7 @@ function priorExecutiveRows(period,source=state.rows){
   return source.filter(period==='cum'?point.priorCumulative:point.priorSelected);
 }
 function countryReportSource(){
-  return state.rows.some(row=>row.publicAggregate)?publicCountryRows:state.rows;
+  return state.rows.some(row=>row.publicAggregate)?publicCountryRows:state.rows.filter(row=>!row.companyOtherSales);
 }
 function insightList(title, items, total, limit=15, quantity=true, prior=null, comparisonLabel='전년 동일기간 대비') {
   quantity=quantity&&showReportQuantity();
@@ -2124,7 +2182,7 @@ exportLedger.onclick=()=>{if(state.rows.some(row=>row.publicAggregate)){
   const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([['연도','월','국내외','법인','지역','사업군','제품군','모델','수량','원화금액'],...data]),'매출집계');
   XLSX.writeFile(book,'매출집계.xlsx');return;
 }const headers=['연도','월','국내외','법인','국가','거래처','사업영역','제품군','제품','Private/Tender 원장값','Private/Tender 구분','수량','원장통화','외화금액','원화금액'],data=state.rows.map(r=>[r.year,r.month,r.market,r.corp,r.country,r.customer,businessSegment(r),r.productGroup,r.product,String(r.tender||'').toUpperCase(),tenderLabel(tenderType(r)),r.qty,r.currencyName,r.foreignAmount,r.krw]),ws=XLSX.utils.aoa_to_sheet([headers,...data]),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'매출원장');XLSX.writeFile(wb,`매출원장_${new Date().toISOString().slice(0,10)}.xlsx`)};
-fileInput.onchange=async e=>{const file=e.target.files[0];if(!file)return;uploadResult.className='upload-result';uploadResult.textContent='파일 구조를 확인하고 있습니다…';try{const buf=await file.arrayBuffer();const wb=XLSX.read(buf,{type:'array',cellDates:true});let parsed=null,used='';for(const name of wb.SheetNames){const matrix=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:null,raw:true});try{parsed=parseSheet(matrix);used=name;break}catch{}}if(!parsed)throw new Error('거래 단위 매출원장 시트를 찾지 못했습니다.');state.rows=parsed.rows;exportLedger.textContent='원장 내려받기';state.rows.forEach(r=>{r._base={product:r.product,corp:r.corp,country:r.country,business:r.business}});applyMappings();state.fileName=file.name;const years=[...new Set(state.rows.map(r=>r.year))].sort((a,b)=>b-a);state.filters.year=years[0]||2026;state.filters.years=[state.filters.year];state.filters.periodMode='POINT';state.filters.month=Math.max(...state.rows.filter(r=>r.year===state.filters.year).map(r=>r.month));state.filters.months=[state.filters.month];dataStatus.textContent=file.name;uploadResult.className='upload-result success';uploadResult.innerHTML=`<b>${esc(used)}</b> 시트에서 ${fmt(state.rows.length)}건을 불러왔습니다.<br>머리글 ${parsed.headerRow}행 · 확인 필요 ${fmt(state.issues.length)}건`;render();setTimeout(()=>uploadModal.classList.remove('open'),1200)}catch(err){uploadResult.className='upload-result error';uploadResult.textContent=err.message}}
+fileInput.onchange=async e=>{const file=e.target.files[0];if(!file)return;uploadResult.className='upload-result';uploadResult.textContent='파일 구조를 확인하고 있습니다…';try{const buf=await file.arrayBuffer();const wb=XLSX.read(buf,{type:'array',cellDates:true});let parsed=null,used='';for(const name of wb.SheetNames){const matrix=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:null,raw:true});try{parsed=parseSheet(matrix);used=name;break}catch{}}if(!parsed)throw new Error('거래 단위 매출원장 시트를 찾지 못했습니다.');state.rows=parsed.rows.filter(row=>!isLedgerOtherSales(row));applyOtherSalesActuals();exportLedger.textContent='원장 내려받기';state.rows.forEach(r=>{r._base={product:r.product,corp:r.corp,country:r.country,business:r.business}});applyMappings();state.fileName=file.name;const years=[...new Set(state.rows.map(r=>r.year))].sort((a,b)=>b-a);state.filters.year=years[0]||2026;state.filters.years=[state.filters.year];state.filters.periodMode='POINT';state.filters.month=Math.max(...state.rows.filter(r=>r.year===state.filters.year).map(r=>r.month));state.filters.months=[state.filters.month];dataStatus.textContent=file.name;uploadResult.className='upload-result success';uploadResult.innerHTML=`<b>${esc(used)}</b> 시트에서 ${fmt(state.rows.length)}건을 불러왔습니다.<br>머리글 ${parsed.headerRow}행 · 확인 필요 ${fmt(state.issues.length)}건`;render();setTimeout(()=>uploadModal.classList.remove('open'),1200)}catch(err){uploadResult.className='upload-result error';uploadResult.textContent=err.message}}
 const baseSetOptions=setOptions;
 setOptions=()=>{const actualRows=state.rows;if(state.reportMode==='target')state.rows=[...actualRows,...targetRows];baseSetOptions();state.rows=actualRows;const years=[...new Set([...actualRows,...targetRows].map(r=>r.year))].filter(Boolean).sort((a,b)=>b-a),selected=state.filters.years||[];yearOldMenu.innerHTML=years.map(y=>`<label><input type="checkbox" value="${y}" ${state.filters.periodMode!=='CUSTOM'&&selected.includes(y)?'checked':''}>${y}년</label>`).join('');yearNewMenu.innerHTML='';yearOldButton.textContent=state.filters.periodMode==='CUSTOM'?'직접 기간':selected.length<=3?[...selected].sort((a,b)=>b-a).map(y=>y+'년').join(', '):`${selected.length}개 연도 선택`;bindYearChecks()};
 const baseRefreshTerritoryOptions=refreshTerritoryOptions;
@@ -2305,6 +2363,7 @@ function showAnnualProductDetail({year:reportYear,goals,rows,prior,periodLabel,a
     <div><span>${actualLabel}</span><strong>${value(actual)}</strong></div>
     <div><span>${rateLabel}</span>${progressMarkup(actual,target)}</div>
     <div><span>잔여매출</span><strong>${hasGoal?value(Math.max(0,target-actual)):'—'}</strong></div>`;
+  if(historicalGoal!==null)insightSummary.innerHTML+=`<div><span>연간 기타매출 목표 (포함)</span><strong>${value(planAmount(annualOtherSalesGoals[reportYear]*1e8,reportYear,state.filters.currency))}</strong></div>`;
   insightBody.innerHTML=productGroupPerformance(rows,goals,prior,rateLabel);
   insightModal.classList.add('open');
   insightModal.setAttribute('aria-hidden','false');
@@ -2411,7 +2470,7 @@ function showHeadlineActual(period) {
 const publicCountryRows=(window.PUBLIC_COUNTRY_TOTALS||[]).map(
   ([year,month,market,corp,region,business,group,model,country,krw,planKrw,actualKrw,tender='',forecastSource='',currencyName='KRW',foreignAmount])=>
     ({year,month,market,corp,region:!region||region===corp?regionalCorporationName({corp,country})||region:region,business,group,model,country,krw,planKrw,actualKrw,publicAggregate:true,
-      productGroup:group,product:model,currencyName,foreignAmount,forecastSource,tender}));
+      productGroup:group,product:model,currencyName,foreignAmount,forecastSource,tender})).filter(row=>!isLedgerOtherSales(row));
 function productGroupPerformance(rows,goals,prior,rateLabel=false){
   return performanceTable('제품군별','제품군',rows,goals,overviewProductGroup,(a,b)=>groupRank(a)-groupRank(b),Infinity,[],null,prior,rateLabel);
 }
@@ -2620,7 +2679,7 @@ function showHistoryBucket(first,last){
   const rows=historicalRows('month').filter(row=>{const i=historyIndex(row.year,row.month);return i>=first&&i<=last;});
   showCorpPerformance(rows,[],historyBucketName(first));
   const goal=historyView.unit==='year'&&first%12===0&&last-first===11?annualHistoryGoal(Math.floor(first/12)):null;
-  if(goal!==null)insightSummary.innerHTML='<div><span>전사 연간 목표</span><strong>'+eok(goal)+' '+amountUnit()+'</strong></div><div><span>선택 기간 실적</span><strong>'+eok(sum(rows))+' '+amountUnit()+'</strong></div><div><span>연간 목표 대비</span>'+progressMarkup(sum(rows),goal)+'</div>';
+  if(goal!==null)insightSummary.innerHTML='<div><span>전사 연간 목표</span><strong>'+eok(goal)+' '+amountUnit()+'</strong></div><div><span>연간 기타매출 목표 (포함)</span><strong>'+eok(planAmount(annualOtherSalesGoals[Math.floor(first/12)]*1e8,Math.floor(first/12),state.filters.currency))+' '+amountUnit()+'</strong></div><div><span>선택 기간 실적</span><strong>'+eok(sum(rows))+' '+amountUnit()+'</strong></div><div><span>연간 목표 대비</span>'+progressMarkup(sum(rows),goal)+'</div>';
 }
 const historySeries = [
   ['C-ARM','C-arm','#205ea5'],
@@ -2704,6 +2763,7 @@ render=()=>{
 };
 
 seed();
+connectOtherSalesForm();
 const startupPeriod = {periodStart:state.filters.periodStart,periodEnd:state.filters.periodEnd};
 document.getElementById('reportHome').onclick = () => {
   closeInsight();
