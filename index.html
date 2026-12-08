@@ -1857,7 +1857,7 @@ function targetMonthlyTrendSvg() {
   const goalLegend=buckets.some(bucket=>bucket.goal!==null)?'<div class="history-product-legend"><span><i style="background:#854900"></i>당월 목표</span></div>':'';
   return `<svg class="trend-svg annual-bars annual-stacked" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grid}${bars}</svg>`+goalLegend;
 }
-function showTargetMonthDetail(year,month) {
+function targetMonthSummary(year,month) {
   const buckets=targetMonthlyBuckets(year,month), current=buckets.at(-1);
   const registered=buckets.filter(bucket=>bucket.goal!==null);
   const cumulativeGoal=registered.length?registered.reduce((total,bucket)=>total+bucket.goal,0):null;
@@ -1866,8 +1866,11 @@ function showTargetMonthDetail(year,month) {
     ['당월 목표',current.goal],['당월 실적',current.actual],
     ['누계 목표',cumulativeGoal],['누계 실적',cumulativeActual]
   ];
+  return cards.map(([label,amount])=>`<div><span>${label}</span><strong>${amount===null?'목표 미등록':esc(eok(amount)+' '+amountUnit())}</strong></div>`).join('');
+}
+function showTargetMonthDetail(year,month) {
   insightTitle.textContent=`${year}년 ${month}월 실적 상세`;
-  insightSummary.innerHTML=cards.map(([label,amount])=>`<div><span>${label}</span><strong>${amount===null?'목표 미등록':esc(eok(amount)+' '+amountUnit())}</strong></div>`).join('');
+  insightSummary.innerHTML=targetMonthSummary(year,month);
   insightBody.innerHTML='';
   insightModal.classList.add('open');
   insightModal.setAttribute('aria-hidden','false');
@@ -2668,6 +2671,7 @@ function showHeadlineActual(period) {
   }
   const breakdown=()=>headlineGoalActualBreakdown(rows,goals,countryRows,true,prior,countryPrior,productGoals,annualGoal??undefined);
   showCorpPerformance(rows,goals,caption,true,breakdown,countryRows,prior,true,annualGoal);
+  insightSummary.innerHTML=targetMonthSummary(point.year,point.monthNo);
 }
 const publicCountryRows=(window.PUBLIC_COUNTRY_TOTALS||[]).map(
   ([year,month,market,corp,region,business,group,model,country,krw,planKrw,actualKrw,tender='',forecastSource='',currencyName='KRW',foreignAmount,sourceOtherSales,domesticContractBasis])=>
