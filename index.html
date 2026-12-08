@@ -689,6 +689,7 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
     <button id="historyModeButton" class="tab main-report-tab" data-view="dashboard" data-report-mode="history">Historical Data</button>
     <button class="tab utility-tab" data-view="validation">입력내용 확인 <span id="issueBadge" class="badge">0</span></button>
     <button class="tab utility-tab" data-view="settings">기준정보 관리</button>
+    <button id="otherSalesShortcut" class="button primary" type="button">기타매출 입력</button>
   </nav>
 
   <main>
@@ -1201,6 +1202,12 @@ function connectOtherSalesForm(){
   month.onchange=sync;
   const fileInput=document.getElementById('otherSalesFile');
   document.getElementById('otherSalesImportButton').onclick=()=>fileInput.click();
+  document.getElementById('otherSalesShortcut').onclick=()=>{
+    document.querySelector('[data-view="settings"]').click();
+    const importButton=document.getElementById('otherSalesImportButton');
+    importButton.closest('article').scrollIntoView({block:'center'});
+    importButton.focus({preventScroll:true});
+  };
   document.getElementById('otherSalesTemplateButton').onclick=()=>{
     const book=XLSX.utils.book_new();
     const table=[['연도','월','기타매출 실적(원)'],...Array.from({length:12},(_,i)=>[otherSalesYear,i+1,null])];
