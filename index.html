@@ -692,7 +692,7 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
     <button id="historyModeButton" class="tab main-report-tab" data-view="dashboard" data-report-mode="history">Historical Data</button>
     <button class="tab utility-tab" data-view="validation">입력내용 확인 <span id="issueBadge" class="badge">0</span></button>
     <button class="tab utility-tab" data-view="settings">기준정보 관리</button>
-    <button id="otherSalesShortcut" class="button primary" type="button">기타매출 입력</button>
+    <button id="otherSalesShortcut" class="tab utility-tab" data-view="otherSales" type="button">기타매출 입력</button>
   </nav>
 
   <main>
@@ -796,7 +796,11 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
       <div class="settings-grid">
         <article><h3>월별 목표</h3><p>달성률 계산에 사용할 연도별 월 목표를 입력합니다. 입력하지 않은 달은 ‘목표 미등록’으로 표시합니다.</p><div id="targetInputs" class="target-grid"></div></article>
         <article><h3>분류기준</h3><p>동일 모델의 철자와 로마자 표기만 대표 모델명으로 통합하며, 세대가 다른 모델은 별도로 유지합니다.</p><div class="rule-list"><span>법인 구분</span><b>관계사 코드와 Dental(D), Medical(M) 구분</b><span>국내외 구분</span><b>사업자번호, 거래처 국가 및 수출계정 기준</b><span>사업영역</span><b>제품 계정과 공식 제품군 기준</b></div></article>
-        <article class="mapping-card">
+        
+        <article class="mapping-card"><div class="mapping-head"><div><h3>기준정보 관리대장</h3><p>과거 명칭이나 미분류 값을 현재 사용하는 명칭으로 연결합니다. 등록 즉시 전체 실적을 다시 집계합니다.</p></div><button id="resetMappings" class="button">사용자 등록 초기화</button></div><div class="mapping-form"><label>구분<select id="mappingType"><option value="product">모델명</option><option value="corp">법인</option><option value="country">국가</option><option value="business">사업영역</option></select></label><label>원본 값<input id="mappingSource" placeholder="예: OSCAR 15"></label><label>적용 값<input id="mappingTarget" placeholder="예: OSCAR 15 Standard"></label><button id="addMapping" class="button primary">기준정보 등록</button></div><div class="mapping-summary" id="mappingSummary"></div><div class="table-wrap mapping-table"><table><thead><tr><th>구분</th><th>원본 값</th><th>적용 값</th><th>영향 거래</th><th></th></tr></thead><tbody id="mappingBody"></tbody></table></div></article>
+      </div>
+    </section>
+    <section id="otherSales" class="view" aria-label="기타매출 입력"><div class="settings-grid"><article class="mapping-card">
           <div class="mapping-head"><div><h3>2026년 기타매출 실적</h3><p>2026년 12월 4일 기타매출 원장 기준입니다. 11~12월에는 승인 미완료 금액이 포함되어 있습니다. 수정값은 이 브라우저에 저장됩니다.</p></div></div>
           <form id="otherSalesForm" class="mapping-form"><label>월<select id="otherSalesMonth"></select></label><label>실적 (원)<input id="otherSalesAmount" type="number" step="1" placeholder="비워 두면 미입력"></label><button class="button primary" type="submit">저장</button></form>
           <p>연간 목표 58억 원 · 선택 월 목표 <strong id="otherSalesMonthTarget"></strong></p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
@@ -806,10 +810,7 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
           </div>
           <p>2026년 기타매출 원장 또는 입력 양식을 선택하세요. 금액이 있는 달만 덮어씁니다.</p>
           <p id="otherSalesStatus" role="status"></p>
-        </article>
-        <article class="mapping-card"><div class="mapping-head"><div><h3>기준정보 관리대장</h3><p>과거 명칭이나 미분류 값을 현재 사용하는 명칭으로 연결합니다. 등록 즉시 전체 실적을 다시 집계합니다.</p></div><button id="resetMappings" class="button">사용자 등록 초기화</button></div><div class="mapping-form"><label>구분<select id="mappingType"><option value="product">모델명</option><option value="corp">법인</option><option value="country">국가</option><option value="business">사업영역</option></select></label><label>원본 값<input id="mappingSource" placeholder="예: OSCAR 15"></label><label>적용 값<input id="mappingTarget" placeholder="예: OSCAR 15 Standard"></label><button id="addMapping" class="button primary">기준정보 등록</button></div><div class="mapping-summary" id="mappingSummary"></div><div class="table-wrap mapping-table"><table><thead><tr><th>구분</th><th>원본 값</th><th>적용 값</th><th>영향 거래</th><th></th></tr></thead><tbody id="mappingBody"></tbody></table></div></article>
-      </div>
-    </section>
+        </article></div></section>
   </main>
 
   <div id="uploadModal" class="modal" aria-hidden="true">
@@ -1206,7 +1207,7 @@ function connectOtherSalesForm(){
   const fileInput=document.getElementById('otherSalesFile');
   document.getElementById('otherSalesImportButton').onclick=()=>fileInput.click();
   document.getElementById('otherSalesShortcut').onclick=()=>{
-    document.querySelector('[data-view="settings"]').click();
+    switchView('otherSales');
     const importButton=document.getElementById('otherSalesImportButton');
     importButton.closest('article').scrollIntoView({block:'center'});
     importButton.focus({preventScroll:true});
