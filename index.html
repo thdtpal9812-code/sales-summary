@@ -1723,9 +1723,7 @@ function panel(label,actualSummary,period,annual=null){
   const planned=annual?(annualHistoryGoal(annual.year)??sum(annual.goals)):showTarget?target(period):0;
   const actual=actualSummary.sales;
   const max=Math.max(planned,actual,1);
-  const trend=trendSvg(annual?'annual-progress':period);
-  const selectedMonths=(state.filters.months||[]).filter(month=>month!=='ALL');
-  const showMonthBreakdown=!annual&&selectedMonths.length>1&&state.filters.years.length===1;
+  const trend=targetMonthlyTrendSvg();
   const isRange=state.filters.periodMode!=='POINT';
   const range=state.filters.month==='ALL'?allMonthsLabel():(period==='month'?state.filters.month+'월':'1~'+state.filters.month+'월');
   const caption=annual?`${annual.year}년 · 연간목표 1~12월 · 누계실적 1~${annual.monthNo}월`:isRange?selectedPeriodLabel():`${state.filters.year}년 ${range}`;
@@ -1733,7 +1731,7 @@ function panel(label,actualSummary,period,annual=null){
   const comparison=annual
     ? '진척률 '+progressMarkup(actual,planned)
     : '전년 동일기간 대비 '+growthMarkup(actual,sum(priorExecutiveRows(period)));
-  return `<article class="report-panel"><div class="report-title"><h3>${title}</h3><span>${caption} · 단위 ${amountUnit()}</span></div><div class="report-grid${showMonthBreakdown?' three-chart':''}"><div class="chart-block"><div class="chart-label">${annual?'연간목표 대비 누계실적':showTarget?'목표 대비 실적':'실적 구성'} (단위 ${amountUnit()})</div>${showTarget?bar(annual?'연간목표':'목표',0,0,0,planned,max,period,true,Boolean(annual)):''}${bar(annual?'선택기간 누계실적':'실적',actualSummary.global,actualSummary.domestic,actualSummary.other,actual,max,period,false,Boolean(annual))}<p style="margin:8px 0;text-align:right;font-size:12px">${comparison}</p><div class="legend"><span><i style="background:var(--blue)"></i>Global</span>${actualSummary.domestic?'<span><i style="background:var(--green)"></i>국내</span>':''}${actualSummary.other?'<span><i style="background:#657a8e"></i>기타매출</span>':''}</div></div>${showMonthBreakdown?`<div class="chart-block"><div class="chart-label">선택 월별 실적 (단위 ${amountUnit()}) · 점을 누르면 월별 구성 표시</div>${selectedMonthTrendSvg()}</div>`:''}<div class="chart-block"><div class="chart-label">최근 10년 연도별 추이 (단위 ${amountUnit()}) · 전년 대비 증감률 · 막대를 누르면 구성 표시</div>${trend}</div></div></article>`;
+  return `<article class="report-panel"><div class="report-title"><h3>${title}</h3><span>${caption} · 단위 ${amountUnit()}</span></div><div class="report-grid"><div class="chart-block"><div class="chart-label">${annual?'연간목표 대비 누계실적':showTarget?'목표 대비 실적':'실적 구성'} (단위 ${amountUnit()})</div>${showTarget?bar(annual?'연간목표':'목표',0,0,0,planned,max,period,true,Boolean(annual)):''}${bar(annual?'선택기간 누계실적':'실적',actualSummary.global,actualSummary.domestic,actualSummary.other,actual,max,period,false,Boolean(annual))}<p style="margin:8px 0;text-align:right;font-size:12px">${comparison}</p><div class="legend"><span><i style="background:var(--blue)"></i>Global</span>${actualSummary.domestic?'<span><i style="background:var(--green)"></i>국내</span>':''}${actualSummary.other?'<span><i style="background:#657a8e"></i>기타매출</span>':''}</div></div><div class="chart-block"><div class="chart-label">${executiveTargetPeriod().year}년 월별 실적 (단위 ${amountUnit()}) · 막대를 누르면 당월·누계 상세</div>${trend}</div></div></article>`;
 }
 function bar(name,g,d,o,total,max,period,targetOnly,annual){
   const part=(amount,style)=>`<div class="stack-part ${style}" style="width:${Math.max(0,amount/max*100)}%${targetOnly?';background:#9fa6ae':''}"></div>`;
@@ -1821,6 +1819,79 @@ function tenYearTrendSvg(period) {
     return `<g class="annual-bar" role="button" tabindex="0" aria-label="${year}년 실적 구성 보기" onclick="event.stopPropagation();yearDrill(${year},'${period}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();yearDrill(${year},'${period}')}">${segments}${marker}<text class="bar-value" x="${center}" y="${Math.max(13,y(positive)-6)}" text-anchor="middle">${label}</text><text class="bar-year" x="${center}" y="${H-24}" text-anchor="middle">${year}</text><text class="bar-year" x="${center}" y="${H-9}" text-anchor="middle" style="fill:${yoy===null?'#576777':yoy>=0?'#176046':'#a32132'}">${growthText(yoy)}</text></g>`;
   }).join("");
   return `<svg class="trend-svg annual-bars annual-stacked" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grids}${bars}</svg>`+renderHistoryLegend(used)+annualGoalLegend(buckets.some(bucket=>bucket.goal!==null));
+}
+function targetMonthlyBuckets(year, endMonth) {
+  const months = Array.from({length:endMonth}, (_,index)=>({
+    month:index+1, actual:0, goal:null, groups:new Map(historySeries.map(([key])=>[key,0]))
+  }));
+  const inYear = row=>row.year===year && row.month>=1 && row.month<=endMonth;
+  const actualRows = state.rows.filter(row=>inYear(row)&&executiveRowMatch(row));
+  for (const row of actualRows) {
+    const bucket=months[row.month-1], key=chartSalesMarket(row), amount=val(row);
+    bucket.actual+=amount;
+    bucket.groups.set(key,(bucket.groups.get(key)??0)+amount);
+  }
+  for (const row of targetRows.filter(row=>inYear(row)&&executiveRowMatch(row))) {
+    const bucket=months[row.month-1];
+    bucket.goal=(bucket.goal??0)+val(row);
+  }
+  return months;
+}
+function targetMonthlyTrendSvg() {
+  const {year,monthNo}=executiveTargetPeriod();
+  const endMonth=state.filters.periodMode!=='CUSTOM'&&state.filters.month==='ALL'?12:monthNo;
+  const buckets=targetMonthlyBuckets(year,endMonth);
+  const used=new Set();
+  for(const bucket of buckets) {
+    bucket.positive=0;
+    bucket.negative=0;
+    for(const [key,amount] of bucket.groups) {
+      if(amount)used.add(key);
+      if(amount>0)bucket.positive+=amount;
+      else bucket.negative+=amount;
+    }
+  }
+  const W=640,H=219,left=28,right=14,top=27,bottom=30,plotH=H-top-bottom;
+  const max=Math.max(0,...buckets.map(bucket=>Math.max(bucket.positive,bucket.goal??0)));
+  const min=Math.min(0,...buckets.map(bucket=>Math.min(bucket.negative,bucket.goal??0)));
+  const y=amount=>top+(max-amount)/(max-min||1)*plotH;
+  const step=(W-left-right)/buckets.length, barW=Math.min(38,step*.62);
+  const grid=Array.from({length:4},(_,i)=>{
+    const gy=top+i*plotH/3;
+    return `<line class="grid-line" x1="${left}" x2="${W-right}" y1="${gy}" y2="${gy}"/>`;
+  }).join('');
+  const bars=buckets.map(({month,actual,goal,groups,positive},index)=>{
+    const x=left+step*index+(step-barW)/2, center=x+barW/2;
+    let up=0, down=0;
+    const stack=historySeries.map(([key,name,color])=>{
+      const amount=groups.get(key);
+      if(!amount)return '';
+      const start=amount>0?up:down, end=start+amount;
+      if(amount>0)up=end;
+      else down=end;
+      return `<rect x="${x}" y="${y(Math.max(start,end))}" width="${barW}" height="${Math.abs(y(start)-y(end))}" fill="${color}"><title>${esc(name)} ${eok(amount)} ${amountUnit()}</title></rect>`;
+    }).join('');
+    const marker=goal===null?'':`<line x1="${x-2}" x2="${x+barW+2}" y1="${y(goal)}" y2="${y(goal)}" stroke="#854900" stroke-width="2.5" stroke-dasharray="4 2"/>`;
+    const open=`showTargetMonthDetail(${year},${month})`;
+    return `<g class="annual-bar" role="button" tabindex="0" aria-label="${year}년 ${month}월 실적 상세" onclick="${open}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${open}}"><rect x="${left+step*index}" y="0" width="${step}" height="${H}" fill="transparent"/>${stack}${marker}<text class="bar-value" x="${center}" y="${Math.max(13,Math.min(y(positive),goal===null?H:y(goal))-7)}" text-anchor="middle">${actual?eok(actual):'-'}</text><text class="bar-year" x="${center}" y="${H-9}" text-anchor="middle">${month}월</text></g>`;
+  }).join('');
+  const goalLegend=buckets.some(bucket=>bucket.goal!==null)?'<div class="history-product-legend"><span><i style="background:#854900"></i>당월 목표</span></div>':'';
+  return `<svg class="trend-svg annual-bars annual-stacked" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grid}${bars}</svg>`+renderHistoryLegend(used)+goalLegend;
+}
+function showTargetMonthDetail(year,month) {
+  const buckets=targetMonthlyBuckets(year,month), current=buckets.at(-1);
+  const registered=buckets.filter(bucket=>bucket.goal!==null);
+  const cumulativeGoal=registered.length?registered.reduce((total,bucket)=>total+bucket.goal,0):null;
+  const cumulativeActual=buckets.reduce((total,bucket)=>total+bucket.actual,0);
+  const cards=[
+    ['당월 목표',current.goal],['당월 실적',current.actual],
+    ['누계 목표',cumulativeGoal],['누계 실적',cumulativeActual]
+  ];
+  insightTitle.textContent=`${year}년 ${month}월 실적 상세`;
+  insightSummary.innerHTML=cards.map(([label,amount])=>`<div><span>${label}</span><strong>${amount===null?'목표 미등록':esc(eok(amount)+' '+amountUnit())}</strong></div>`).join('');
+  insightBody.innerHTML='';
+  insightModal.classList.add('open');
+  insightModal.setAttribute('aria-hidden','false');
 }
 function annualGoalLegend(visible){
   return visible?'<div class="history-product-legend"><span><i style="background:#854900"></i>전사 연간 목표</span></div>':'';
