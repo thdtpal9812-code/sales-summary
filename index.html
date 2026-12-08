@@ -654,7 +654,12 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
   .sales-comparison-lines {padding-left:0;border-left:0}
 }
 </style>
-<style>.corporation-tree>summary::-webkit-details-marker{display:none}.corporation-tree[open]>summary [role=cell]>span[aria-hidden=true]{display:inline-block;transform:rotate(90deg)}.insight-list .corporation-tree-row:hover,.insight-list .corporation-tree-row:focus-within,.corporation-tree>summary:focus-visible,.corporation-progress-panel .target-progress-row:hover,.corporation-progress-panel .target-progress-row:focus-visible{background:#eaf3ff;outline:1px solid #2670c0;outline-offset:-1px}</style><style>.corporation-progress-panel summary.target-progress-row{list-style:none}.corporation-progress-panel summary::-webkit-details-marker{display:none}.corp-tree-caret{display:inline-block}.corporation-progress-panel details[open]>summary .corp-tree-caret{transform:rotate(90deg)}</style><style>@media(min-width:560px){#insightSummary:has(>div:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}#insightSummary:has(>div:nth-child(5):last-child)>div{padding:10px 12px;min-width:0}#insightSummary:has(>div:nth-child(5):last-child)>div:last-child{border-right:0}}</style><style>.corporation-sales-panel summary.product-sales-row{list-style:none}.corporation-sales-panel summary::-webkit-details-marker{display:none}.corporation-sales-panel details[open]>summary .corp-tree-caret{transform:rotate(90deg)}.corporation-sales-panel .product-sales-row:hover,.corporation-sales-panel .product-sales-row:focus-visible{background:#eaf3ff;outline:1px solid #2670c0;outline-offset:-1px}</style></head>
+<style>.corporation-tree>summary::-webkit-details-marker{display:none}.corporation-tree[open]>summary [role=cell]>span[aria-hidden=true]{display:inline-block;transform:rotate(90deg)}.insight-list .corporation-tree-row:hover,.insight-list .corporation-tree-row:focus-within,.corporation-tree>summary:focus-visible,.corporation-progress-panel .target-progress-row:hover,.corporation-progress-panel .target-progress-row:focus-visible{background:#eaf3ff;outline:1px solid #2670c0;outline-offset:-1px}</style><style>.corporation-progress-panel summary.target-progress-row{list-style:none}.corporation-progress-panel summary::-webkit-details-marker{display:none}.corp-tree-caret{display:inline-block}.corporation-progress-panel details[open]>summary .corp-tree-caret{transform:rotate(90deg)}</style><style>@media(min-width:560px){#insightSummary:has(>div:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}#insightSummary:has(>div:nth-child(5):last-child)>div{padding:10px 12px;min-width:0}#insightSummary:has(>div:nth-child(5):last-child)>div:last-child{border-right:0}}</style><style>.corporation-sales-panel summary.product-sales-row{list-style:none}.corporation-sales-panel summary::-webkit-details-marker{display:none}.corporation-sales-panel details[open]>summary .corp-tree-caret{transform:rotate(90deg)}.corporation-sales-panel .product-sales-row:hover,.corporation-sales-panel .product-sales-row:focus-visible{background:#eaf3ff;outline:1px solid #2670c0;outline-offset:-1px}</style><style>
+.insight-summary:has(>.target-month-metric){grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:850px){.insight-summary:has(>.target-month-metric){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:460px){.insight-summary:has(>.target-month-metric){grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
 <body>
   <header class="topbar">
     <div>
@@ -1862,11 +1867,16 @@ function targetMonthSummary(year,month) {
   const registered=buckets.filter(bucket=>bucket.goal!==null);
   const cumulativeGoal=registered.length?registered.reduce((total,bucket)=>total+bucket.goal,0):null;
   const cumulativeActual=buckets.reduce((total,bucket)=>total+bucket.actual,0);
+  const prior=targetMonthlyBuckets(year-1,month);
+  const priorCumulative=prior.reduce((total,bucket)=>total+bucket.actual,0);
+  const amount=value=>value===null?'목표 미등록':eok(value)+' '+amountUnit();
   const cards=[
-    ['당월 목표',current.goal],['당월 실적',current.actual],
-    ['누계 목표',cumulativeGoal],['누계 실적',cumulativeActual]
+    ['당월 목표',amount(current.goal)],['당월 실적',amount(current.actual)],
+    ['누계 목표',amount(cumulativeGoal)],['누계 실적',amount(cumulativeActual)],
+    ['당월 전년 대비',growthText(growthRate(current.actual,prior.at(-1).actual))],
+    ['누계 전년 대비',growthText(growthRate(cumulativeActual,priorCumulative))]
   ];
-  return cards.map(([label,amount])=>`<div><span>${label}</span><strong>${amount===null?'목표 미등록':esc(eok(amount)+' '+amountUnit())}</strong></div>`).join('');
+  return cards.map(([label,value])=>`<div class="target-month-metric"><span>${label}</span><strong>${esc(value)}</strong></div>`).join('');
 }
 function targetMonthProductBreakdown(year,month) {
   const rows=state.rows.filter(row=>row.year===year&&row.month>=1&&row.month<=month&&executiveRowMatch(row));
