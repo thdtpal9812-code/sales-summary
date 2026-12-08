@@ -2788,10 +2788,6 @@ function showChartCorporations(rows,goals,prior,caption,annualGoal=null){
   const breakdown=()=>performanceTable('법인별','법인',rows.filter(allocated),goals.filter(allocated),
     overviewCorporation,compareCorporations,Infinity,[],null,prior.filter(allocated),false,showGoals);
   showCorpPerformance(rows,goals,caption,showGoals,breakdown,[],prior,showGoals,annualGoal);
-  if(state.reportMode==='target'){
-    const {year,monthNo}=executiveTargetPeriod();
-    insightSummary.innerHTML=targetMonthSummary(year,monthNo);
-  }
 }
 function showChartPeriodCorporations(period,annual=false){
   if(!annual)return showChartCorporations(filtered(period),targetTransactions(period),priorExecutiveRows(period),selectedPeriodLabel());
