@@ -659,6 +659,16 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
 @media(max-width:850px){.insight-summary:has(>.target-month-metric:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:460px){.insight-summary:has(>.target-month-metric:nth-child(6)){grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+<style>
+.insight-card:has(.corporation-period-panel){width:min(1240px,100%)}
+.corporation-period-panel{grid-column:1/-1;min-width:0;overflow-x:auto}
+.corporation-period-table{min-width:850px}
+.corporation-period-table .corporation-period-row{grid-template-columns:minmax(125px,1.4fr) repeat(8,minmax(80px,1fr));align-items:center}
+.corporation-period-table .corporation-period-row>b:first-child{text-align:left}
+.corporation-period-row .corporation-period-band{grid-column:span 4;text-align:center}
+.corporation-period-table summary{list-style:none;cursor:pointer}
+.corporation-period-table summary::-webkit-details-marker{display:none}
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -2782,11 +2792,46 @@ function trendPeriodRows(source,year,period){
   const months=f.month==='ALL'||period==='cum'?Array.from({length:end},(_,i)=>i+1):selected.length?selected:[Number(f.month)];
   return collect(row=>row.year===year&&months.includes(row.month));
 }
+function targetCorporationPeriodTable(year,month) {
+  const matches=(row,selectedYear)=>row.year===selectedYear&&row.month>=1&&row.month<=month
+    &&!row.companyOtherSales&&executiveRowMatch(row);
+  const actual=state.rows.filter(row=>matches(row,year));
+  const goals=targetRows.filter(row=>matches(row,year));
+  const previous=state.rows.filter(row=>matches(row,year-1));
+  const values=rows=>new Map(groupedMetrics(rows,overviewCorporation).map(item=>[item.name,item.sales]));
+  const datasets=[true,false].map(monthOnly=>{
+    const filter=rows=>monthOnly?rows.filter(row=>row.month===month):rows;
+    return [values(filter(goals)),values(filter(actual)),values(filter(previous))];
+  });
+  const names=[...new Set(datasets.flatMap(period=>period.flatMap(map=>[...map.keys()])))].sort(compareCorporations);
+  const amount=value=>esc(eok(value)+' '+amountUnit());
+  const cells=(period,keys)=>{
+    const [targets,actuals,prior]=period;
+    const sumKeys=map=>keys.reduce((total,key)=>total+(map.get(key)??0),0);
+    const goal=keys.some(key=>targets.has(key))?sumKeys(targets):null;
+    const sales=sumKeys(actuals);
+    const previous=sumKeys(prior);
+    const rate=goal>0?sales/goal*100:null;
+    return `<b role="cell">${goal===null?'미등록':amount(goal)}</b><b role="cell">${amount(sales)}</b><b role="cell" class="${performanceTone(rate,100)}">${rate===null?'—':rate.toFixed(1)+'%'}</b><span role="cell">${growthMarkup(sales,previous)}</span>`;
+  };
+  const render=(name,keys,level,children)=>{
+    const row=`<div class="corporation-period-row" role="row"><span role="cell" style="padding-inline-start:${level*14}px">${children?'<span aria-hidden="true">▸ </span>':''}${esc(name)}</span>${datasets.map(period=>cells(period,keys)).join('')}</div>`;
+    return children?`<details class="corporation-tree"><summary>${row}</summary>${children}</details>`:row;
+  };
+  const headers=['목표','실적','달성률','전년 대비'].map(label=>`<b role="columnheader">${label}</b>`).join('');
+  return `<section class="corporation-period-panel insight-list"><h3>법인</h3><section class="corporation-period-table" role="table" aria-label="법인별 당월 및 누계 실적"><div class="corporation-period-row" role="row"><span></span><b class="corporation-period-band" role="columnheader" aria-colspan="4">당월 (${month}월)</b><b class="corporation-period-band" role="columnheader" aria-colspan="4">누계 (1~${month}월)</b></div><div class="corporation-period-row" role="row"><b role="columnheader">법인</b>${headers}${headers}</div>${corporationHierarchy(names,render)}</section></section>`;
+}
 function showChartCorporations(rows,goals,prior,caption,annualGoal=null){
   const allocated=row=>!row.companyOtherSales;
   const showGoals=state.reportMode==='target'||annualGoal!==null;
-  const breakdown=()=>performanceTable('법인별','법인',rows.filter(allocated),goals.filter(allocated),
+  const breakdown=()=>{
+    if(state.reportMode==='target'&&state.reportPerspective==='corp'){
+      const {year,monthNo}=executiveTargetPeriod();
+      return targetCorporationPeriodTable(year,monthNo);
+    }
+    return performanceTable('법인별','법인',rows.filter(allocated),goals.filter(allocated),
     overviewCorporation,compareCorporations,Infinity,[],null,prior.filter(allocated),false,showGoals);
+  };
   showCorpPerformance(rows,goals,caption,showGoals,breakdown,[],prior,showGoals,annualGoal);
 }
 function showChartPeriodCorporations(period,annual=false){
