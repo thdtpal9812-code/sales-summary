@@ -1868,10 +1868,21 @@ function targetMonthSummary(year,month) {
   ];
   return cards.map(([label,amount])=>`<div><span>${label}</span><strong>${amount===null?'목표 미등록':esc(eok(amount)+' '+amountUnit())}</strong></div>`).join('');
 }
+function targetMonthProductBreakdown(year,month) {
+  const rows=state.rows.filter(row=>row.year===year&&row.month>=1&&row.month<=month&&executiveRowMatch(row));
+  const amounts=source=>new Map(groupedMetrics(source,reportProductGroup).map(item=>[item.name,item.sales]));
+  const monthly=amounts(rows.filter(row=>row.month===month)), cumulative=amounts(rows);
+  const names=[...productGroupOrder,'신사업'].filter(name=>monthly.has(name)||cumulative.has(name));
+  const columns='minmax(0,1.2fr) repeat(2,minmax(0,1fr))';
+  const currency=value=>esc(eok(value)+' '+amountUnit());
+  const items=names.map(name=>`<div role="row" style="grid-template-columns:${columns}"><span role="cell">${esc(name==='C-ARM'?'C-arm':name==='MAMMO'?'Mammo':name)}</span><b role="cell">${currency(monthly.get(name)??0)}</b><b role="cell">${currency(cumulative.get(name)??0)}</b></div>`).join('');
+  const content=items?`<section role="table" aria-label="제품군별 구성"><div role="row" style="grid-template-columns:${columns}"><strong role="columnheader">제품군</strong><b role="columnheader">당월 실적</b><b role="columnheader">누계 실적</b></div>${items}</section>`:'<div>조회된 제품군 실적이 없습니다.</div>';
+  return '<section class="insight-list" style="grid-column:1/-1"><h3>제품군별 구성</h3>'+content+'</section>';
+}
 function showTargetMonthDetail(year,month) {
   insightTitle.textContent=`${year}년 ${month}월 실적 상세`;
   insightSummary.innerHTML=targetMonthSummary(year,month);
-  insightBody.innerHTML='';
+  insightBody.innerHTML=targetMonthProductBreakdown(year,month);
   insightModal.classList.add('open');
   insightModal.setAttribute('aria-hidden','false');
 }
