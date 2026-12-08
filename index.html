@@ -1823,15 +1823,11 @@ function tenYearTrendSvg(period) {
 }
 function targetMonthlyBuckets(year, endMonth) {
   const months = Array.from({length:endMonth}, (_,index)=>({
-    month:index+1, actual:0, goal:null, groups:new Map(historySeries.map(([key])=>[key,0]))
+    month:index+1, actual:0, goal:null
   }));
   const inYear = row=>row.year===year && row.month>=1 && row.month<=endMonth;
   const actualRows = state.rows.filter(row=>inYear(row)&&executiveRowMatch(row));
-  for (const row of actualRows) {
-    const bucket=months[row.month-1], key=chartSalesMarket(row), amount=val(row);
-    bucket.actual+=amount;
-    bucket.groups.set(key,(bucket.groups.get(key)??0)+amount);
-  }
+  for (const row of actualRows) months[row.month-1].actual+=val(row);
   for (const row of targetRows.filter(row=>inYear(row)&&executiveRowMatch(row))) {
     const bucket=months[row.month-1];
     bucket.goal=(bucket.goal??0)+val(row);
@@ -1842,42 +1838,24 @@ function targetMonthlyTrendSvg() {
   const {year,monthNo}=executiveTargetPeriod();
   const endMonth=state.filters.periodMode!=='CUSTOM'&&state.filters.month==='ALL'?12:monthNo;
   const buckets=targetMonthlyBuckets(year,endMonth);
-  const used=new Set();
-  for(const bucket of buckets) {
-    bucket.positive=0;
-    bucket.negative=0;
-    for(const [key,amount] of bucket.groups) {
-      if(amount)used.add(key);
-      if(amount>0)bucket.positive+=amount;
-      else bucket.negative+=amount;
-    }
-  }
   const W=640,H=219,left=28,right=14,top=27,bottom=30,plotH=H-top-bottom;
-  const max=Math.max(0,...buckets.map(bucket=>Math.max(bucket.positive,bucket.goal??0)));
-  const min=Math.min(0,...buckets.map(bucket=>Math.min(bucket.negative,bucket.goal??0)));
+  const max=Math.max(0,...buckets.map(bucket=>Math.max(bucket.actual,bucket.goal??0)));
+  const min=Math.min(0,...buckets.map(bucket=>Math.min(bucket.actual,bucket.goal??0)));
   const y=amount=>top+(max-amount)/(max-min||1)*plotH;
   const step=(W-left-right)/buckets.length, barW=Math.min(38,step*.62);
   const grid=Array.from({length:4},(_,i)=>{
     const gy=top+i*plotH/3;
     return `<line class="grid-line" x1="${left}" x2="${W-right}" y1="${gy}" y2="${gy}"/>`;
   }).join('');
-  const bars=buckets.map(({month,actual,goal,groups,positive},index)=>{
+  const bars=buckets.map(({month,actual,goal},index)=>{
     const x=left+step*index+(step-barW)/2, center=x+barW/2;
-    let up=0, down=0;
-    const stack=historySeries.map(([key,name,color])=>{
-      const amount=groups.get(key);
-      if(!amount)return '';
-      const start=amount>0?up:down, end=start+amount;
-      if(amount>0)up=end;
-      else down=end;
-      return `<rect x="${x}" y="${y(Math.max(start,end))}" width="${barW}" height="${Math.abs(y(start)-y(end))}" fill="${color}"><title>${esc(name)} ${eok(amount)} ${amountUnit()}</title></rect>`;
-    }).join('');
+    const bar=`<rect x="${x}" y="${y(Math.max(0,actual))}" width="${barW}" height="${Math.abs(y(actual)-y(0))}"/>`;
     const marker=goal===null?'':`<line x1="${x-2}" x2="${x+barW+2}" y1="${y(goal)}" y2="${y(goal)}" stroke="#854900" stroke-width="2.5" stroke-dasharray="4 2"/>`;
     const open=`showTargetMonthDetail(${year},${month})`;
-    return `<g class="annual-bar" role="button" tabindex="0" aria-label="${year}년 ${month}월 실적 상세" onclick="${open}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${open}}"><rect x="${left+step*index}" y="0" width="${step}" height="${H}" fill="transparent"/>${stack}${marker}<text class="bar-value" x="${center}" y="${Math.max(13,Math.min(y(positive),goal===null?H:y(goal))-7)}" text-anchor="middle">${actual?eok(actual):'-'}</text><text class="bar-year" x="${center}" y="${H-9}" text-anchor="middle">${month}월</text></g>`;
+    return `<g class="annual-bar" role="button" tabindex="0" aria-label="${year}년 ${month}월 실적 상세" onclick="${open}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${open}}"><rect x="${left+step*index}" y="0" width="${step}" height="${H}" style="fill:transparent" pointer-events="all"/>${bar}${marker}<text class="bar-value" x="${center}" y="${Math.max(13,Math.min(y(Math.max(0,actual)),goal===null?H:y(goal))-7)}" text-anchor="middle">${actual?eok(actual):'-'}</text><text class="bar-year" x="${center}" y="${H-9}" text-anchor="middle">${month}월</text></g>`;
   }).join('');
   const goalLegend=buckets.some(bucket=>bucket.goal!==null)?'<div class="history-product-legend"><span><i style="background:#854900"></i>당월 목표</span></div>':'';
-  return `<svg class="trend-svg annual-bars annual-stacked" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grid}${bars}</svg>`+renderHistoryLegend(used)+goalLegend;
+  return `<svg class="trend-svg annual-bars annual-stacked" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grid}${bars}</svg>`+goalLegend;
 }
 function showTargetMonthDetail(year,month) {
   const buckets=targetMonthlyBuckets(year,month), current=buckets.at(-1);
