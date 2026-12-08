@@ -2954,17 +2954,30 @@ function historicalTrendPanel(period) {
   return '<article class="report-panel history-trend-panel"><div class="report-title"><h3>'+heading+'</h3><span>'+esc(selectedPeriodLabel())+' · 단위 '+amountUnit()+'</span></div>'
     +'<div class="report-grid"><div class="chart-block">'+historyTrendColumns(period)+'</div></div></article>';
 }
+const historicalBusinessSeries = [
+  ['C-ARM','C-arm','#205ea5'],
+  ['MAMMO','Mammo','#ff9f43'],
+  ['ENT','ENT','#7546a8'],
+  ['Dental','Dental','#21806a'],
+  ['VET','VET','#fff'],
+  ['CompanyOther','기타매출','#657a8e'],
+  ['Other','','#657a8e']
+];
+function renderHistoricalBusinessLegend(used) {
+  const items=historicalBusinessSeries.filter(([key,name])=>name&&used.has(key)).map(([,name,color])=>'<span><i style="background:'+color+(color==='#fff'?';box-shadow:inset 0 0 0 1px #66788a':'')+'"></i>'+name+'</span>').join('');
+  return items?'<div class="history-product-legend" aria-label="제품군">'+items+'</div>':"";
+}
 function historyTrendColumns() {
   const start=historyParse(state.filters.periodStart),end=historyParse(state.filters.periodEnd),step=historyModes[historyView.unit][2];
   const buckets=new Map(), used=new Set();
-  for(let i=Math.floor(start/step)*step;i<=end;i+=step)buckets.set(i,new Map(historySeries.map(([key])=>[key,0])));
+  for(let i=Math.floor(start/step)*step;i<=end;i+=step)buckets.set(i,new Map(historicalBusinessSeries.map(([key])=>[key,0])));
   const ledgerRows=historicalRows('month');
   const chartRows=historyView.unit==='year'?withAnnualDart(ledgerRows,row=>rowInPeriod(row,'month')):ledgerRows;
   for(const row of chartRows){
     const i=Math.floor(historyIndex(row.year,row.month||1)/step)*step;
     const bucket=buckets.get(i);
     if(!bucket)continue;
-    const key=chartSalesMarket(row);
+    const business=row.companyOtherSales?'CompanyOther':reportBusinessSegment(row), key=bucket.has(business)?business:'Other';
     bucket.set(key,bucket.get(key)+val(row));
   }
   let maxPos=0,maxNeg=0;
@@ -2978,10 +2991,10 @@ function historyTrendColumns() {
   }
   const across=Math.max(1,maxPos+maxNeg);
   const goalAt=i=>historyView.unit==='year'?annualHistoryGoal(Math.floor(i/12)):null;
-  const legend=renderHistoryLegend(used)+annualGoalLegend([...buckets.keys()].some(i=>goalAt(i)!==null));
+  const legend=renderHistoricalBusinessLegend(used)+annualGoalLegend([...buckets.keys()].some(i=>goalAt(i)!==null));
   const columns=[...buckets].map(([i,bucket])=>{
     const label=historyBucketName(i), total=[...bucket.values()].reduce((acc,n)=>acc+n,0);
-    const getSegments=positive=>historySeries.map(([key,name,color])=>{
+    const getSegments=positive=>historicalBusinessSeries.map(([key,name,color])=>{
       const value=bucket.get(key);
       if(!value||(value>0)!==positive)return '';
       const size=Math.abs(value)/(positive?maxPos:maxNeg)*100;
