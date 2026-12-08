@@ -2822,6 +2822,7 @@ function targetPeriodTable(year,month) {
     return `<b role="cell">${goal===null?'미등록':amount(goal)}</b><b role="cell">${amount(sales)}</b><b role="cell" class="${performanceTone(rate,100)}">${rate===null?'—':rate.toFixed(1)+'%'}</b><span role="cell">${growthMarkup(sales,previous)}</span>`;
   };
   const render=(name,keys,level,children)=>{
+    if(corporation&&name==='국내 사업군 미확인')return '';
     const row=`<div class="corporation-period-row" role="row"><span role="cell" style="padding-inline-start:${level*14}px">${children?'<span class="corporation-period-caret" aria-hidden="true">▸</span>':''}${esc(name)}</span>${datasets.map(period=>cells(period,keys)).join('')}</div>`;
     return children?`<details class="corporation-tree"><summary>${row}</summary>${children}</details>`:row;
   };
