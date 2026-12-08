@@ -1102,10 +1102,10 @@ function excludeLedgerOtherActual(row){
 }
 const otherSalesYear=2026,otherSalesTargetKrw=5_800_000_000;
 const otherSalesStorageKey='genoray.other-sales.actual.2026';
-// 2026 other-sales ledger: Jan–Sep summary and Oct–Dec monthly sheet totals (including pending approvals).
+// Jan–Sep ledger actuals; Q4 apportions the remainder of the approved second-plan annual estimate.
 const importedOtherSalesActuals={
   1:502124500,2:483921091,3:570857786,4:670175665,5:392264181,6:577697254,
-  7:630762607,8:570220130,9:572803694,10:435667401,11:670043293,12:18393071
+  7:630762607,8:570220130,9:572803694,10:44148606,11:44148606,12:44148607
 };
 function companyOtherRow(month,krw){
   return {year:otherSalesYear,month,krw,qty:0,corp:'기타',market:'Company',business:'기타',group:'기타',
