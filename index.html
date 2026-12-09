@@ -2253,11 +2253,11 @@ function directPreviewKrw(rows,rates){
 }
 function renderDirectKrwPreview(directMode){
   const output=document.getElementById('directKrwPreview');
-  output.hidden=!directMode||!directPreviewCurrencies.every(code=>money(state.directRates[code])>0);
+  output.hidden=!directMode||!directPreviewCurrencies.some(code=>money(state.directRates[code])>0);
   if(output.hidden){output.replaceChildren();return;}
   const rows=state.reportMode==='history'?historicalRows('month'):filtered('month');
   const total=directPreviewKrw(rows,state.directRates);
-  output.innerHTML=`<span>선택 기간 매출 · 직접입력 환율 기준</span><strong>${Math.round(total).toLocaleString('ko-KR')}원</strong><small>원화 거래와 적용할 외화액·환율이 없는 거래는 기존 실적 원화액 적용</small>`;
+  output.innerHTML=`<span>선택 기간 매출 · 직접입력 환율 기준</span><strong>${Math.round(total).toLocaleString('ko-KR')}원</strong><small>입력한 통화는 직접입력 환율, 나머지는 기존 실적 원화액 적용</small>`;
 }
 function persistRates(){localStorage.setItem('genoray.directRates',JSON.stringify(state.directRates));localStorage.setItem('genoray.rateHistory',JSON.stringify(state.rateHistory))}
 function applySelectedRate(rate){let code=state.filters.currency;if(code==='KRW'){code='USD';state.filters.currency='USD';currencySelect.value='USD'}state.fxMode='direct';state.directRates[code]=rate;const history=Array.isArray(state.rateHistory[code])?state.rateHistory[code]:[];state.rateHistory[code]=[rate,...history.filter(v=>money(v)!==rate)].slice(0,8);persistRates();render()}
