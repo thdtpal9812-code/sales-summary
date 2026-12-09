@@ -820,6 +820,7 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
             <label>환율 입력 통화<select id="currencySelect"><option value="USD">USD 달러</option><option value="EUR">EUR 유로</option><option value="JPY">JPY 엔</option><option value="CNY">CNY 위안</option></select></label>
             <label id="directRateField" hidden>1 외화단위당 원화<input id="exchangeRateInput" type="number" min="0" step="0.0001" placeholder="예: 1340"></label>
             <button id="applyRate" class="button primary fx-apply" hidden>입력한 환율 적용</button>
+            <button type="button" id="resetDirectRatesButton" class="button">입력 환율 초기화</button>
             <span id="rateStatus" class="rate-status"></span>
           </div>
         </div>
@@ -2364,6 +2365,17 @@ function bindModelChecks(){document.querySelectorAll('.model-multi input').forEa
 function toggleTerritoryMenu(button,menu){const open=menu.hidden;territoryMenus.forEach(x=>x.hidden=true);territoryButtons.forEach(x=>x.setAttribute('aria-expanded','false'));menu.hidden=!open;button.setAttribute('aria-expanded',String(open))}
 territoryButtons.forEach((button,i)=>button.onclick=e=>{e.stopPropagation();toggleTerritoryMenu(button,territoryMenus[i])});
 document.addEventListener('click',e=>{if(!productMedical.contains(e.target)&&!productDental.contains(e.target)){[productMedicalMenu,productDentalMenu].forEach(x=>x.hidden=true);[productMedicalButton,productDentalButton].forEach(x=>x.setAttribute('aria-expanded','false'))}if(!modelMulti.contains(e.target)){modelMenu.hidden=true;modelButton.setAttribute('aria-expanded','false')}if(!territoryContainers.some(x=>x.contains(e.target))){territoryMenus.forEach(x=>x.hidden=true);territoryButtons.forEach(x=>x.setAttribute('aria-expanded','false'))}if(!yearGroupOld.contains(e.target)&&!yearGroupNew.contains(e.target)&&!customPeriodGroup.contains(e.target)){[yearOldMenu,yearNewMenu,customPeriodMenu].forEach(x=>x.hidden=true);[yearOldButton,yearNewButton,customPeriodButton].forEach(x=>x.setAttribute('aria-expanded','false'))}if(!monthGroup.contains(e.target)){monthMenu.hidden=true;monthButton.setAttribute('aria-expanded','false')}});
+function resetDirectRates(){
+  for(const code of directRateCurrencies){
+    state.directRates[code]=0;
+    state.rateHistory[code]=[];
+  }
+  exchangeRateInput.value='';
+  state.detailFilter=null;
+  persistRates();
+  render();
+}
+document.getElementById('resetDirectRatesButton').onclick=resetDirectRates;
 applyRate.onclick=saveRate;exchangeRateInput.onkeydown=e=>{if(e.key==='Enter')saveRate()};
 const businessChoices=[['ALL','전사'],['M-TOTAL','M 전체'],['C-ARM','C-arm'],['MAMMO','Mammo'],['D-TOTAL','D 전체'],['CBCT','CBCT'],['PANO','Pano'],['ENT','ENT'],['CR','CR'],['Sensor','Sensor'],['Standard','Standard'],['Portable','Portable'],['V-TOTAL','VET 전체'],['VET-CARM','VET C-arm'],['VET-PORTABLE','VET Portable X-ray'],['VET-STANDARD','VET Standard X-ray']];
 function renderSelectedScope() {
