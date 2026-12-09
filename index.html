@@ -2610,6 +2610,7 @@ function targetProgressSection(actualRows,goalRows,period){
   const priorByCorp=priorAmounts(prior,overviewCorporation);
   const names=[...new Set([...actualByCorp.keys(),...goalByCorp.keys()])].filter(name=>!isOtherLabel(name)).sort(compareCorporations);
   const corporationItems=names.length?corporationHierarchy(names,(name,keys,level,children)=>{
+    if(name==='국내 사업군 미확인')return '';
     const total=values=>keys.reduce((n,key)=>n+(values.get(key)||0),0);
     const action=children||level===0?null:`showCorporationSalesDetail(${JSON.stringify(name)},'${period}')`;
     const row=achievementBar(name,total(actualByCorp),total(goalByCorp),action,total(priorByCorp),{expandable:!!children,level});
