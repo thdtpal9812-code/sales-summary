@@ -774,7 +774,7 @@ svg text{font-family:inherit!important;font-variant-numeric:tabular-nums}
   border-radius:var(--c-radius)!important;border-color:var(--c-border)!important;background:var(--c-surface);box-shadow:var(--c-shadow);overflow:hidden}
 .fx-panel{border-width:1px!important}
 .selected-scope{background:var(--c-sunken)!important}
-.selected-scope strong,.selected-scope h2{color:var(--c-ink)!important;font-family:"Tiempos Headline",Georgia,"Apple SD Gothic Neo","Malgun Gothic",serif}
+.selected-scope strong,.selected-scope h2{color:var(--c-ink)!important;letter-spacing:-.02em}
 .report-title{background:var(--c-surface)!important;border-bottom:1px solid var(--c-border)!important}
 .report-title h3{color:var(--c-ink)!important;font-weight:650}
 .report-title span{color:var(--c-muted)!important}
@@ -2339,6 +2339,8 @@ function renderValidation(){
 function renderTargets(){targetInputs.innerHTML=Array.from({length:12},(_,i)=>{const k=`${state.filters.year}-${i+1}`;return`<label>${i+1}월<input type="number" data-target="${k}" value="${state.targets[k]||''}" placeholder="원"></label>`}).join('');document.querySelectorAll('[data-target]').forEach(el=>el.onchange=()=>{state.targets[el.dataset.target]=money(el.value);render()})}
 function renderMappings(){if(!window.mappingBody)return;mappingSummary.textContent=`사용자 등록 ${state.mappings.length}건 · 미분류 거래 ${fmt(state.issues.filter(i=>i.type==='미분류').length)}건`;mappingBody.innerHTML=state.mappings.length?state.mappings.map((m,i)=>{const affected=state.rows.filter(r=>baseValue(r,m.type)===m.source).length;return`<tr><td>${mappingLabels[m.type]}</td><td>${esc(m.source)}</td><td>${esc(m.target)}</td><td>${fmt(affected)}건</td><td><button class="button" data-remove-mapping="${i}">삭제</button></td></tr>`}).join(''):'<tr><td colspan="5">사용자가 등록한 기준정보가 없습니다.</td></tr>';document.querySelectorAll('[data-remove-mapping]').forEach(b=>b.onclick=()=>{state.mappings.splice(+b.dataset.removeMapping,1);persistMappings();applyMappings();render()})}
 function refreshRateControls(){
+  // Company-wide (전사) totals are shown in KRW only.
+  if (state.filters.territories.includes('ALL') && localCurrencyView) localCurrencyView = false;
   const [actualYear, actualMonth] = actualRatePeriod();
   state.exchangeRates = actualRatesForPeriod();
   const missingActual = state.fxMode==='actual' && !Object.keys(state.exchangeRates).length;
@@ -2380,6 +2382,9 @@ function refreshRateControls(){
   // Hana Bank first-published period average, 2026-01-01 to 2026-12-09.
   const map=currentYearReference?{USD:1436.83,EUR:1653.78,JPY:9.0571,CNY:211.48}:maps[state.fxMode];
   const directMode = state.fxMode === 'direct';
+  const companyWideScope = state.filters.territories.includes('ALL');
+  viewLocal.disabled = companyWideScope;
+  viewLocal.title = companyWideScope ? '전사 기준에서는 원화로만 볼 수 있습니다. 법인을 선택하면 현지통화로 볼 수 있어요.' : '';
   viewKrw.setAttribute('aria-pressed', String(!localCurrencyView && state.filters.currency === 'KRW'));
   viewLocal.setAttribute('aria-pressed', String(localCurrencyView));
   directFxControls.hidden = !directMode;
@@ -2447,6 +2452,7 @@ viewKrw.onclick = () => {
   state.detailFilter=null;state.page=1;render();
 };
 viewLocal.onclick = () => {
+  if (state.filters.territories.includes('ALL')) return;
   localCurrencyView = true;
   if (state.fxMode === 'direct') state.fxMode = 'actual';
   state.detailFilter = null;
