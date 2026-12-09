@@ -1704,7 +1704,7 @@ function formatSelectedMonths(values) {
   if (months.length>1&&months.at(-1)-months[0]===months.length-1) return months[0]+'~'+months.at(-1)+'월';
   return months.map(month=>month+'월').join(', ');
 }
-function selectedPeriodLabel(){const f=state.filters;if(f.periodMode==='CUSTOM')return`${f.periodStart.replace('-','년 ')}월~${f.periodEnd.replace('-','년 ')}월`;const ys=[...f.years].sort((a,b)=>a-b),yearText=ys.length===1?`${ys[0]}년`:`${ys[0]}~${ys.at(-1)}년`,ms=f.months?.length?f.months:[f.month],monthText=formatSelectedMonths(ms);return`${yearText} ${monthText}`}
+function selectedPeriodLabel(){const f=state.filters;if(f.periodMode==='CUSTOM')return`${f.periodStart.replace('-','년 ')}월~${f.periodEnd.replace('-','년 ')}월`;const ys=[...f.years].sort((a,b)=>a-b),yearText=ys.length===1?`${ys[0]}년`:ys.every((y,i)=>!i||y===ys[i-1]+1)?`${ys[0]}~${ys.at(-1)}년`:ys.map(y=>`${y}년`).join(', '),ms=f.months?.length?f.months:[f.month],monthText=formatSelectedMonths(ms);return`${yearText} ${monthText}`}
 const productSegmentLabels={'M-TOTAL':'Medical 전체','D-TOTAL':'Dental 전체','V-TOTAL':'VET 전체','C-ARM':'C-arm 전체','MAMMO':'Mammography 전체',ENT:'ENT 전체',CBCT:'CBCT 전체',PANO:'PANO 전체',Portable:'Portable X-ray 전체',Standard:'Standard X-ray 전체',Sensor:'Intraoral Sensor 전체',CR:'CR Scanner 전체','VET-CARM':'VET C-arm 전체','VET-PORTABLE':'VET Portable X-ray 전체','VET-STANDARD':'VET Standard X-ray 전체'};
 const officialModelsBySegment={
   'C-ARM':['BELLIGER ACE','OSCAR 15','OSCAR 15FD','OSCAR 15i','OSCAR PRIME','OSCAR CLASSIC','ZEN-2090 TURBO'],
