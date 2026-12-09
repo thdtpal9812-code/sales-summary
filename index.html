@@ -912,6 +912,99 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{bo
 .annual-single-gap{border-top:1px solid var(--c-border);padding-top:8px}
 .annual-single-gap .gap-neg{color:#a23a30;font-weight:700}
 .annual-single-gap .gap-pos{color:#2f5a2c;font-weight:700}
+
+/* section 02 redesign */
+.target-progress-row>div.goal-track{position:relative}
+.goal-track>i.goal-hit,.pc-track>i.goal-hit{background:#788c5d!important}
+.goal-mark{position:absolute;top:0;bottom:0;left:calc(83.333% - 1px);width:2px;background:var(--c-ink);opacity:.75}
+.target-dedupe-notice{margin:0 0 10px;padding:8px 12px;border-radius:8px;background:var(--c-sunken);color:var(--c-muted);font-size:12px}
+.pc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.pc-grid{grid-template-columns:1fr}}
+.pc-card{display:flex;flex-direction:column;gap:12px;padding:18px 20px;background:var(--c-surface);border:1px solid var(--c-border);border-radius:14px;min-width:0}
+.pc-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.pc-head strong{font-size:17px;color:var(--c-ink)}
+.pc-rate{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--c-ink)}
+.pc-rate.performance-positive{color:#2f5a2c}.pc-rate.performance-negative{color:#a23a30}
+.pc-caption{margin:-8px 0 0;color:var(--c-muted);font-size:12px}
+.pc-track{position:relative;height:10px;border-radius:999px;background:var(--c-sunken);overflow:hidden}
+.pc-track>i{display:block;height:100%;border-radius:999px;background:var(--c-clay)}
+.pc-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 0;border-top:1px solid var(--c-border);border-bottom:1px solid var(--c-border)}
+.pc-figure{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pc-figure>small{color:var(--c-muted);font-size:11.5px}
+.pc-figure>b{font-size:15px;color:var(--c-ink);font-variant-numeric:tabular-nums}
+.pc-figure>b strong,.pc-figure .pc-yoy strong{font-size:12px}
+.pc-contrib-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12.5px;font-weight:600;color:var(--c-ink-2)}
+.pc-toggle{display:inline-flex;padding:2px;border-radius:999px;background:var(--c-sunken)}
+.pc-toggle button{border:0;background:transparent;padding:3px 10px;border-radius:999px;font-size:11.5px;color:var(--c-muted);cursor:pointer}
+.pc-toggle button.active{background:var(--c-surface);color:var(--c-ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.pc-toggle-note{font-size:11.5px;font-weight:400;color:var(--c-muted)}
+.pc-split[hidden]{display:none!important}
+.pc-split-bar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--c-sunken)}
+.pc-split-bar i.pc-dom,.pc-split-item em.pc-dom{background:#788c5d}
+.pc-split-bar i.pc-glo,.pc-split-item em.pc-glo{background:var(--c-clay)}
+.pc-split-legend{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.pc-split-item{display:grid;grid-template-columns:10px 48px 1fr 52px auto;align-items:center;gap:8px;font-size:12.5px}
+.pc-split-item em{width:10px;height:10px;border-radius:3px}
+.pc-split-item b{text-align:right;font-variant-numeric:tabular-nums}
+.pc-split-item small{color:var(--c-muted);text-align:right}
+.pc-corp-detail{margin-top:8px}
+.pc-corp-detail>summary{cursor:pointer;font-size:12px;color:var(--c-muted)}
+.pc-corp-detail .breakdown-panel{margin-top:8px;box-shadow:none}
+.pc-more{align-self:flex-start;border:1px solid var(--c-border);background:var(--c-surface);border-radius:999px;padding:6px 14px;font-size:12.5px;color:var(--c-clay-deep);cursor:pointer}
+.pc-more:hover{background:var(--c-clay-tint);border-color:var(--c-clay-line)}
+
+/* ⑤ more menu + chatbot FAB */
+.top-actions{position:relative}
+.more-menu{position:relative}
+.more-menu-button{width:40px;padding:0!important;font-size:18px!important;line-height:1}
+.more-menu-list{position:absolute;right:0;top:calc(100% + 6px);z-index:80;min-width:200px;padding:6px;background:var(--c-surface);border:1px solid var(--c-border);border-radius:12px;box-shadow:0 12px 32px rgba(31,30,29,.14);display:flex;flex-direction:column}
+.more-menu-list[hidden]{display:none!important}
+html body .more-menu-list>*{all:unset;box-sizing:border-box;display:block!important;width:100%;padding:9px 12px!important;border-radius:8px;font-size:13.5px!important;color:var(--c-ink-2)!important;cursor:pointer;text-align:left}
+html body .more-menu-list>*:hover,html body .more-menu-list>*:focus-visible{background:var(--c-hover)!important}
+html body .more-menu-list>.active{color:var(--c-clay-deep)!important;font-weight:600}
+#assistantActions{border:0!important;padding:0!important;margin:0!important}
+html body #assistantLauncher{position:fixed;right:24px;bottom:24px;z-index:70;min-height:52px;padding:0 22px;font-size:15px}
+html body #assistantPanel{position:fixed;right:24px;bottom:88px;z-index:71;margin:0!important;width:min(440px,calc(100vw - 32px));max-height:min(560px,calc(100dvh - 120px))}
+@media(max-width:640px){html body #assistantLauncher{right:14px;bottom:14px;min-height:46px}html body #assistantPanel{right:16px;bottom:72px}}
+/* ① one-line filter bar */
+html body #dashboard .static-filter-row.fbar{display:flex!important;flex-wrap:wrap;align-items:center;gap:8px 10px;grid-template-columns:none!important;grid-template-areas:none!important;padding:10px 12px;margin:14px 0;background:color-mix(in srgb,var(--c-surface) 94%,transparent);backdrop-filter:blur(8px);border:1px solid var(--c-border);border-radius:14px;box-shadow:0 1px 2px rgba(31,30,29,.04)}
+html body #dashboard .static-filter-row.fbar[hidden]{display:none!important}
+@media(min-width:1001px){html body #dashboard .static-filter-row.fbar{position:sticky;top:8px;z-index:40}}
+.fbar .fbar-persp .report-choice-buttons{display:inline-flex!important;gap:2px;padding:3px;border-radius:10px;background:var(--c-sunken)}
+html body .fbar .fbar-persp .report-choice{min-height:32px!important;padding:0 12px!important;border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;font-size:13px!important;color:var(--c-muted)!important}
+html body .fbar .fbar-persp .report-choice.active{background:var(--c-surface)!important;color:var(--c-ink)!important;box-shadow:0 1px 2px rgba(0,0,0,.1)!important}
+html body .fbar>.selected-scope{flex-direction:row!important;align-items:baseline!important;gap:6px!important;padding:6px 12px!important;border-radius:999px!important;border:1px solid var(--c-clay-line)!important;background:var(--c-clay-tint)!important;height:auto!important;min-height:0!important;margin:0!important;box-shadow:none!important}
+html body .fbar>.selected-scope>span:first-child{display:none}
+html body .fbar>.selected-scope>strong{font-size:14px!important;line-height:1.2;color:var(--c-clay-deep)!important;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .fbar>.selected-scope>#selectedScopePeriod{font-size:12px!important;color:var(--c-muted)!important;font-weight:500!important;white-space:nowrap}
+html body .fbar .mega-filters{height:auto!important;margin:0!important;border:0!important;background:none!important;padding:0!important;box-shadow:none!important}
+html body .fbar .period-filter{border:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin:0!important}
+html body .fbar .period-filter>.mega-filter-title{display:none!important}
+html body .fbar .period-controls{display:flex!important;align-items:center;gap:8px!important;padding:0!important}
+html body .fbar .year-groups{display:flex!important;gap:6px!important}
+html body .fbar .multi-select{position:relative;display:flex;align-items:center;gap:6px;margin:0}
+html body .fbar .multi-select>.control-label{margin:0!important;padding:0!important;font-size:12px!important;line-height:1!important;color:var(--c-muted)!important;white-space:nowrap}
+html body .fbar #customPeriodButton{min-width:128px!important;width:auto!important}
+html body .fbar .multi-select>button{width:auto!important}
+html body .more-menu-button{height:40px!important}
+html body .fbar .multi-select>button{height:34px!important;min-width:84px;padding:0 12px!important;font-size:13px!important;border-radius:8px!important}
+html body .fbar .multi-select-menu{top:calc(100% + 4px)!important;z-index:60}
+html body .fbar [hidden]{display:none!important}
+html body .fbar .history-period .period-controls{display:none!important}
+html body .fbar .history-picker:not([hidden]){display:flex!important;flex-wrap:wrap;align-items:center;gap:6px!important;margin:0!important;padding:0!important;border:0!important;background:none!important}
+html body .fbar .history-picker>div{display:flex!important;gap:4px!important;margin:0!important;grid-template-columns:none!important}
+html body .fbar .history-picker button,html body .fbar .history-picker select{height:34px!important;min-height:0!important;padding:0 12px!important;font-size:12.5px!important;border-radius:8px!important;width:auto!important}
+html body .fbar .display-currency-bar{margin:0 0 0 auto!important;gap:4px!important}
+html body .fbar .display-currency-bar>button{padding:6px 12px!important;font-size:12.5px!important}
+.fbar-fx-chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--c-border-strong);border-radius:999px;background:var(--c-surface);color:var(--c-ink-2);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.fbar-fx-chip b{font-weight:600;color:var(--c-muted)}
+.fbar-fx-chip i{font-style:normal;font-size:10px;color:var(--c-muted)}
+.fbar-fx-chip[aria-expanded="true"]{border-color:var(--c-clay);color:var(--c-clay-deep)}
+html body .fbar>.fx-panel{display:none!important}
+html body .fbar.fx-open>.fx-panel{display:flex!important;position:absolute;right:12px;top:calc(100% + 6px);z-index:60;width:min(560px,calc(100vw - 48px));height:auto!important;padding:14px!important;box-shadow:0 16px 40px rgba(31,30,29,.16)!important}
+html body .fbar{position:relative}
+@media(max-width:640px){html body .fbar .period-controls{flex-wrap:wrap}html body .fbar .multi-select>button{min-width:0!important}html body .fbar #customPeriodButton{min-width:0!important}}
+@media(max-width:1000px){html body .fbar .display-currency-bar{margin-left:0!important}html body .fbar>.selected-scope{order:-1;flex-basis:100%;border-radius:10px!important}html body .fbar.fx-open>.fx-panel{left:12px;right:12px;width:auto}}
 </style>
 </head>
 <body>
@@ -1915,36 +2008,46 @@ function reportingProduct(r){
 function revenueType(r){const p=String(r.product||'');if(/추가매출/.test(p))return'추가매출';if(/수출운임/.test(p))return'수출운임';if(/영업대행/.test(p))return'영업대행매출';if(/수익인식조정/.test(p))return'회계조정';if(/서비스|수리|repair|대여|보관료|유지보수|설치|점검|출장/i.test(p))return'서비스매출';if(r.productGroup==='기타 및 서비스')return'부품·기타매출';return'상품매출'}
 function detailProduct(r){const p=reportingProduct(r);return p.replace(/\s+(?:추가매출|수출운임)$/,'')||p}
 function grouped(rows,getter){const map=new Map;rows.forEach(r=>{const k=getter(r)||'미확인';map.set(k,(map.get(k)||0)+val(r))});return[...map].map(([name,value])=>({name,value})).sort((a,b)=>getter===reportingCorp?compareCorporations(a.name,b.name):b.value-a.value)}
-function productContributionPanels(rows, names, period) {
-  const year = Number(state.filters.year);
-  const point = executiveTargetPeriod();
-  const selectedRows = state.rows.filter(point.selected);
-  const cumulativeRows = state.rows.filter(point.cumulative);
-  const goals = targetRows.filter(point.cumulative);
-  const annual = annualGoalRows(year);
-  const label = {'C-ARM':'C-ARM', MAMMO:'Mammo'};
-  return `<div class="product-contribution-grid">${names.map(segment => {
+function productContributionPanels(rows, names) {
+  const point = executiveTargetPeriod(), unit = amountUnit();
+  const selectedRows = state.rows.filter(point.selected), cumulativeRows = state.rows.filter(point.cumulative);
+  const goals = targetRows.filter(point.cumulative), annual = annualGoalRows(point.year);
+  const priorMonth = priorExecutiveRows('month'), priorCum = priorExecutiveRows('cum');
+  const label = {'C-ARM':'C-ARM', MAMMO:'Mammo'}, cumLabel = '1~'+point.monthNo+'월 누계';
+  const domestic = row => String(reportingCorp(row)).startsWith('국내');
+  const pct = (v,t) => t ? (v/t*100).toFixed(1)+'%' : '0.0%';
+  const split = (segRows,segPrior,kind,segment,title,hidden) => {
+    const total = sum(segRows);
+    const parts = [['국내',domestic,'pc-dom'],['글로벌',row=>!domestic(row),'pc-glo']].map(([name,test,cls])=>({name,cls,value:sum(segRows.filter(test)),prior:sum(segPrior.filter(test))}));
+    const bar = parts.map(x=>`<i class="${x.cls}" style="width:${total>0?Math.max(0,x.value/total*100):0}%"></i>`).join('');
+    const legend = parts.map(x=>`<span class="pc-split-item"><em class="${x.cls}"></em><span>${x.name}</span><b>${eok(x.value)}</b><small>${pct(x.value,total)}</small>${growthMarkup(x.value,x.prior)}</span>`).join('');
+    return `<div class="pc-split" data-target-detail-period="${kind}"${hidden?' hidden':''}><div class="pc-split-bar" aria-hidden="true">${bar}</div><div class="pc-split-legend">${legend}</div><details class="pc-corp-detail"><summary>법인별 상세</summary>${breakdownRows(title+' 법인별 실적 기여',grouped(segRows,reportingCorp),'reportCorp',total,segment,priorAmounts(segPrior,reportingCorp))}</details></div>`;
+  };
+  const figure = (caption,value,yoy) => `<span class="pc-figure"><small>${caption}</small><b>${value}</b>${yoy?`<small class="pc-yoy">전년 대비 ${yoy}</small>`:''}</span>`;
+  return `<div class="pc-grid">${names.map(segment => {
     const inSegment = row => businessSegment(row) === segment;
-    const selected = sum(selectedRows.filter(inSegment));
-    const cumulative = sum(cumulativeRows.filter(inSegment));
-    const cumulativeGoal = sum(goals.filter(inSegment));
-    const annualGoal = sum(annual.filter(inSegment));
+    const segSelected = selectedRows.filter(inSegment), segCum = cumulativeRows.filter(inSegment);
+    const segPriorMonth = priorMonth.filter(inSegment), segPriorCum = priorCum.filter(inSegment);
+    const selected = sum(segSelected), cumulative = sum(segCum);
+    const cumulativeGoal = sum(goals.filter(inSegment)), annualGoal = sum(annual.filter(inSegment));
     const rate = cumulativeGoal ? cumulative / cumulativeGoal * 100 : null;
-    const rankedRows = rows.filter(inSegment);
-    const metrics = [['연간 목표',annualGoal?eok(annualGoal)+' '+amountUnit():'미등록'],
-      ['선택 기간 실적',eok(selected)+' '+amountUnit(),growthMarkup(selected,sum(priorExecutiveRows('month').filter(inSegment)))],['누계 실적',eok(cumulative)+' '+amountUnit(),growthMarkup(cumulative,sum(priorExecutiveRows('cum').filter(inSegment)))],
-      ['누계 달성률',rate===null?'목표 미등록':rate.toFixed(1)+'%']];
     const title = label[segment] || segment;
-    return `<section class="product-contribution-column">
-      <button type="button" class="product-contribution-card" onclick="showBusinessGoalInsight('${segment}','${period}')">
-        <strong>${title}</strong>
-        <span class="product-contribution-metrics">${metrics.map(([caption,value,yoy],index)=>
-          `<span><small>${caption}</small><b class="${index===3?performanceTone(rate,100):''}">${value}</b>${yoy?`<small>전년 대비 ${yoy}</small>`:''}</span>`).join('')}</span>
-      </button>
-      ${breakdownRows(title+' 법인별 실적 기여',grouped(rankedRows,reportingCorp),'reportCorp',sum(rankedRows),segment,priorAmounts(priorExecutiveRows(period).filter(inSegment),reportingCorp))}
+    const figures = figure('연간 목표', annualGoal ? eok(annualGoal)+' '+unit : '미등록')
+      + (point.same
+        ? figure(cumLabel+' 실적', eok(cumulative)+' '+unit) + figure('누계 전년 대비', growthMarkup(cumulative,sum(segPriorCum)))
+        : figure(point.label+' 실적', eok(selected)+' '+unit, growthMarkup(selected,sum(segPriorMonth))) + figure(cumLabel, eok(cumulative)+' '+unit, growthMarkup(cumulative,sum(segPriorCum))));
+    const toggle = point.same ? `<span class="pc-toggle-note">${cumLabel}</span>` : `<span class="pc-toggle" role="group" aria-label="기여 기간"><button type="button" class="active" onclick="pcToggle(this,'cum')">누계</button><button type="button" onclick="pcToggle(this,'month')">${esc(point.label)}</button></span>`;
+    return `<section class="pc-card" data-period="cum">
+      <header class="pc-head"><strong>${title}</strong><span class="pc-rate ${performanceTone(rate,100)}">${rate===null?'목표 미등록':rate.toFixed(1)+'%'}</span></header>
+      <p class="pc-caption">${cumLabel} 달성률 · 누계 목표 ${cumulativeGoal?eok(cumulativeGoal)+' '+unit:'미등록'}</p>
+      <div class="pc-track" aria-hidden="true"><i class="${rate!==null&&rate>=100?'goal-hit':''}" style="width:${rate===null?0:Math.max(0,Math.min(rate,120))/120*100}%"></i><b class="goal-mark"></b></div>
+      <div class="pc-figures">${figures}</div>
+      <div class="pc-contrib"><div class="pc-contrib-head"><span>법인별 실적 기여</span>${toggle}</div>${split(segCum,segPriorCum,'cum',segment,title,false)}${point.same?'':split(segSelected,segPriorMonth,'month',segment,title,true)}</div>
+      <button type="button" class="pc-more" onclick="showBusinessGoalInsight('${segment}',this.closest('.pc-card').dataset.period)">목표·실적 상세 보기 ›</button>
     </section>`;
   }).join('')}</div>`;
 }
+function pcToggle(button,kind){const card=button.closest('.pc-card');card.dataset.period=kind;card.querySelectorAll('.pc-toggle button').forEach(b=>b.classList.toggle('active',b===button));card.querySelectorAll('.pc-split').forEach(el=>el.hidden=el.dataset.targetDetailPeriod!==kind)}
 function breakdownRows(title,items,field,total,segment,prior=null){return productSalesRows(title,items,total,field,segment,prior)}
 function productSalesRows(title,items,total,field,segment,prior){
   const corporate=field==='reportCorp';
@@ -1984,7 +2087,7 @@ function toggleProductSales(button){const expanded=button.getAttribute('aria-exp
 function unifiedDashboard(rows,month,cum,all){
   const total=sum(rows),segments=grouped(rows,reportBusinessSegment),names=reportBusinessGroups();
   const cards=names.map(n=>{const x=segments.find(v=>v.name===n)?.value||0;return`<button type="button" class="business-card" onclick="dimensionDrill('segment','${n}')"><span>${n}</span><strong>${eok(x)}</strong><small>${amountUnit()} · ${total?(x/total*100).toFixed(1):'0.0'}%</small></button>`}).join('');
-  if(state.reportMode==='target')return`${yearGoalSummary(rows)}<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>목표 대비 달성 현황</h2></div><p>목표, 실적, 달성률과 부족금액을 확인합니다.</p></div>${all?panel('선택 기간',month,'month'):panel('당월',month,'month')+panel('누계',cum,'cum')}</section><section id="targetContribution" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>사업군 및 법인별 달성 현황</h2></div><p>사업군별로 법인과 모델의 목표·실적을 확인합니다.</p></div>${targetContributionPeriods((periodRows,goals,period)=>state.reportPerspective==='product'&&names.some(name=>name==='C-ARM'||name==='MAMMO')?productContributionPanels(periodRows,names,period):breakdownRows('법인별 실적 기여',grouped(periodRows,reportingCorp),'reportCorp',sum(periodRows),null,priorAmounts(priorExecutiveRows(period),reportingCorp)))}</section>`;
+  if(state.reportMode==='target')return`${yearGoalSummary(rows)}<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>목표 대비 달성 현황</h2></div><p>목표, 실적, 달성률과 부족금액을 확인합니다.</p></div>${all?panel('선택 기간',month,'month'):panel('당월',month,'month')+panel('누계',cum,'cum')}</section><section id="targetContribution" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>사업군 및 법인별 달성 현황</h2></div><p>사업군별로 법인과 모델의 목표·실적을 확인합니다.</p></div>${state.reportPerspective==='product'&&names.some(name=>name==='C-ARM'||name==='MAMMO')?targetHistoryNotice()+productContributionPanels(rows,names):targetContributionPeriods((periodRows,goals,period)=>breakdownRows('법인별 실적 기여',grouped(periodRows,reportingCorp),'reportCorp',sum(periodRows),null,priorAmounts(priorExecutiveRows(period),reportingCorp)))}</section>`;
   const equipmentRows=rows.filter(isEquipmentModel);
   return`<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>실제 매출 추이</h2></div><p>선택 기간의 실제 매출과 전년 흐름을 비교합니다.</p></div>${panel('선택 기간',all?month:cum,all?'month':'cum')}</section><section id="salesBreakdown" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>법인 및 국가별 매출구조</h2></div><p>실제 매출이 어디에서 발생했는지 확인합니다.</p></div><div class="overview-grid">${breakdownRows('법인별 매출',grouped(rows,reportingCorp),'reportCorp',total)}${breakdownRows('국가별 매출 상위 30개',countrySalesRows(rows).slice(0,30),'country',total)}</div></section><section id="productBreakdown" class="dashboard-section"><div class="dashboard-section-title"><div><span>03</span><h2>사업 및 모델별 매출구조</h2></div><p>홈페이지 기준 모델명으로 실제 매출 구성을 확인합니다.</p></div><div class="business-cards">${cards}</div>${breakdownRows('모델별 매출 상위 30개',grouped(equipmentRows,reportingProduct).slice(0,30),'reportProduct',sum(equipmentRows))}</section>`
 }
@@ -2781,9 +2884,10 @@ function executiveTargetPeriod() {
     ? Array.from({length:monthNo-Number(f.periodStart.slice(5))+1},(_,i)=>Number(f.periodStart.slice(5))+i+'월').join(', ')
     : months.map(month=>month+'월').join(', ');
   const multiple = crossYear || (custom ? f.periodStart !== f.periodEnd : months.length > 1);
+  const same = !crossYear && (custom ? Number(f.periodStart.slice(5))===1 : months.length===monthNo && months.every((m,i)=>m===i+1));
   const selected = row => (custom || crossYear ? rowInPeriod(row,'month') : row.year===year&&months.includes(row.month)) && executiveRowMatch(row);
   const cumulative = row => row.year===year && row.month<=monthNo && executiveRowMatch(row);
-  return {year,monthNo,label,multiple,crossYear,selected,cumulative,
+  return {year,monthNo,label,multiple,crossYear,same,selected,cumulative,
     priorSelected:row=>selected({...row,year:row.year+1}),
     priorCumulative:row=>row.year===year-1&&row.month<=monthNo&&executiveRowMatch(row)};
 }
@@ -2800,11 +2904,19 @@ function executiveTargetPeriod() {
     ? formatSelectedMonths(Array.from({length:monthNo-Number(f.periodStart.slice(5))+1},(_,i)=>Number(f.periodStart.slice(5))+i))
     : all ? allMonthsLabel() : formatSelectedMonths(months);
   const multiple = crossYear || (custom ? f.periodStart !== f.periodEnd : months.length > 1);
+  const same = !crossYear && (custom ? Number(f.periodStart.slice(5))===1 : months.length===monthNo && months.every((m,i)=>m===i+1));
   const selected = row => (custom || crossYear ? rowInPeriod(row,'month') : row.year===year&&months.includes(row.month)) && executiveRowMatch(row);
   const cumulative = row => row.year===year && row.month<=monthNo && executiveRowMatch(row);
-  return {year,monthNo,label,multiple,crossYear,selected,cumulative,
+  return {year,monthNo,label,multiple,crossYear,same,selected,cumulative,
     priorSelected:row=>selected({...row,year:row.year+1}),
     priorCumulative:row=>row.year===year-1&&row.month<=monthNo&&executiveRowMatch(row)};
+}
+function targetHistoryNotice(){
+  const f=state.filters,point=executiveTargetPeriod();
+  const hasEarlierYear=f.periodMode==='CUSTOM'
+    ?Math.min(Number(f.periodStart.slice(0,4)),Number(f.periodEnd.slice(0,4)))<2026
+    :(f.years?.length?f.years:[point.year]).some(year=>Number(year)<2026);
+  return hasEarlierYear?'<p class="target-history-notice">제품군&amp;법인별 목표는 2026년부터 확인 가능합니다.</p>':'';
 }
 function targetContributionPeriods(renderPeriod) {
   const point=executiveTargetPeriod();
@@ -2812,12 +2924,9 @@ function targetContributionPeriods(renderPeriod) {
     ['month',point.selected,point.label,point.multiple?'선택월':'당월'],
     ['cum',point.cumulative,'1~'+point.monthNo+'월','누계']
   ];
-  const f=state.filters;
-  const hasEarlierYear=f.periodMode==='CUSTOM'
-    ?Math.min(Number(f.periodStart.slice(0,4)),Number(f.periodEnd.slice(0,4)))<2026
-    :(f.years?.length?f.years:[point.year]).some(year=>Number(year)<2026);
-  const notice=hasEarlierYear?'<p class="target-history-notice">제품군&amp;법인별 목표는 2026년부터 확인 가능합니다.</p>':'';
-  return notice+groups.map(([period,match,label,kind])=>{
+  if(point.same)groups.splice(0,1);
+  const dedupe=point.same?'<p class="target-dedupe-notice">선택 기간이 1~'+point.monthNo+'월 누계와 같아 누계 기준으로 한 번만 표시합니다.</p>':'';
+  return targetHistoryNotice()+dedupe+groups.map(([period,match,label,kind])=>{
     const rows=state.rows.filter(match), goals=targetRows.filter(match);
     return '<section class="target-contribution-period" data-target-detail-period="'+period+'"><h3>'+esc(label)+' - '+kind+'</h3>'+renderPeriod(rows,goals,period)+'</section>';
   }).join('');
@@ -2849,10 +2958,10 @@ function corporationHierarchy(names,renderRow){
 }
 function achievementBar(name,actual,goal,detailAction,prior,{expandable=false,level=0}={}){
   const rate=goal>0?actual/goal*100:null;
-  const width=Math.max(0,Math.min(rate||0,100));
+  const width=Math.max(0,Math.min(rate||0,120))/120*100;
   const tag=expandable?'summary':detailAction?'button':'div';
   const action=detailAction?` type="button" onclick="${esc(detailAction)}"`:'';
-  return `<${tag} class="target-progress-row"${action}><span style="padding-inline-start:${level*12}px">${expandable?`<span class="corp-tree-caret" aria-hidden="true">▸ </span>`: ''}${esc(name)}</span><div aria-hidden="true"><i style="width:${width}%"></i></div><strong class="${performanceTone(rate,100)}">${rate===null?'목표 미등록':rate.toFixed(1)+'%'}</strong><small>목표 ${goal?eok(goal):'미등록'} · 실적 ${eok(actual)} ${amountUnit()}<br>전년 대비 ${growthMarkup(actual,prior)}</small></${tag}>`;
+  return `<${tag} class="target-progress-row"${action}><span style="padding-inline-start:${level*12}px">${expandable?`<span class="corp-tree-caret" aria-hidden="true">▸ </span>`: ''}${esc(name)}</span><div aria-hidden="true" class="goal-track"><i class="${rate!==null&&rate>=100?'goal-hit':''}" style="width:${width}%"></i><b class="goal-mark"></b></div><strong class="${performanceTone(rate,100)}">${rate===null?'목표 미등록':rate.toFixed(1)+'%'}</strong><small>목표 ${goal?eok(goal):'미등록'} · 실적 ${eok(actual)} ${amountUnit()}<br>전년 대비 ${growthMarkup(actual,prior)}</small></${tag}>`;
 }
 function targetProgressSection(actualRows,goalRows,period){
   const prior=priorExecutiveRows(period);
@@ -4178,6 +4287,45 @@ window.SALES_APP_MANUAL = [
   });
 })();
 
+</script>
+<script id="redesign-shell">
+(function(){
+  const row=document.querySelector('.static-filter-row'),setup=document.querySelector('.report-setup'),choices=document.querySelector('.report-choice-buttons'),choiceRow=document.querySelector('.report-choice-row');
+  if(row&&setup&&choices){
+    row.classList.add('fbar');
+    const persp=document.createElement('div');persp.className='fbar-persp';row.prepend(persp);
+    const fx=row.querySelector('.fx-panel'),chip=document.createElement('button');
+    chip.type='button';chip.className='fbar-fx-chip';chip.setAttribute('aria-expanded','false');chip.setAttribute('aria-haspopup','dialog');chip.title='환율 기준 변경';
+    fx.before(chip);
+    const closeFx=()=>{row.classList.remove('fx-open');chip.setAttribute('aria-expanded','false')};
+    chip.onclick=e=>{e.stopPropagation();const open=!row.classList.contains('fx-open');row.classList.toggle('fx-open',open);chip.setAttribute('aria-expanded',String(open))};
+    document.addEventListener('click',e=>{if(row.classList.contains('fx-open')&&!fx.contains(e.target)&&!chip.contains(e.target)&&!document.getElementById('directFxDialog')?.open)closeFx()});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeFx()});
+    const sync=()=>{
+      const ready=!row.hidden,target=ready?persp:choiceRow;
+      if(choices.parentElement!==target)target.appendChild(choices);
+      setup.style.display=ready?'none':'';
+      const mode=row.querySelector('.fx-mode-card.active strong')?.textContent||'환율';
+      const first=row.querySelector('#rateReferenceList span')?.textContent||'';
+      chip.innerHTML='<span>'+mode+'</span>'+(first?'<b>'+first+'</b>':'')+'<i aria-hidden="true">▾</i>';
+    };
+    render=(base=>function(...args){const result=base.apply(this,args);try{sync()}catch(error){console.error(error)}return result})(render);
+    row.querySelectorAll('.fx-mode-card').forEach(card=>card.addEventListener('click',()=>setTimeout(sync)));
+    sync();
+  }
+  const actions=document.querySelector('.top-actions');
+  if(actions){
+    const wrap=document.createElement('div');wrap.className='more-menu';
+    wrap.innerHTML='<button type="button" class="button more-menu-button" aria-haspopup="menu" aria-expanded="false" aria-label="더보기 메뉴" title="더보기">⋮</button><div class="more-menu-list" role="menu" hidden></div>';
+    actions.append(wrap);
+    const button=wrap.firstElementChild,list=wrap.lastElementChild;
+    const items=[...document.querySelectorAll('nav.tabs .utility-tab'),document.querySelector('#assistantActions .assistant-manual-link')].filter(Boolean);
+    items.forEach(item=>{item.setAttribute('role','menuitem');list.append(item);item.addEventListener('click',()=>{list.hidden=true;button.setAttribute('aria-expanded','false')})});
+    button.onclick=e=>{e.stopPropagation();list.hidden=!list.hidden;button.setAttribute('aria-expanded',String(!list.hidden));if(!list.hidden)list.firstElementChild?.focus()};
+    document.addEventListener('click',e=>{if(!wrap.contains(e.target)){list.hidden=true;button.setAttribute('aria-expanded','false')}});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!list.hidden){list.hidden=true;button.setAttribute('aria-expanded','false');button.focus()}});
+  }
+})();
 </script>
 </body>
 </html>
