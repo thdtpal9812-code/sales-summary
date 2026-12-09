@@ -1944,11 +1944,16 @@ function targetMonthlyTrendSvg() {
   const goalLegend=buckets.some(bucket=>bucket.goal!==null)?'<div class="history-product-legend"><span><i class="legend-line legend-line--dashed" style="color:#854900"></i>당월 목표</span></div>':'';
   return `<svg class="trend-svg annual-bars annual-stacked target-monthly-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grid}${bars}</svg>`+goalLegend;
 }
+function targetSummaryCumulativeActual(year,month,buckets){
+  if(month!==12)return buckets.reduce((total,bucket)=>total+bucket.actual,0);
+  const matches=row=>row.year===year&&row.month>=1&&row.month<=month;
+  return sum(withAnnualDart(state.rows.filter(row=>matches(row)&&executiveRowMatch(row)),matches));
+}
 function targetMonthSummary(year,month) {
   const buckets=targetMonthlyBuckets(year,month), current=buckets.at(-1);
   const registered=buckets.filter(bucket=>bucket.goal!==null);
   const cumulativeGoal=registered.length?registered.reduce((total,bucket)=>total+bucket.goal,0):null;
-  const cumulativeActual=buckets.reduce((total,bucket)=>total+bucket.actual,0);
+  const cumulativeActual=targetSummaryCumulativeActual(year,month,buckets);
   const amount=value=>value===null?'목표 미등록':eok(value)+' '+amountUnit();
   const cards=[
     ['당월 목표',amount(current.goal)],['당월 실적',amount(current.actual)],
@@ -1956,7 +1961,7 @@ function targetMonthSummary(year,month) {
   ];
   if(state.reportPerspective==='corp'){
     const prior=targetMonthlyBuckets(year-1,month);
-    const priorCumulative=prior.reduce((total,bucket)=>total+bucket.actual,0);
+    const priorCumulative=targetSummaryCumulativeActual(year-1,month,prior);
     cards.push(
       ['당월 전년 대비',growthText(growthRate(current.actual,prior.at(-1).actual))],
       ['누계 전년 대비',growthText(growthRate(cumulativeActual,priorCumulative))]
