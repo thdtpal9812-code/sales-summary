@@ -2234,10 +2234,10 @@ function refreshRateControls(){
   }
   const year=referenceRateYear(),code=state.fxMode==='direct'?directRateCurrency:state.filters.currency==='KRW'?'USD':state.filters.currency;
   const maps={actual:state.exchangeRates,plan:planRateTable[year]||{},direct:state.directRates};
-  const labels={actual:'실적환율',plan:'계획환율',direct:'직접입력'},descriptions={actual:'해당 연도의 누적 평균 환율을 적용합니다.',plan:'엑셀의 연도별 사업계획 기준환율을 적용합니다.',direct:'저장한 환율을 아래 원화 실적에 적용합니다.'};
+  const labels={actual:'실적환율',plan:'계획환율',direct:'직접입력'},descriptions={actual:'하나은행 최초 고시 매매기준율 기준 · 연간 누적 평균환율',plan:'엑셀의 연도별 사업계획 기준환율을 적용합니다.',direct:'저장한 환율을 아래 원화 실적에 적용합니다.'};
   [fxModeActual,fxModePlan,fxModeDirect].forEach((button,i)=>button.classList.toggle('active',['actual','plan','direct'][i]===state.fxMode));
   fxModeDescription.textContent=state.fxMode==='actual' && state.filters.currency==='KRW'
-    ? '외화 실적은 매출월 평균환율을 적용합니다. 아래는 기간 누적 평균 참고값입니다.'
+    ? '하나은행 최초 고시 매매기준율 기준 · 연간 누적 평균환율 참고값입니다. 외화 실적 환산에는 매출월 평균환율을 적용합니다.'
     : descriptions[state.fxMode];
   fxReferencePeriod.textContent=state.fxMode==='actual'?`${actualYear}년 1~${actualMonth}월 누적 평균 · 원/통화`:state.fxMode==='plan'?`${year}년 사업계획 · 원/통화`:'미입력 통화는 실적환율 적용 · 원/통화';
   const map=maps[state.fxMode];
