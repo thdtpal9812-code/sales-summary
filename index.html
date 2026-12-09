@@ -684,6 +684,16 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
 .period-table-empty{padding:12px 14px}
 
 </style>
+<style>
+.legend,.history-product-legend{justify-content:center;align-items:center;flex-wrap:wrap}
+.legend>span{display:inline-flex;align-items:center}
+.legend i.legend-line,.history-product-legend i.legend-line{width:23px;height:0;border-top:2px solid currentColor}
+.legend i.legend-line--dashed,.history-product-legend i.legend-line--dashed{border-top-style:dashed}
+.target-monthly-chart .annual-bar .bar-value{font-size:14px;font-weight:700}
+.target-monthly-chart .annual-bar .bar-year{font-size:13px;font-weight:600;fill:#34465a}
+.history-column>strong{font-size:17px}
+.history-column>.history-column-plot+span{font-size:14px;font-weight:600}
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -733,7 +743,7 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
           <div><strong>분석 기준</strong><span>법인 또는 제품군을 선택합니다.</span></div>
           <div class="report-choice-buttons">
             <button id="corpPerspectiveButton" class="report-choice" type="button" data-report-perspective="corp">법인선택</button>
-            <button id="productPerspectiveButton" class="report-choice" type="button" data-report-perspective="product">모델선택</button>
+            <button id="productPerspectiveButton" class="report-choice" type="button" data-report-perspective="product">제품군 선택</button>
           </div>
         </section>
       </div>
@@ -1884,8 +1894,8 @@ function targetMonthlyTrendSvg() {
     const open=`showTargetMonthDetail(${year},${month})`;
     return `<g class="annual-bar" role="button" tabindex="0" aria-label="${year}년 ${month}월 실적 상세" onclick="${open}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${open}}"><rect x="${left+step*index}" y="0" width="${step}" height="${H}" style="fill:transparent" pointer-events="all"/>${bar}${marker}<text class="bar-value" x="${center}" y="${Math.max(13,Math.min(y(Math.max(0,actual)),goal===null?H:y(goal))-7)}" text-anchor="middle">${actual?eok(actual):'-'}</text><text class="bar-year" x="${center}" y="${H-9}" text-anchor="middle">${month}월</text></g>`;
   }).join('');
-  const goalLegend=buckets.some(bucket=>bucket.goal!==null)?'<div class="history-product-legend"><span><i style="background:#854900"></i>당월 목표</span></div>':'';
-  return `<svg class="trend-svg annual-bars annual-stacked" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grid}${bars}</svg>`+goalLegend;
+  const goalLegend=buckets.some(bucket=>bucket.goal!==null)?'<div class="history-product-legend"><span><i class="legend-line legend-line--dashed" style="color:#854900"></i>당월 목표</span></div>':'';
+  return `<svg class="trend-svg annual-bars annual-stacked target-monthly-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grid}${bars}</svg>`+goalLegend;
 }
 function targetMonthSummary(year,month) {
   const buckets=targetMonthlyBuckets(year,month), current=buckets.at(-1);
@@ -1915,7 +1925,7 @@ function showTargetMonthDetail(year,month) {
   insightModal.setAttribute('aria-hidden','false');
 }
 function annualGoalLegend(visible){
-  return visible?'<div class="history-product-legend"><span><i style="background:#854900"></i>전사 연간 목표</span></div>':'';
+  return visible?'<div class="history-product-legend"><span><i class="legend-line legend-line--dashed" style="color:#854900"></i>전사 연간 목표</span></div>':'';
 }
 function selectedMonthTrendSvg(){
   const y=+state.filters.year,months=(state.filters.months||[]).filter(m=>m!=='ALL').map(Number).sort((a,b)=>a-b),showPlan=state.reportMode==='target';
@@ -1924,8 +1934,8 @@ function selectedMonthTrendSvg(){
   const x=i=>months.length===1?W/2:p+i*(W-2*p)/(months.length-1),yy=v=>H-p-v/mx*(H-2*p),path=a=>a.map((v,i)=>(i?'L':'M')+x(i)+','+yy(v)).join(' ');
   const dots=cur.map((v,i)=>`<g class="month-point" role="button" tabindex="0" aria-label="${y}년 ${months[i]}월 실적 구성 보기" onclick="showChartMonthCorporations(${y},${months[i]})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showChartMonthCorporations(${y},${months[i]})}"><circle class="trend-hit" cx="${x(i)}" cy="${yy(v)}" r="15"></circle><circle class="trend-dot" cx="${x(i)}" cy="${yy(v)}" r="4.5"></circle><text class="trend-value" x="${x(i)}" y="${Math.max(12,yy(v)-9)}" text-anchor="middle">${v?v.toFixed(1):'-'}</text></g>`).join('');
   const prior=prev.map((v,i)=>v?`<text class="trend-value prior-value" x="${x(i)}" y="${Math.min(160,yy(v)+14)}" text-anchor="middle">${v.toFixed(1)}</text>`:'').join(''),labels=months.map((m,i)=>`<text x="${x(i)}" y="176" text-anchor="middle">${m}월</text>`).join('');
-  return`<svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${showPlan?`<path class="trend-line plan" d="${path(plan)}"/>`:''}<path class="trend-line prior" d="${path(prev)}"/><path class="trend-line current" d="${path(cur)}"/>${prior}${dots}${labels}</svg><div class="legend"><span><i style="background:var(--blue)"></i>${y} 실적</span>${showPlan?`<span><i style="background:#999"></i>${y} 계획</span>`:''}<span><i style="background:#c4c7cb"></i>${y-1} 실적</span></div>`
-}function annualTrendSvg(){const years=[...new Set(state.rows.filter(r=>rowInPeriod(r,'month')).map(r=>r.year))].sort((a,b)=>a-b),vals=years.map(y=>sum(filtered('month').filter(r=>r.year===y))/amountScale()),W=640,H=180,p=24,mx=Math.max(...vals,1),x=i=>years.length===1?W/2:p+i*(W-2*p)/(years.length-1),yy=v=>H-p-v/mx*(H-2*p),path=vals.map((v,i)=>(i?'L':'M')+x(i)+','+yy(v)).join(' '),dots=vals.map((v,i)=>`<circle class="trend-dot" cx="${x(i)}" cy="${yy(v)}" r="3.3" onclick="yearDrill(${years[i]})"></circle><text class="trend-value" x="${x(i)}" y="${Math.max(12,yy(v)-7)}" text-anchor="middle">${v.toFixed(1)}</text>`).join(''),labels=years.map((y,i)=>`<text x="${x(i)}" y="176" text-anchor="middle">${years.length>10&&i%2?'' : String(y).slice(2)}</text>`).join('');return`<svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path class="trend-line current" d="${path}"/>${dots}${labels}</svg><div class="legend"><span><i style="background:var(--blue)"></i>연도별 실적</span></div>`}
+  return`<svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${showPlan?`<path class="trend-line plan" d="${path(plan)}"/>`:''}<path class="trend-line prior" d="${path(prev)}"/><path class="trend-line current" d="${path(cur)}"/>${prior}${dots}${labels}</svg><div class="legend"><span><i class="legend-line" style="color:var(--blue)"></i>${y} 실적</span>${showPlan?`<span><i class="legend-line legend-line--dashed" style="color:#939aa2"></i>${y} 계획</span>`:''}<span><i class="legend-line" style="color:#b9bec4"></i>${y-1} 실적</span></div>`
+}function annualTrendSvg(){const years=[...new Set(state.rows.filter(r=>rowInPeriod(r,'month')).map(r=>r.year))].sort((a,b)=>a-b),vals=years.map(y=>sum(filtered('month').filter(r=>r.year===y))/amountScale()),W=640,H=180,p=24,mx=Math.max(...vals,1),x=i=>years.length===1?W/2:p+i*(W-2*p)/(years.length-1),yy=v=>H-p-v/mx*(H-2*p),path=vals.map((v,i)=>(i?'L':'M')+x(i)+','+yy(v)).join(' '),dots=vals.map((v,i)=>`<circle class="trend-dot" cx="${x(i)}" cy="${yy(v)}" r="3.3" onclick="yearDrill(${years[i]})"></circle><text class="trend-value" x="${x(i)}" y="${Math.max(12,yy(v)-7)}" text-anchor="middle">${v.toFixed(1)}</text>`).join(''),labels=years.map((y,i)=>`<text x="${x(i)}" y="176" text-anchor="middle">${years.length>10&&i%2?'' : String(y).slice(2)}</text>`).join('');return`<svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path class="trend-line current" d="${path}"/>${dots}${labels}</svg><div class="legend"><span><i class="legend-line" style="color:var(--blue)"></i>연도별 실적</span></div>`}
 function drill(period,market){if(state.reportPerspective==='corp'){showCorpOverview(period,market);return}state.detailFilter={period,market,month:(state.filters.months?.length===1&&state.filters.month!=='ALL')?+state.filters.month:null};showInsight(market?`${market==='Domestic'?'국내':market} 실적 구성`:`${period==='cum'?'누계':'당월'} 실적 구성`)}
 function dimensionDrill(field,value,segment,reportPeriod){const period=reportPeriod||(state.filters.periodMode==='POINT'&&state.filters.month!=='ALL'?'cum':'month');if(field==='reportCorp')return showCorporationSalesDetail(shortRegionLabel(value),period,state.reportPerspective==='product'&&segment==='C-ARM');state.detailFilter={period,month:null,dimension:{field,value},segment};showInsight(`${value} 실적 구성`)}
 function monthDrill(month,year=state.filters.year){state.detailFilter={period:'month',month,year};showInsight(`${year}년 ${month}월 실적 구성`)}
@@ -3132,7 +3142,7 @@ window.SALES_APP_MANUAL = [
     [
       "목표와 비교하려면 상단의 ‘목표달성현황’을 누릅니다.",
       "과거 실적과 추이를 보려면 상단의 ‘Historical Data’를 누릅니다.",
-      "대상을 바꾸려면 화면 상단의 ‘법인선택’ 또는 ‘모델선택’을 누릅니다.",
+      "대상을 바꾸려면 화면 상단의 ‘법인선택’ 또는 ‘제품군 선택’을 누릅니다.",
       "왼쪽 상단의 ‘매출보고’를 누르면 처음 화면으로 돌아갑니다."
     ]
   ],
@@ -3149,7 +3159,7 @@ window.SALES_APP_MANUAL = [
   [
     "selection",
     "법인과 모델 고르기",
-    "화면 상단의 ‘법인선택’ 또는 ‘모델선택’을 누르세요.",
+    "화면 상단의 ‘법인선택’ 또는 ‘제품군 선택’을 누르세요.",
     [
       "팝업에서 비교할 법인이나 제품군을 선택합니다.",
       "세부 모델을 보려면 해당 제품군 옆 ‘모델 보기’를 누릅니다.",
@@ -3283,7 +3293,7 @@ window.SALES_APP_MANUAL = [
     "무엇을 확인하려는지 정한 뒤 상단에서 보고 화면을 고르세요.",
     [
       "목표와 비교하려면 목표달성현황, 과거 매출 자체를 보려면 Historical Data를 누릅니다.",
-      "대상을 지정하려면 법인선택 또는 모델선택에서 항목을 고른 다음 적용하기를 누릅니다.",
+      "대상을 지정하려면 법인선택 또는 제품군 선택에서 항목을 고른 다음 적용하기를 누릅니다.",
       "금액이 예상과 다르면 지금 보고 있는 법인·모델, 기간, 표시 통화부터 확인합니다.",
       "과거 실적은 있어도 해당 연도 목표는 없을 수 있습니다. 챗봇에서 목표가 등록된 연도와 매출 기록의 범위를 각각 확인할 수 있습니다.",
       "자세한 거래를 보고 싶으면 오른쪽 상단의 원장 내려받기로 엑셀을 받습니다. 보고 화면에서는 막대나 지원되는 지표를 눌러 구성을 볼 수 있습니다."
@@ -3601,7 +3611,7 @@ window.SALES_APP_MANUAL = [
     if(/입력내용확인/.test(key))return 'validation';
     if(/기준정보|매핑/.test(key))return 'mappings';
     if(/환율|통화|원화/.test(key))return 'currency';
-    if(/법인|제품선택|모델선택/.test(key))return 'selection';
+    if(/법인|제품선택|모델선택|제품군\s*선택/.test(key))return 'selection';
     if(/연도|기간|월선택/.test(key))return 'period';
     if(/historical|히스토리컬|목표달성현황/.test(key))return 'reports';
     if(/챗봇/.test(key))return 'chat';
