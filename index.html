@@ -1038,6 +1038,15 @@ html body .headline .kpi-hint.kpi-hint--est{color:#a9502f!important;background:#
 @media print{.data-tip{display:none!important}}
 html body .fbar>.selected-scope>strong{white-space:normal!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important;word-break:keep-all}
 html body .fbar>.selected-scope.scope-long{order:99;flex-basis:100%;border-radius:10px!important;flex-wrap:wrap;justify-content:flex-start}
+html body .fbar .history-picker:not([hidden]){gap:6px 10px!important}
+html body .fbar .history-picker>div{align-items:center}
+.fbar .hist-label{font-size:12px;color:var(--c-muted);margin-right:4px;white-space:nowrap}
+@media(max-width:640px){html body .fbar .hist-arrow{display:none}html body .fbar #historyPresets{flex-wrap:wrap!important;row-gap:8px!important}}
+.fbar .hist-grp{display:inline-flex;align-items:center}
+.fbar .hist-arrow{color:var(--c-muted);font-size:14px;margin:0 6px 0 2px}
+html body .fbar .hist-seg{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--c-sunken)}
+html body #dashboard .fbar #historySelector .hist-seg button{white-space:nowrap;min-width:0!important;height:30px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--c-muted)!important;padding:0 11px!important;border-radius:8px!important}
+html body #dashboard .fbar #historySelector .hist-seg button[aria-pressed="true"]{background:var(--c-surface)!important;color:var(--c-ink)!important;box-shadow:0 1px 2px rgba(0,0,0,.1)!important;font-weight:600}
 </style>
 </head>
 <body>
@@ -4396,6 +4405,16 @@ window.SALES_APP_MANUAL = [
   const scopeSync=()=>{const box=document.querySelector('.fbar>.selected-scope'),name=document.getElementById('selectedScopeName');if(!box||!name)return;box.classList.toggle('scope-long',name.textContent.length>24);box.title=name.textContent};
   render=(base=>function(...args){const result=base.apply(this,args);try{scopeSync()}catch(error){console.error(error)}return result})(render);
   scopeSync();
+  const histGroup=()=>{
+    const units=document.getElementById('historyUnits'),presets=document.getElementById('historyPresets');
+    const wrap=(box,attr)=>{const btns=[...box.querySelectorAll(':scope>button['+attr+']')];if(!btns.length)return null;const seg=document.createElement('span');seg.className='hist-seg';btns[0].before(seg);btns.forEach(b=>seg.append(b));return seg};
+    const label=text=>{const l=document.createElement('span');l.className='hist-label';l.textContent=text;return l};
+    const arrow=()=>{const a=document.createElement('span');a.className='hist-arrow';a.setAttribute('aria-hidden','true');a.textContent='›';return a};
+    if(units&&!units.querySelector('.hist-seg')){const seg=wrap(units,'data-history-unit');if(seg){seg.before(label('단위'));units.append(arrow())}}
+    if(presets&&!presets.querySelector('.hist-seg')){const sel=presets.querySelector(':scope>select');const seg=wrap(presets,'data-history-preset');if(sel)sel.before(label('기준'));if(seg){const g=document.createElement('span');g.className='hist-grp';seg.before(arrow(),g);g.append(label('범위'),seg)}}
+  };
+  render=(base=>function(...args){const result=base.apply(this,args);try{histGroup()}catch(error){console.error(error)}return result})(render);
+  histGroup();
   const actions=document.querySelector('.top-actions');
   if(actions){
     const wrap=document.createElement('div');wrap.className='more-menu';
