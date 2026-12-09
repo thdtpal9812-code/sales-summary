@@ -1855,7 +1855,7 @@ function formatSelectedMonths(values) {
 function selectedPeriodLabel(){const f=state.filters;if(f.periodMode==='CUSTOM')return`${f.periodStart.replace('-','년 ')}월~${f.periodEnd.replace('-','년 ')}월`;const ys=[...f.years].sort((a,b)=>a-b),yearText=ys.length===1?`${ys[0]}년`:ys.every((y,i)=>!i||y===ys[i-1]+1)?`${ys[0]}~${ys.at(-1)}년`:ys.map(y=>`${y}년`).join(', '),ms=f.months?.length?f.months:[f.month],monthText=formatSelectedMonths(ms);return`${yearText} ${monthText}`}
 const productSegmentLabels={'M-TOTAL':'Medical 전체','D-TOTAL':'Dental 전체','V-TOTAL':'VET 전체','C-ARM':'C-arm 전체','MAMMO':'Mammography 전체',ENT:'ENT 전체',CBCT:'CBCT 전체',PANO:'PANO 전체',Portable:'Portable X-ray 전체',Standard:'Standard X-ray 전체',Sensor:'Intraoral Sensor 전체',CR:'CR Scanner 전체','VET-CARM':'VET C-arm 전체','VET-PORTABLE':'VET Portable X-ray 전체','VET-STANDARD':'VET Standard X-ray 전체'};
 const officialModelsBySegment={
-  'C-ARM':['BELLIGER ACE','OSCAR 15','OSCAR 15FD','OSCAR 15i','OSCAR PRIME','OSCAR CLASSIC','ZEN-2090 TURBO'],
+  'C-ARM':['BELLIGER ACE','OSCAR 15','OSCAR 15FD','OSCAR 15i','OSCAR PRIME','OSCAR CLASSIC','ZEN 2090 TURBO'],
   MAMMO:['HESTIA L','HESTIA S','HESTIA T','DMX-600','MX-600','MX-600 RETROFIT'],
   CBCT:['GT300','GT300-C','PAPAYA 3D PREMIUM+','PAPAYA 3D+'],
   PANO:['PAPAYA+'],
@@ -1939,7 +1939,7 @@ function modelSegment(r){
 }
 const officialModelGroupOrder=['Medical Imaging / C-arm / BELLIGER SERIES','Medical Imaging / C-arm / OSCAR SERIES','Medical Imaging / C-arm / ZEN SERIES','Medical Imaging / C-arm / 과거 및 기타','Medical Imaging / Mammography / HESTIA','Medical Imaging / Mammography / DMX/MX SERIES','Medical Imaging / Mammography / 과거 및 기타','Medical Imaging / ENT','Dental Imaging / GT SERIES','Dental Imaging / PAPAYA SERIES','Dental Imaging / CR SCANNER','Dental Imaging / INTRAORAL X-RAY','Dental Imaging / INTRAORAL SENSOR','Dental Imaging / 과거 및 기타','Veterinary Imaging / VETERA SERIES','기타 제품 및 서비스'];
 function officialModelGroup(r){const p=reportingProduct(r).toUpperCase(),s=`${r.productGroup||''} ${r.productSub||''} ${r.product||''} ${p}`.toUpperCase(),area=businessSegment(r);if(/BELLIGER/.test(s))return officialModelGroupOrder[0];if(/OSCAR/.test(s))return officialModelGroupOrder[1];if(/ZEN[- ]?2090|ZEN SERIES/.test(s))return officialModelGroupOrder[2];if(/HESTIA/.test(s))return officialModelGroupOrder[4];if(/DMX[- ]?600|MX[- ]?600/.test(s))return officialModelGroupOrder[5];if(/PAPAYA.*ENT|\bENT\b/.test(s))return officialModelGroupOrder[7];if(/GT[- ]?300|GT SERIES/.test(s))return officialModelGroupOrder[8];if(/PAPAYA/.test(s))return officialModelGroupOrder[9];if(/GEN[- ]?X.*CR|CR SCANNER/.test(s))return officialModelGroupOrder[10];if(/PORT[- ]?X|DVAS|STANDARD X[- ]?RAY|INTRAORAL X[- ]?RAY/.test(s))return officialModelGroupOrder[11];if(/GIX[- ]?1|INTRAORAL SENSOR|E2V SENSOR/.test(s))return officialModelGroupOrder[12];if(/VETERA/.test(s))return officialModelGroupOrder[14];if(area==='C-ARM')return officialModelGroupOrder[3];if(area==='MAMMO')return officialModelGroupOrder[6];if(area==='Dental')return officialModelGroupOrder[13];return officialModelGroupOrder[15]}
-function isEquipmentModel(r){const p=reportingProduct(r),s=`${r.product||''} ${p}`;if(revenueType(r)!=='상품매출')return false;if(p!=='MX-600 RETROFIT'&&/RETROFIT/i.test(s))return false;if(/\[|SPARE|PARTS?|OPTION|ASS(?:Y)?\b|INVERTER|INVETER|UPGRADE|수출운임|추가매출|부품|서비스|수리|임대료|비용|기타\s*\(|에이프런|납장갑|방호판|전동테이블|디텍터|프린터/i.test(s))return false;return businessSegment(r)!=='기타'&&businessSegment(r)!=='공통·확인필요'}
+function isEquipmentModel(r){const p=reportingProduct(r),s=`${r.product||''} ${p}`;if(nonModelProductNames.has(p))return false;if(revenueType(r)!=='상품매출')return false;if(p!=='MX-600 RETROFIT'&&/RETROFIT/i.test(s))return false;if(/\[|SPARE|PARTS?|OPTION|ASS(?:Y)?\b|INVERTER|INVETER|UPGRADE|수출운임|추가매출|부품|서비스|수리|임대료|비용|기타\s*\(|에이프런|납장갑|방호판|전동테이블|디텍터|프린터/i.test(s))return false;return businessSegment(r)!=='기타'&&businessSegment(r)!=='공통·확인필요'}
 function officialModelGroups(rows){const groups=new Map;rows.forEach(r=>{const model=reportingProduct(r),group=officialModelGroup(r);if(!model||!isEquipmentModel(r)||group===officialModelGroupOrder.at(-1))return;if(!groups.has(group))groups.set(group,new Set);groups.get(group).add(model)});return officialModelGroupOrder.filter(label=>groups.has(label)).map(label=>({label,models:[...groups.get(label)].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}))}))}
 const officialModelNames = new Set(Object.values(officialModelsBySegment).flat());
 function popupProductName(row) {
@@ -1947,7 +1947,25 @@ function popupProductName(row) {
   return officialModelNames.has(name) ? name : businessSegment(row)==='VET'?'모델 미확인':'기타 모델·항목';
 }
 
-function reportingProduct(r){
+function canonicalModelName(name){
+  const c=String(name).toUpperCase().replace(/\s+/g,'');
+  if(/^(?:ZEN-?7000|Z7)(?:\(.*\))?$/.test(c))return'ZEN 7000';
+  if(/^ZEN-?5000(?:\(.*\))?$/.test(c))return'ZEN 5000';
+  if(/^(?:ZEN-?2090PRO|Z29PRO)$/.test(c))return'ZEN 2090 PRO';
+  if(/^ZEN-?2090TURBO$/.test(c))return'ZEN 2090 TURBO';
+  if(/^ZEN-?2090PZIII$/.test(c))return'ZEN 2090 PZIII';
+  if(/^ZEN-?2060PRO$/.test(c))return'ZEN 2060 PRO';
+  if(/^(?:D6(?:\([LS]\))?|DMX-?600(?:\([SLFH]\)|[SLFH])?)$/.test(c))return'DMX-600';
+  if(/^O15I\(9"?\)$/.test(c))return'OSCAR 15i';
+  if(/^P3D-?ENT$/.test(c))return'PAPAYA 3D ENT';
+  if(/^P3D\+-?ENT$/.test(c))return'PAPAYA 3D+ ENT';
+  if(/^P\(P\)$/.test(c))return'PAPAYA PREMIUM';
+  if(/^P\(P\)\+$/.test(c))return'PAPAYA PREMIUM+';
+  return name;
+}
+const nonModelProductNames=new Set(['12월 추정 차액','신사업 12월 추정','보고서 조정액','ENT','CBCT','MAMMO','C-ARM']);
+function reportingProduct(r){return canonicalModelName(reportingProductBase(r))}
+function reportingProductBase(r){
   let p=String((r.publicAggregate?r.model||r.group:r.product)||'').replace(/[Ⅱⅱ]/g,'II').replace(/[Ⅲⅲ]/g,'III').replace(/[Ⅳⅳ]/g,'IV').trim();
   const compact=p.toUpperCase().replace(/\s+/g,'');
   if(/^(?:HESTIA(?:L|LARGE|\(모델미확인\))?|HT(?:L|\(L\))?)$/.test(compact))return 'HESTIA L';
@@ -1958,7 +1976,6 @@ function reportingProduct(r){
   const vetDvas=compact.match(/^DVAS-?([MW])\(동물용\)$/);
   if(vetDvas)return vetDvas[1]==='M'?'VETERA DM':'VETERA DW';
   if(/^DVAS-?[MW]$/.test(compact)&&businessSegment(r)==='VET')return 'VETERA D'+compact.at(-1);
-  if(/^ZEN-?7000(?:\(.*\))?$/.test(compact))return'ZEN 7000';
   if(r.publicAggregate)return p;
   if(/^(?:Z2090T|Z29T|ZEN-?2090T(?:URBO)?|ZEN-2090TURBO)$/.test(compact))return'ZEN-2090 TURBO';
   if(/^(?:ACE|BELLIGERACE)$/.test(compact))return'BELLIGER ACE';
