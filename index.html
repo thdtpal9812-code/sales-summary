@@ -721,6 +721,13 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
 .target-summary-content>.legend{margin-top:12px}
 @media(max-width:650px){.target-summary-chart>.chart-label,.target-trend-chart>.chart-label{font-size:16px}}
 </style>
+<style>
+.direct-fx-dialog{width:min(720px,calc(100% - 32px));max-height:90vh;padding:20px;border:1px solid #bbcde0;border-radius:10px;color:var(--ink);box-shadow:0 18px 50px #10243a40}
+.direct-fx-dialog::backdrop{background:#10243a80}
+.direct-fx-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px}
+.direct-fx-dialog-header h3{font-size:20px;color:#173e67}
+.direct-fx-dialog>p{font-size:14px;line-height:1.5;color:#40566b}
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -810,6 +817,14 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
           <button id="fxModePlan" class="fx-mode-card active" type="button"><strong>계획환율</strong><span>사업계획 기준환율</span></button>
           <button id="fxModeDirect" class="fx-mode-card" type="button"><strong>직접입력</strong><span>사용자 환율 적용</span></button>
         </div>
+        <dialog id="directFxDialog" class="direct-fx-dialog" aria-labelledby="directFxDialogTitle">
+          <div class="direct-fx-dialog-header">
+            <h3 id="directFxDialogTitle">직접입력 환율</h3>
+            <form method="dialog"><button type="submit" class="button">닫기</button></form>
+          </div>
+          <p>통화를 고르고 1단위당 원화 환율을 입력한 뒤 ‘입력한 환율 적용’을 누르세요.</p>
+          <div id="directFxDialogContent"></div>
+        </dialog>
         <div id="fxModePanel" class="fx-mode-panel">
           <div class="fx-mode-summary">
             <strong id="fxModeDescription">엑셀의 연도별 사업계획 기준환율을 적용합니다.</strong>
@@ -2275,7 +2290,18 @@ corpPerspectiveButton.onclick=()=>choosePerspective('corp');productPerspectiveBu
 targetModeButton.onclick=()=>{state.reportMode='target';state.reportModeChosen=true;switchView('dashboard');render()};historyModeButton.onclick=()=>{state.reportMode='history';state.reportModeChosen=true;switchView('dashboard');render()};
 fxModeActual.onclick=()=>{state.fxMode='actual';render()};
 fxModePlan.onclick=()=>{state.fxMode='plan';render()};
-fxModeDirect.onclick=()=>{state.filters.currency='KRW';localCurrencyView=false;state.fxMode='direct';render()};
+const directFxDialog=document.getElementById('directFxDialog');
+const directFxPanel=document.getElementById('fxModePanel');
+directFxDialog.addEventListener('close',()=>directFxDialog.after(directFxPanel));
+fxModeDirect.onclick=()=>{
+  state.filters.currency='KRW';
+  localCurrencyView=false;
+  state.fxMode='direct';
+  render();
+  document.getElementById('directFxDialogContent').append(directFxPanel);
+  if(!directFxDialog.open)directFxDialog.showModal();
+  currencySelect.focus();
+};
 currencySelect.onchange=()=>{directRateCurrency=currencySelect.value;render()};
 viewKrw.onclick = () => {
   localCurrencyView = false;
