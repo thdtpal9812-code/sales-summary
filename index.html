@@ -710,6 +710,13 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
 .annual-performance-chart .legend{font-size:12px;margin:0}
 @media(max-width:650px){.annual-performance-chart{min-height:258px;padding:16px}.annual-performance-chart .stack-track{height:30px}.report-panel:has(.annual-performance-chart)>.report-title h3{font-size:19px}.annual-performance-chart .chart-label,.annual-performance-chart+.chart-block .chart-label{font-size:15px}}
 </style>
+<style>
+.direct-krw-preview{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:12px 14px;background:#fff;border:1px solid #bccfe4;color:#173e67}
+.direct-krw-preview[hidden]{display:none}
+.direct-krw-preview>span{font-size:13px;font-weight:700}
+.direct-krw-preview>strong{font-size:20px;margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.direct-krw-preview>small{flex-basis:100%;font-size:11px;color:#556578}
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -810,6 +817,7 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
             <label id="directRateField" hidden>1 외화단위당 원화<input id="exchangeRateInput" type="number" min="0" step="0.0001" placeholder="예: 1340"></label>
             <button id="applyRate" class="button primary fx-apply" hidden>입력한 환율 적용</button>
             <span id="rateStatus" class="rate-status"></span>
+            <output id="directKrwPreview" class="direct-krw-preview" aria-live="polite" hidden></output>
           </div>
         </div>
         <select id="ratePresetSelect" hidden><option value=""></option></select>
@@ -2215,6 +2223,7 @@ function refreshRateControls(){
   viewKrw.setAttribute('aria-pressed', String(!localCurrencyView && state.filters.currency === 'KRW'));
   viewLocal.setAttribute('aria-pressed', String(localCurrencyView));
   directFxControls.hidden = !directMode;
+  renderDirectKrwPreview(directMode);
   rateReferenceList.classList.toggle('fx-reference-text', !directMode);
   rateReferenceList.innerHTML = ['USD','EUR','JPY','CNY'].map(code => {
     const value = money(map[code]) ? money(map[code]).toLocaleString('ko-KR',{maximumFractionDigits:4}) : '미등록';
@@ -2232,6 +2241,23 @@ function refreshRateControls(){
     rateStatus.textContent = '해당 기간 실적환율 미등록 · 원화 표시';
     rateStatus.classList.add('error');
   }
+}
+const directPreviewCurrencies=['USD','EUR','JPY','CNY'];
+function directPreviewKrw(rows,rates){
+  return rows.reduce((total,row)=>{
+    const code=ledgerCurrencyCode(row);
+    const foreign=ledgerCurrencyAmount(row,code);
+    const rate=directPreviewCurrencies.includes(code)?money(rates[code]):0;
+    return total+(rate>0&&foreign!==null?foreign*rate:actualKrw(row,'actual'));
+  },0);
+}
+function renderDirectKrwPreview(directMode){
+  const output=document.getElementById('directKrwPreview');
+  output.hidden=!directMode||!directPreviewCurrencies.every(code=>money(state.directRates[code])>0);
+  if(output.hidden){output.replaceChildren();return;}
+  const rows=state.reportMode==='history'?historicalRows('month'):filtered('month');
+  const total=directPreviewKrw(rows,state.directRates);
+  output.innerHTML=`<span>선택 기간 매출 · 직접입력 환율 기준</span><strong>${Math.round(total).toLocaleString('ko-KR')}원</strong><small>원화 거래와 적용할 외화액·환율이 없는 거래는 기존 실적 원화액 적용</small>`;
 }
 function persistRates(){localStorage.setItem('genoray.directRates',JSON.stringify(state.directRates));localStorage.setItem('genoray.rateHistory',JSON.stringify(state.rateHistory))}
 function applySelectedRate(rate){let code=state.filters.currency;if(code==='KRW'){code='USD';state.filters.currency='USD';currencySelect.value='USD'}state.fxMode='direct';state.directRates[code]=rate;const history=Array.isArray(state.rateHistory[code])?state.rateHistory[code]:[];state.rateHistory[code]=[rate,...history.filter(v=>money(v)!==rate)].slice(0,8);persistRates();render()}
