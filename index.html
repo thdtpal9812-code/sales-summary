@@ -2326,7 +2326,7 @@ function tenderType(row) {
 function tenderLabel(value){return value==='Private'?'일반매출':value}
 function detailProductGroup(r){const official=officialModelGroup(r).replace(/^Medical Imaging \/ /,'').replace(/^Dental Imaging \/ /,'').replace(/^Veterinary Imaging \/ /,'');return official==='기타 제품 및 서비스'?(r.productGroup||'기타 제품 및 서비스'):official}
 function detailTransactions(){let rows=state.detailFilter?.year?state.rows.filter(r=>r.year===state.detailFilter.year&&segmentMatches(r)&&territoryMatches(r)&&modelMatches(r)&&state.filters.tenders.includes(tenderType(r))):state.detailFilter?.period==='cum'?(state.reportMode==='history'?historicalRows('cum'):filtered('cum')):filtered('month');if(state.detailFilter?.month)rows=rows.filter(r=>r.month===state.detailFilter.month);if(state.detailFilter?.market)rows=rows.filter(r=>r.market===state.detailFilter.market);if(state.detailFilter?.segment)rows=rows.filter(r=>reportBusinessSegment(r)===state.detailFilter.segment);if(state.detailFilter?.dimension){const{field,value}=state.detailFilter.dimension;rows=rows.filter(r=>field==='segment'?reportBusinessSegment(r)===value:field==='reportProduct'?reportingProduct(r)===value:field==='reportCorp'?reportingCorp(r)===value:field==='country'?displayCountry(r.country)===value:String(r[field]||'미확인')===value)}return rows}
-function groupedMetrics(rows,getter){const map=new Map;rows.forEach(r=>{const name=getter(r)||'미확인',x=map.get(name)||{name,sales:0,qty:0,count:0};x.sales+=val(r);x.qty+=money(r.qty);x.count++;map.set(name,x)});return[...map.values()].sort((a,b)=>getter===reportingCorp?compareCorporations(a.name,b.name):b.sales-a.sales)}
+function groupedMetrics(rows,getter){const map=new Map;rows.forEach(r=>{const name=getter(r)||'미확인',x=map.get(name)||{name,sales:0,qty:0,count:0};x.sales+=val(r);x.qty+=money(r.qty);x.count++;map.set(name,x)});return[...map.values()].filter(x=>getter!==reportingCorp||!hiddenCorporationRows.has(x.name)).sort((a,b)=>getter===reportingCorp?compareCorporations(a.name,b.name):b.sales-a.sales)}
 const cisCountries=['러시아','우크라이나','벨라루스','카자흐스탄','우즈베키스탄','키르기스스탄','타지키스탄','투르크메니스탄','아제르바이잔','아르메니아','조지아','몰도바'],meaCountries=['아랍에미리트','사우디아라비아','이집트','이라크','이란','이스라엘','요르단','레바논','쿠웨이트','카타르','바레인','오만','예멘','튀르키예','모로코','튀니지','알제리','남아프리카공화국','케냐','나이지리아','에티오피아'],asiaCountries=['중국','일본','인도','베트남','태국','필리핀','말레이시아','인도네시아','싱가포르','대만','홍콩','방글라데시','파키스탄','네팔','캄보디아','미얀마','스리랑카','호주','뉴질랜드'];
 function salesRegion(r){const corp=String(r.corp||'').toUpperCase(),country=r.country||'',customer=String(r.customer||'').toUpperCase();if(/^GAI/.test(corp))return country==='미확인'?'미확인':latamCountries.includes(country)?'LATAM':'GAI(US)';if(/^GK/.test(corp)){if(country==='대한민국'||country==='한국')return'국내';if(cisCountries.includes(country))return'CIS';if(meaCountries.includes(country))return'MEA';if(asiaCountries.includes(country))return'ASIA';if(latamCountries.includes(country))return'LATAM';if(europeCountries.includes(country))return'EUROPE';return'기타'}if(/^GC/.test(corp))return'GC';if(/^GJ/.test(corp))return customer.includes('MORITA')?'Morita':'직판';return corp.split('-')[0]||'기타'}
 const productGroupOrder=['C-ARM','MAMMO','CBCT','PANO','PORT','SENSOR','Standard X-ray','CR','ENT','VET'];
@@ -2965,13 +2965,14 @@ function parentCorporation(name){
     if(/^(?:GEG[- ]|Europe |Russia )/i.test(name))return 'GEG';
     return /^(?:GJ[- ][MD]|GC-D|Morita-D)$/i.test(name)?'GJ':name;
   }
+const hiddenCorporationRows=new Set(['국내 추정·조정']);
 function corporationHierarchy(names,renderRow){
   const branch=(name,keys,level,children='')=>renderRow(name,keys,level,children);
   return ['국내','글로벌'].map(market=>{
     const domestic=market==='국내';
     const keys=names.filter(name=>name.startsWith('국내')===domestic);
     const children=domestic
-      ?keys.filter(name=>name!==market).map(name=>branch(name,[name],1)).join('')
+      ?keys.filter(name=>name!==market&&!hiddenCorporationRows.has(name)).map(name=>branch(name,[name],1)).join('')
       :[...Map.groupBy(keys,parentCorporation)].map(([name,leaves])=>
         branch(name,leaves,1,leaves.some(leaf=>leaf!==name)
           ?leaves.map(leaf=>branch(leaf,[leaf],2)).join(''):'')).join('');
@@ -3869,7 +3870,7 @@ window.SALES_APP_MANUAL = [
       entity:reportingCorp,country:r=>displayCountry(r.country)||'미확인',customer:displayCustomer,model:modelLabel,group:r=>modelSegment(r)
     };
     const by=labels[dimension]||labels.total;
-    const buckets=[...Map.groupBy(series,by)].map(([label,rows])=>({label,...totals(rows)}));
+    const buckets=[...Map.groupBy(series,by)].map(([label,rows])=>({label,...totals(rows)})).filter(bucket=>dimension!=='entity'||!hiddenCorporationRows.has(bucket.label));
     const ranks=plan.operation==='ranking'||plan.top===1;
     if(['month','year'].includes(dimension)&&!ranks)buckets.sort((a,b)=>a.label.localeCompare(b.label,'ko',{numeric:true}));
     else buckets.sort((a,b)=>plan.byQuantity?b.qty-a.qty:b.money-a.money);
