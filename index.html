@@ -1036,6 +1036,8 @@ html body .headline .kpi-hint.kpi-hint--est{color:#a9502f!important;background:#
 .target-corp-grid{align-items:start!important}
 .target-corp-grid>.target-progress-panel{height:auto!important}
 @media print{.data-tip{display:none!important}}
+html body .fbar>.selected-scope>strong{white-space:normal!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important;word-break:keep-all}
+html body .fbar>.selected-scope.scope-long{order:99;flex-basis:100%;border-radius:10px!important;flex-wrap:wrap;justify-content:flex-start}
 </style>
 </head>
 <body>
@@ -4391,6 +4393,9 @@ window.SALES_APP_MANUAL = [
   document.addEventListener('mouseover',e=>{const t=e.target.closest?.('[data-tip]');if(t===tipTarget)return;tipTarget=t;if(!t||!t.dataset.tip){tipBox.hidden=true;return}const [head,...rest]=t.dataset.tip.split('\n');tipBox.innerHTML='<b></b><span></span>';tipBox.firstChild.textContent=head;tipBox.lastChild.textContent=rest.join('\n');tipBox.hidden=false;placeTip(e)});
   document.addEventListener('mousemove',e=>{if(!tipBox.hidden)placeTip(e)});
   document.addEventListener('scroll',()=>{tipBox.hidden=true;tipTarget=null},true);
+  const scopeSync=()=>{const box=document.querySelector('.fbar>.selected-scope'),name=document.getElementById('selectedScopeName');if(!box||!name)return;box.classList.toggle('scope-long',name.textContent.length>24);box.title=name.textContent};
+  render=(base=>function(...args){const result=base.apply(this,args);try{scopeSync()}catch(error){console.error(error)}return result})(render);
+  scopeSync();
   const actions=document.querySelector('.top-actions');
   if(actions){
     const wrap=document.createElement('div');wrap.className='more-menu';
