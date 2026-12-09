@@ -1958,6 +1958,7 @@ function reportingProduct(r){
   const vetDvas=compact.match(/^DVAS-?([MW])\(동물용\)$/);
   if(vetDvas)return vetDvas[1]==='M'?'VETERA DM':'VETERA DW';
   if(/^DVAS-?[MW]$/.test(compact)&&businessSegment(r)==='VET')return 'VETERA D'+compact.at(-1);
+  if(/^ZEN-?7000(?:\(.*\))?$/.test(compact))return'ZEN 7000';
   if(r.publicAggregate)return p;
   if(/^(?:Z2090T|Z29T|ZEN-?2090T(?:URBO)?|ZEN-2090TURBO)$/.test(compact))return'ZEN-2090 TURBO';
   if(/^(?:ACE|BELLIGERACE)$/.test(compact))return'BELLIGER ACE';
