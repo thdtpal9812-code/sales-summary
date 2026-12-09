@@ -694,6 +694,18 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
 .history-column>strong{font-size:17px}
 .history-column>.history-column-plot+span{font-size:14px;font-weight:600}
 </style>
+<style>
+.annual-performance-chart{display:grid;align-content:space-between;gap:13px;min-height:325px;padding:20px clamp(16px,2vw,30px)}
+.annual-performance-chart .chart-label{font-size:15px;margin:0}
+.annual-performance-chart .stack-row{grid-template-columns:minmax(0,1fr) auto!important;gap:6px 12px;margin:0}
+.annual-performance-chart .stack-label{grid-column:1;grid-row:1;font-size:14px;font-weight:600;align-self:center}
+.annual-performance-chart .stack-value{grid-column:2;grid-row:1;font-size:clamp(17px,2vw,25px);color:#183b61}
+.annual-performance-chart .stack-track{grid-column:1/-1;grid-row:2;height:43px;border-radius:4px}
+.annual-performance-chart .performance-comparison{font-size:15px!important;margin:0!important}
+.annual-performance-chart .performance-comparison strong{font-size:18px}
+.annual-performance-chart .legend{font-size:12px;margin:0}
+@media(max-width:650px){.annual-performance-chart{min-height:285px;padding:16px}.annual-performance-chart .stack-track{height:36px}}
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -1772,7 +1784,7 @@ function panel(label,actualSummary,period,annual=null){
   const comparison=annual
     ? '진척률 '+progressMarkup(actual,planned)
     : '전년 동일기간 대비 '+growthMarkup(actual,sum(priorExecutiveRows(period)));
-  return `<article class="report-panel"><div class="report-title"><h3>${title}</h3><span>${caption} · 단위 ${amountUnit()}</span></div><div class="report-grid"><div class="chart-block"><div class="chart-label">${annual?'연간목표 대비 누계실적':showTarget?'목표 대비 실적':'실적 구성'} (단위 ${amountUnit()})</div>${showTarget?bar(annual?'연간목표':'목표',0,0,0,planned,max,period,true,Boolean(annual)):''}${bar(annual?'선택기간 누계실적':'실적',actualSummary.global,actualSummary.domestic,actualSummary.other,actual,max,period,false,Boolean(annual))}<p style="margin:8px 0;text-align:right;font-size:12px">${comparison}</p><div class="legend"><span><i style="background:var(--blue)"></i>Global</span>${actualSummary.domestic?'<span><i style="background:var(--green)"></i>국내</span>':''}${actualSummary.other?'<span><i style="background:#657a8e"></i>기타매출</span>':''}</div></div><div class="chart-block"><div class="chart-label">${executiveTargetPeriod().year}년 월별 실적 (단위 ${amountUnit()}) · 막대를 누르면 당월·누계 상세</div>${trend}</div></div></article>`;
+  return `<article class="report-panel"><div class="report-title"><h3>${title}</h3><span>${caption} · 단위 ${amountUnit()}</span></div><div class="report-grid"><div class="chart-block${annual?' annual-performance-chart':''}"><div class="chart-label">${annual?'연간목표 대비 누계실적':showTarget?'목표 대비 실적':'실적 구성'} (단위 ${amountUnit()})</div>${showTarget?bar(annual?'연간목표':'목표',0,0,0,planned,max,period,true,Boolean(annual)):''}${bar(annual?'선택기간 누계실적':'실적',actualSummary.global,actualSummary.domestic,actualSummary.other,actual,max,period,false,Boolean(annual))}<p class="performance-comparison" style="margin:8px 0;text-align:right;font-size:12px">${comparison}</p><div class="legend"><span><i style="background:var(--blue)"></i>Global</span>${actualSummary.domestic?'<span><i style="background:var(--green)"></i>국내</span>':''}${actualSummary.other?'<span><i style="background:#657a8e"></i>기타매출</span>':''}</div></div><div class="chart-block"><div class="chart-label">${executiveTargetPeriod().year}년 월별 실적 (단위 ${amountUnit()}) · 막대를 누르면 당월·누계 상세</div>${trend}</div></div></article>`;
 }
 function bar(name,g,d,o,total,max,period,targetOnly,annual){
   const part=(amount,style)=>`<div class="stack-part ${style}" style="width:${Math.max(0,amount/max*100)}%${targetOnly?';background:#9fa6ae':''}"></div>`;
