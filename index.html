@@ -1035,8 +1035,6 @@ html body .headline .kpi-hint.kpi-hint--est{color:#a9502f!important;background:#
 .corp-tree-caret{margin-right:6px;color:var(--c-muted);transition:transform .15s}
 .target-corp-grid{align-items:start!important}
 .target-corp-grid>.target-progress-panel{height:auto!important}
-html body .fbar .history-picker button[data-history-unit],html body .fbar .history-picker button[data-history-preset]{display:none!important}
-html body .fbar select.fbar-select,html body .fbar .history-picker select{height:34px!important;min-width:110px;padding:0 28px 0 12px!important;border:1px solid var(--c-border-strong)!important;border-radius:8px!important;background-color:var(--c-surface)!important;color:var(--c-ink)!important;font-size:13px!important;font-weight:600!important}
 @media print{.data-tip{display:none!important}}
 </style>
 </head>
@@ -4393,17 +4391,6 @@ window.SALES_APP_MANUAL = [
   document.addEventListener('mouseover',e=>{const t=e.target.closest?.('[data-tip]');if(t===tipTarget)return;tipTarget=t;if(!t||!t.dataset.tip){tipBox.hidden=true;return}const [head,...rest]=t.dataset.tip.split('\n');tipBox.innerHTML='<b></b><span></span>';tipBox.firstChild.textContent=head;tipBox.lastChild.textContent=rest.join('\n');tipBox.hidden=false;placeTip(e)});
   document.addEventListener('mousemove',e=>{if(!tipBox.hidden)placeTip(e)});
   document.addEventListener('scroll',()=>{tipBox.hidden=true;tipTarget=null},true);
-  const selectify=(container,attr,label)=>{
-    if(!container)return;const buttons=[...container.querySelectorAll('button['+attr+']')];container.querySelector('select[data-for="'+attr+'"]')?.remove();if(!buttons.length)return;
-    const select=document.createElement('select');select.className='fbar-select';select.dataset.for=attr;select.setAttribute('aria-label',label);
-    const active=buttons.find(b=>b.getAttribute('aria-pressed')==='true');
-    select.innerHTML=(active?'':'<option value="" selected disabled>직접 선택</option>')+buttons.map(b=>'<option value="'+b.getAttribute(attr)+'"'+(b===active?' selected':'')+'>'+b.textContent+'</option>').join('');
-    select.addEventListener('change',e=>{e.stopPropagation();container.querySelector('button['+attr+'="'+select.value+'"]')?.click()});
-    container.append(select);
-  };
-  const historySync=()=>{selectify(document.getElementById('historyUnits'),'data-history-unit','집계 단위');selectify(document.getElementById('historyPresets'),'data-history-preset','기간 범위')};
-  render=(base=>function(...args){const result=base.apply(this,args);try{historySync()}catch(error){console.error(error)}return result})(render);
-  historySync();
   const actions=document.querySelector('.top-actions');
   if(actions){
     const wrap=document.createElement('div');wrap.className='more-menu';
