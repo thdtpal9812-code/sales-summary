@@ -3062,6 +3062,13 @@ targetModeButton.onclick=event=>{
   if(state.reportMode==='history'&&historyView.targetPeriod)Object.assign(state.filters,historyView.targetPeriod);
   oldTargetClick(event);
 };
+function historicalAnnualTarget(year){
+  const archived=annualHistoryGoal(year);
+  if(archived!==null)return archived;
+  const rows=annualGoalRows(year);
+  const value=sum(rows);
+  return rows.length&&Number.isFinite(value)?value:null;
+}
 function showHistoryBucket(first,last){
   const inBucket=(row,shift=0)=>{
     const index=historyIndex(row.year+shift,row.month);
@@ -3074,7 +3081,7 @@ function showHistoryBucket(first,last){
   const rows=fullYear?withAnnualDart(selected,row=>inBucket(row)):selected;
   const previous=fullYear?withAnnualDart(prior,row=>inBucket(row,1)):prior;
   const annualGoal=fullYear&&Array.from({length:12},(_,i)=>i+1).every(month=>inBucket({year,month}))
-    ?annualHistoryGoal(year):null;
+    ?historicalAnnualTarget(year):null;
   showChartCorporations(rows,[],previous,historyBucketName(first),annualGoal);
 }
 const historySeries = [
@@ -3131,7 +3138,7 @@ function historyTrendColumns() {
     maxPos=Math.max(maxPos,pos);maxNeg=Math.max(maxNeg,neg);
   }
   const across=Math.max(1,maxPos+maxNeg);
-  const goalAt=i=>historyView.unit==='year'?annualHistoryGoal(Math.floor(i/12)):null;
+  const goalAt=i=>historyView.unit==='year'?historicalAnnualTarget(Math.floor(i/12)):null;
   const legend=renderHistoricalBusinessLegend(used);
   const columns=[...buckets].map(([i,bucket])=>{
     const label=historyBucketName(i), total=[...bucket.values()].reduce((acc,n)=>acc+n,0);
