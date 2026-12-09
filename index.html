@@ -2088,14 +2088,12 @@ function targetMonthSummary(year,month) {
     ['당월 목표',amount(current.goal)],['당월 실적',amount(current.actual)],
     ['누계 목표',amount(cumulativeGoal)],['누계 실적',amount(cumulativeActual)]
   ];
-  if(state.reportPerspective==='corp'){
-    const prior=targetMonthlyBuckets(year-1,month);
-    const priorCumulative=targetSummaryCumulativeActual(year-1,month,prior);
-    cards.push(
-      ['당월 전년 대비',growthText(growthRate(current.actual,prior.at(-1).actual))],
-      ['누계 전년 대비',growthText(growthRate(cumulativeActual,priorCumulative))]
-    );
-  }
+  const prior=targetMonthlyBuckets(year-1,month);
+  const priorCumulative=targetSummaryCumulativeActual(year-1,month,prior);
+  cards.push(
+    ['당월 전년 대비',growthText(growthRate(current.actual,prior.at(-1)?.actual))],
+    ['누계 전년 대비',growthText(growthRate(cumulativeActual,priorCumulative))]
+  );
   return cards.map(([label,value])=>`<div class="target-month-metric"><span>${label}</span><strong>${esc(value)}</strong></div>`).join('');
 }
 function showTargetMonthDetail(year,month) {
