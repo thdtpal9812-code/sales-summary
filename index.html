@@ -695,16 +695,20 @@ html:has(.filter-modal.open),body:has(.filter-modal.open){overflow:hidden;oversc
 .history-column>.history-column-plot+span{font-size:14px;font-weight:600}
 </style>
 <style>
-.annual-performance-chart{display:grid;align-content:space-between;gap:13px;min-height:325px;padding:20px clamp(16px,2vw,30px)}
-.annual-performance-chart .chart-label{font-size:15px;margin:0}
+.annual-performance-chart{display:grid;align-content:space-between;gap:12px;min-height:285px;padding:20px clamp(16px,2vw,30px)}
+.report-panel:has(.annual-performance-chart)>.report-title h3{font-size:21px;font-weight:750;color:#183b61}
+.report-panel:has(.annual-performance-chart)>.report-title>span{font-size:12px}
+.annual-performance-chart .chart-label,.annual-performance-chart+.chart-block .chart-label{font-size:17px;font-weight:700;line-height:1.4;color:#183b61}
+.annual-performance-chart .chart-label{margin:0}
+.annual-performance-chart+.chart-block .chart-label{margin-bottom:10px}
 .annual-performance-chart .stack-row{grid-template-columns:minmax(0,1fr) auto!important;gap:6px 12px;margin:0}
 .annual-performance-chart .stack-label{grid-column:1;grid-row:1;font-size:14px;font-weight:600;align-self:center}
-.annual-performance-chart .stack-value{grid-column:2;grid-row:1;font-size:clamp(17px,2vw,25px);color:#183b61}
-.annual-performance-chart .stack-track{grid-column:1/-1;grid-row:2;height:43px;border-radius:4px}
-.annual-performance-chart .performance-comparison{font-size:15px!important;margin:0!important}
-.annual-performance-chart .performance-comparison strong{font-size:18px}
+.annual-performance-chart .stack-value{grid-column:2;grid-row:1;font-size:18px;color:#183b61}
+.annual-performance-chart .stack-track{grid-column:1/-1;grid-row:2;height:33px;border-radius:4px}
+.annual-performance-chart .performance-comparison{font-size:13px!important;margin:0!important}
+.annual-performance-chart .performance-comparison strong{font-size:15px}
 .annual-performance-chart .legend{font-size:12px;margin:0}
-@media(max-width:650px){.annual-performance-chart{min-height:285px;padding:16px}.annual-performance-chart .stack-track{height:36px}}
+@media(max-width:650px){.annual-performance-chart{min-height:258px;padding:16px}.annual-performance-chart .stack-track{height:30px}.report-panel:has(.annual-performance-chart)>.report-title h3{font-size:19px}.annual-performance-chart .chart-label,.annual-performance-chart+.chart-block .chart-label{font-size:15px}}
 </style>
 </head>
 <body>
