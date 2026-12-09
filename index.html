@@ -1506,7 +1506,7 @@ function val(r){
     const rate = monthlyLocalRate(r, code);
     return rate ? actualKrw(r, 'actual') / rate : Number.NaN;
   }
-  if (code === 'KRW' && state.fxMode !== 'direct') return actualKrw(r, state.fxMode);
+  if (code === 'KRW') return state.fxMode==='direct'?directActualKrw(r):actualKrw(r,state.fxMode);
   return convertKrw(r.krw);
 }
 function sum(rows,key){return rows.reduce((a,r)=>a+(key?money(r[key]):val(r)),0)}
@@ -2243,20 +2243,21 @@ function refreshRateControls(){
   }
 }
 const directPreviewCurrencies=['USD','EUR','JPY','CNY'];
-function directPreviewKrw(rows,rates){
-  return rows.reduce((total,row)=>{
-    const code=ledgerCurrencyCode(row);
-    const foreign=ledgerCurrencyAmount(row,code);
-    const rate=directPreviewCurrencies.includes(code)?money(rates[code]):0;
-    return total+(rate>0&&foreign!==null?foreign*rate:actualKrw(row,'actual'));
-  },0);
+function directActualKrw(row){
+  const code=ledgerCurrencyCode(row);
+  const foreign=ledgerCurrencyAmount(row,code);
+  const rate=directPreviewCurrencies.includes(code)?money(state.directRates[code]):0;
+  return rate>0&&foreign!==null?foreign*rate:actualKrw(row,'actual');
+}
+function executiveSelectedActualRows(point){
+  return withAnnualDart(state.rows.filter(point.selected),row=>point.selected({...row,market:'Company'}));
 }
 function renderDirectKrwPreview(directMode){
   const output=document.getElementById('directKrwPreview');
   output.hidden=!directMode||!directPreviewCurrencies.some(code=>money(state.directRates[code])>0);
   if(output.hidden){output.replaceChildren();return;}
-  const rows=state.reportMode==='history'?historicalRows('month'):filtered('month');
-  const total=directPreviewKrw(rows,state.directRates);
+  const rows=state.reportMode==='history'?historicalRows('month'):executiveSelectedActualRows(executiveTargetPeriod());
+  const total=rows.reduce((sum,row)=>sum+directActualKrw(row),0);
   output.innerHTML=`<span>선택 기간 매출 · 직접입력 환율 기준</span><strong>${Math.round(total).toLocaleString('ko-KR')}원</strong><small>입력한 통화는 직접입력 환율, 나머지는 기존 실적 원화액 적용</small>`;
 }
 function persistRates(){localStorage.setItem('genoray.directRates',JSON.stringify(state.directRates));localStorage.setItem('genoray.rateHistory',JSON.stringify(state.rateHistory))}
@@ -2941,7 +2942,7 @@ render=()=>{renderExecutiveCaseBase();const ready=!!state.reportPerspective&&sta
     headline.after(domesticForecast);
   }
   if(domesticForecast)domesticForecast.hidden=!showDomesticForecast;
-  if(!ready)return;headlineCumYoy.parentElement.hidden=false;headline.classList.remove('three');annualProgress.hidden=true;if(state.reportMode!=='target')return;const p=executiveTargetPeriod(),{year,monthNo}=p,annualGoal=annualHistoryGoal(year)??sum(annualGoalRows(year)),monthActual=sum(withAnnualDart(state.rows.filter(p.selected),row=>p.selected({...row,market:'Company'}))),monthGoal=sum(targetRows.filter(p.selected)),priorActual=sum(priorExecutiveRows('month')),cumActual=sum(withAnnualDart(state.rows.filter(p.cumulative),row=>row.year===year&&row.month<=monthNo)),cumGoal=sum(targetRows.filter(p.cumulative)),monthRate=monthGoal?monthActual/monthGoal*100:null,yoy=priorActual?(monthActual/priorActual-1)*100:null,priorCum=sum(priorExecutiveRows('cum')),cumYoy=priorCum?(cumActual/priorCum-1)*100:null,cumRate=cumGoal?cumActual/cumGoal*100:null;headlineSalesLabel.textContent=`${year}년 연간 목표`;headlineSales.textContent=annualGoal?eok(annualGoal):'목표 미등록';headlineUnit.textContent=annualGoal?amountUnit():'';annualProgress.hidden=false;annualProgress.className=performanceTone(annualGoal?cumActual/annualGoal*100:null,100);annualProgress.textContent=annualGoal?`연간 목표 진척률 ${(cumActual/annualGoal*100).toFixed(1)}%`:'연간 목표 진척률 —';headlineRateLabel.textContent=p.label+' 실적';headlineRate.innerHTML=`${eok(monthActual)} <small>${amountUnit()}</small><span class="metric-sub"><span class="metric-item">${p.multiple?'선택월 목표':'당월 목표'} <span class="metric-percent kpi-target-plain">${monthGoal?eok(monthGoal)+' '+amountUnit():'미등록'}</span></span><span class="metric-item">달성률 <span class="metric-percent metric-percent--month ${performanceTone(monthRate,100)}">${monthRate===null?'미등록':monthRate.toFixed(1)+'%'}</span></span> · <span class="metric-item">${p.multiple?'전년 동일기간 대비':'전년 동월 대비'} <span class="metric-percent metric-percent--yoy ${performanceTone(yoy,0)}">${yoy===null?'비교 불가':(yoy>=0?'+':'')+yoy.toFixed(1)+'%'}</span></span></span>`;headlineCumRateLabel.textContent=`${p.crossYear?year+'년 ':''}1~${monthNo}월 누계 실적`;headlineCumRate.innerHTML=`${eok(cumActual)} <small>${amountUnit()}</small><span class="metric-sub"><span class="metric-item">누계 목표 <span class="metric-percent kpi-target-plain">${cumGoal?eok(cumGoal)+' '+amountUnit():'미등록'}</span></span><span class="metric-item">누계 달성률 <span class="metric-percent metric-percent--cumulative ${performanceTone(cumRate,100)}">${cumRate===null?'목표 미등록':cumRate.toFixed(1)+'%'}</span></span><button type="button" class="metric-item kpi-yoy-button" id="cumYoyButton">전년 누계 대비 <span class="metric-percent metric-percent--yoy ${performanceTone(cumYoy,0)}">${cumYoy===null?'비교 불가':(cumYoy>=0?'+':'')+cumYoy.toFixed(1)+'%'}</span></button></span>`;document.getElementById('cumYoyButton').onclick=event=>{event.stopPropagation();showCumulativeComparison(year,monthNo,cumActual,priorCum,cumYoy)};headlineCumYoy.parentElement.hidden=true;headline.classList.add('three');if(state.reportPerspective!=='corp')return;reportSections.innerHTML=targetCorpDashboard()};
+  if(!ready)return;headlineCumYoy.parentElement.hidden=false;headline.classList.remove('three');annualProgress.hidden=true;if(state.reportMode!=='target')return;const p=executiveTargetPeriod(),{year,monthNo}=p,annualGoal=annualHistoryGoal(year)??sum(annualGoalRows(year)),monthActual=sum(executiveSelectedActualRows(p)),monthGoal=sum(targetRows.filter(p.selected)),priorActual=sum(priorExecutiveRows('month')),cumActual=sum(withAnnualDart(state.rows.filter(p.cumulative),row=>row.year===year&&row.month<=monthNo)),cumGoal=sum(targetRows.filter(p.cumulative)),monthRate=monthGoal?monthActual/monthGoal*100:null,yoy=priorActual?(monthActual/priorActual-1)*100:null,priorCum=sum(priorExecutiveRows('cum')),cumYoy=priorCum?(cumActual/priorCum-1)*100:null,cumRate=cumGoal?cumActual/cumGoal*100:null;headlineSalesLabel.textContent=`${year}년 연간 목표`;headlineSales.textContent=annualGoal?eok(annualGoal):'목표 미등록';headlineUnit.textContent=annualGoal?amountUnit():'';annualProgress.hidden=false;annualProgress.className=performanceTone(annualGoal?cumActual/annualGoal*100:null,100);annualProgress.textContent=annualGoal?`연간 목표 진척률 ${(cumActual/annualGoal*100).toFixed(1)}%`:'연간 목표 진척률 —';headlineRateLabel.textContent=p.label+' 실적';headlineRate.innerHTML=`${eok(monthActual)} <small>${amountUnit()}</small><span class="metric-sub"><span class="metric-item">${p.multiple?'선택월 목표':'당월 목표'} <span class="metric-percent kpi-target-plain">${monthGoal?eok(monthGoal)+' '+amountUnit():'미등록'}</span></span><span class="metric-item">달성률 <span class="metric-percent metric-percent--month ${performanceTone(monthRate,100)}">${monthRate===null?'미등록':monthRate.toFixed(1)+'%'}</span></span> · <span class="metric-item">${p.multiple?'전년 동일기간 대비':'전년 동월 대비'} <span class="metric-percent metric-percent--yoy ${performanceTone(yoy,0)}">${yoy===null?'비교 불가':(yoy>=0?'+':'')+yoy.toFixed(1)+'%'}</span></span></span>`;headlineCumRateLabel.textContent=`${p.crossYear?year+'년 ':''}1~${monthNo}월 누계 실적`;headlineCumRate.innerHTML=`${eok(cumActual)} <small>${amountUnit()}</small><span class="metric-sub"><span class="metric-item">누계 목표 <span class="metric-percent kpi-target-plain">${cumGoal?eok(cumGoal)+' '+amountUnit():'미등록'}</span></span><span class="metric-item">누계 달성률 <span class="metric-percent metric-percent--cumulative ${performanceTone(cumRate,100)}">${cumRate===null?'목표 미등록':cumRate.toFixed(1)+'%'}</span></span><button type="button" class="metric-item kpi-yoy-button" id="cumYoyButton">전년 누계 대비 <span class="metric-percent metric-percent--yoy ${performanceTone(cumYoy,0)}">${cumYoy===null?'비교 불가':(cumYoy>=0?'+':'')+cumYoy.toFixed(1)+'%'}</span></button></span>`;document.getElementById('cumYoyButton').onclick=event=>{event.stopPropagation();showCumulativeComparison(year,monthNo,cumActual,priorCum,cumYoy)};headlineCumYoy.parentElement.hidden=true;headline.classList.add('three');if(state.reportPerspective!=='corp')return;reportSections.innerHTML=targetCorpDashboard()};
 const renderMainNavBase=render;
 render=()=>{renderMainNavBase();targetModeButton.classList.toggle('active',state.reportMode==='target');historyModeButton.classList.toggle('active',state.reportMode==='history')};
 headlineRateCard.addEventListener('click', () => {
