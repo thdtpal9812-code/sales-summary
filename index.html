@@ -2156,6 +2156,9 @@ function actualInsightList(title, rows, group, total) {
 }
 function displayCustomer(r){const c=String(r.reportingCustomer||r.customer||'미확인').trim();return/^Genoray\s+/i.test(c)?`법인 내부거래 (${c})`:c}
 function publicSalesBreakdown(rows,total) {
+  if(state.reportMode==='history'){
+    rows=rows.filter(row=>reportingCorp(row)!=='국내 사업군 미확인');
+  }
   return actualInsightList('법인별 실적',rows,reportingCorp,total)
     + actualInsightList('제품군별 구성',rows,reportProductGroup,total);
 }
