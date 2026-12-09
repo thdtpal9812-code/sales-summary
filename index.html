@@ -2224,7 +2224,7 @@ function refreshRateControls(){
   fxModeDescription.textContent=state.fxMode==='actual' && state.filters.currency==='KRW'
     ? '외화 실적은 매출월 평균환율을 적용합니다. 아래는 기간 누적 평균 참고값입니다.'
     : descriptions[state.fxMode];
-  fxReferencePeriod.textContent=state.fxMode==='actual'?`${actualYear}년 1~${actualMonth}월 누적 평균 · 원/통화`:state.fxMode==='plan'?`${year}년 사업계획 · 원/통화`:'사용자 저장값 · 원/통화';
+  fxReferencePeriod.textContent=state.fxMode==='actual'?`${actualYear}년 1~${actualMonth}월 누적 평균 · 원/통화`:state.fxMode==='plan'?`${year}년 사업계획 · 원/통화`:'미입력 통화는 실적환율 적용 · 원/통화';
   const map=maps[state.fxMode];
   const directMode = state.fxMode === 'direct';
   viewKrw.setAttribute('aria-pressed', String(!localCurrencyView && state.filters.currency === 'KRW'));
@@ -2232,7 +2232,7 @@ function refreshRateControls(){
   directFxControls.hidden = !directMode;
   rateReferenceList.classList.toggle('fx-reference-text', !directMode);
   rateReferenceList.innerHTML = ['USD','EUR','JPY','CNY'].map(code => {
-    const value = money(map[code]) ? money(map[code]).toLocaleString('ko-KR',{maximumFractionDigits:4}) : '미등록';
+    const value = money(map[code]) ? money(map[code]).toLocaleString('ko-KR',{maximumFractionDigits:4}) : directMode?'실적환율 적용':'미등록';
     if (!directMode) return `<span>${code} ${value}</span>`;
     return `<button type="button" class="rate-reference${directRateCurrency===code?' active':''}" data-rate-currency="${code}"><span>${code}</span><strong>${value}</strong></button>`;
   }).join('');
