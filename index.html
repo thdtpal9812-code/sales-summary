@@ -1423,8 +1423,11 @@ function filtered(period='month'){const overallOnly=state.reportMode==='target'&
 function referenceRateYear(){return Math.max(...(state.filters.years?.length?state.filters.years:[state.filters.year]))}
 function actualRatePeriod() {
   const {periodMode, periodEnd, month} = state.filters;
-  if (periodMode === 'CUSTOM') return periodEnd.split('-').map(Number);
-  return [referenceRateYear(), month === 'ALL' ? latestComparableMonth() : Number(month)];
+  const [year,endMonth]=periodMode==='CUSTOM'?periodEnd.split('-').map(Number)
+    :[referenceRateYear(),month==='ALL'?latestComparableMonth():Number(month)];
+  if(year!==2026)return [year,endMonth];
+  const latestRegistered=Math.max(0,...Object.keys(hanaActualRates2026).map(Number).filter(value=>value<=endMonth));
+  return [year,latestRegistered||endMonth];
 }
 // Hana Bank public average exchange-rate screen, first published rate, KRW per currency unit.
 const hanaActualRates2026 = {
