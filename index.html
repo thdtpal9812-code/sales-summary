@@ -1615,6 +1615,8 @@ const actualRateTable={2022:{USD:1291.95,EUR:1357.38,JPY:9.8344,CNY:191.57},2023
 try{Object.assign(state.directRates,JSON.parse(localStorage.getItem('genoray.directRates')||'{}'));Object.assign(state.rateHistory,JSON.parse(localStorage.getItem('genoray.rateHistory')||'{}'));state.mappings=JSON.parse(localStorage.getItem('genoray.mappings')||'[]')}catch{}
 const money=n=>Number.isFinite(+n)?+n:0, fmt=n=>Math.round(money(n)).toLocaleString('ko-KR'), krwEok=n=>(money(n)/100000000).toLocaleString('ko-KR',{maximumFractionDigits:1,minimumFractionDigits:1}), amountScale=()=>state.filters.currency==='KRW'?100000000:10000, amountUnit=()=>state.filters.currency==='KRW'?'억원':`만 ${state.filters.currency}`, eok=n=>(money(n)/amountScale()).toLocaleString('ko-KR',{maximumFractionDigits:1,minimumFractionDigits:1});
 function normalize(v){return String(v??'').replace(/\s+/g,'').toLowerCase()}
+const countryDisplayNames={Greece:'그리스',France:'프랑스','카나리아':'스페인','도미니카':'도미니카공화국','남미':'미확인','중남미':'미확인','아프리카':'미확인','유럽':'미확인'};
+function displayCountry(value){const name=String(value??'').trim();return countryDisplayNames[name]||name}
 function canonicalCountry(v){const s=String(v??'').trim(),k=s.toLowerCase(),a={usa:'미국',us:'미국','united states':'미국',brazil:'브라질',colombia:'콜롬비아',honduras:'온두라스','costa rica':'코스타리카',ecuador:'에콰도르',nicaragua:'니카라과',guatemala:'과테말라',chile:'칠레',mexico:'멕시코',argentina:'아르헨티나',peru:'페루',panama:'파나마',venezuela:'베네수엘라',bolivia:'볼리비아',paraguay:'파라과이',uruguay:'우루과이','dominican republic':'도미니카공화국','el salvador':'엘살바도르',germany:'독일',deu:'독일',poland:'폴란드',pol:'폴란드',spain:'스페인',romania:'루마니아',portugal:'포르투갈',italy:'이탈리아',russia:'러시아','puerto rico':'푸에르토리코',turkey:'튀르키예',turkiye:'튀르키예','türkiye':'튀르키예',uae:'아랍에미리트',sa:'사우디아라비아',남아공:'남아프리카공화국',사우디:'사우디아라비아',두바이:'아랍에미리트',터키:'튀르키예',키르키즈스탄:'키르기스스탄',푸에리토리코:'푸에르토리코',한국:'대한민국',국내:'대한민국'};const names={'이라크-ja':'이라크','레바논(uae)':'레바논(아랍에미리트)',albania:'알바니아',cze:'체코','czech republic':'체코',czechia:'체코',rou:'루마니아',slovakia:'슬로바키아',svk:'슬로바키아',ukraine:'우크라이나',ukr:'우크라이나',georgia:'조지아',geo:'조지아',그루지아:'조지아',uzbekistan:'우즈베키스탄',uzb:'우즈베키스탄',prt:'포르투갈',rus:'러시아',러시아향:'러시아',sweden:'스웨덴',swe:'스웨덴',uk:'영국',gbr:'영국','united kingdom':'영국',lituania:'리투아니아',lithuania:'리투아니아',latvia:'라트비아',mda:'몰도바',moldova:'몰도바',srb:'세르비아',serbia:'세르비아',finland:'핀란드',cyprus:'키프로스',malta:'몰타','cayman islands':'케이맨 제도',eu:'유럽연합','gulf cooperation council':'걸프협력회의',other:'기타',이태리:'이탈리아',싱가폴:'싱가포르',아제르바이젠:'아제르바이잔',모리타니아:'모리타니',콰테말라:'과테말라'};return names[k]||a[k]||s}
 function findHeader(matrix){for(let r=0;r<Math.min(matrix.length,20);r++){const vals=matrix[r].map(normalize);if(vals.some(v=>aliases.year.map(normalize).includes(v))&&vals.some(v=>aliases.customer.map(normalize).includes(v))&&vals.some(v=>aliases.product.map(normalize).includes(v)))return r}return -1}
 function mapHeaders(headers){const out={};Object.entries(aliases).forEach(([key,names])=>{const idx=headers.findIndex(h=>names.map(normalize).includes(normalize(h)));if(idx>=0)out[key]=idx});return out}
@@ -1777,18 +1779,18 @@ function actualKrw(row, mode) {
   return rate ? foreign * rate : money(row.krw);
 }
 function countrySalesRows(rows) {
-  const rankings = grouped(rows, row => row.country);
+  const rankings = grouped(rows, row => displayCountry(row.country));
   if (!localCurrencyView || state.filters.currency !== 'KRW') return rankings;
   const totals = new Map();
   for (const row of rows) {
     const code = countryCurrencies.get(row.country);
     const rate = monthlyLocalRate(row, code);
-    const entry = totals.get(row.country) || {code, amount:0, complete:true};
+    const entry = totals.get(displayCountry(row.country)) || {code, amount:0, complete:true};
     const original = ledgerCurrencyAmount(row, code);
     entry.complete &&= original !== null || Boolean(rate);
     if (original !== null) entry.amount += original;
     else if (rate) entry.amount += actualKrw(row, 'actual') / rate;
-    totals.set(row.country, entry);
+    totals.set(displayCountry(row.country), entry);
   }
   return rankings.map(item => {
     const local = totals.get(item.name);
@@ -1857,13 +1859,13 @@ const productSegmentLabels={'M-TOTAL':'Medical 전체','D-TOTAL':'Dental 전체'
 const officialModelsBySegment={
   'C-ARM':['BELLIGER ACE','OSCAR 15','OSCAR 15FD','OSCAR 15i','OSCAR PRIME','OSCAR CLASSIC','ZEN 2090 TURBO'],
   MAMMO:['HESTIA L','HESTIA S','HESTIA T','DMX-600','MX-600','MX-600 RETROFIT'],
-  CBCT:['GT300','GT300-C','PAPAYA 3D PREMIUM+','PAPAYA 3D+'],
+  CBCT:['GT300','GT300-C','PAPAYA 3D PREMIUM+','PAPAYA 3D PREMIUM','PAPAYA 3D+','PAPAYA 3D'],
   PANO:['PAPAYA+'],
-  ENT:['PAPAYA 3D PREMIUM ENT'],
+  ENT:['PAPAYA 3D PREMIUM ENT','OVELLO'],
   CR:['GEN-X CR'],
-  Sensor:['GIX-1'],
+  Sensor:['GIX-1','GTIS-S1','GTIS-S2'],
   Standard:['DVAS'],
-  Portable:['PORT-X Ⅱ','PORT-X Ⅲ','PORT-X IV'],
+  Portable:['PORT-X II','PORT-X III','PORT-X IV','PORT-X IVe'],
   'VET-CARM':['VETERA ACE','VETERA FD','VETERA PRIME','VETERA CLASSIC','VETERA TURBO'],
   'VET-PORTABLE':['VETERA PX','VETERA PE'],
   'VET-STANDARD':['VETERA DM','VETERA DW']
@@ -1951,6 +1953,7 @@ function canonicalModelName(name){
   const c=String(name).toUpperCase().replace(/\s+/g,'');
   if(/^(?:ZEN-?7000|Z7)(?:\(.*\))?$/.test(c))return'ZEN 7000';
   if(/^ZEN-?5000(?:\(.*\))?$/.test(c))return'ZEN 5000';
+  if(/^GMX-?6001$/.test(c))return'GMX-600';
   if(/^(?:ZEN-?2090PRO|Z29PRO)$/.test(c))return'ZEN 2090 PRO';
   if(/^ZEN-?2090TURBO$/.test(c))return'ZEN 2090 TURBO';
   if(/^ZEN-?2090PZIII$/.test(c))return'ZEN 2090 PZIII';
@@ -2322,7 +2325,7 @@ function tenderType(row) {
 }
 function tenderLabel(value){return value==='Private'?'일반매출':value}
 function detailProductGroup(r){const official=officialModelGroup(r).replace(/^Medical Imaging \/ /,'').replace(/^Dental Imaging \/ /,'').replace(/^Veterinary Imaging \/ /,'');return official==='기타 제품 및 서비스'?(r.productGroup||'기타 제품 및 서비스'):official}
-function detailTransactions(){let rows=state.detailFilter?.year?state.rows.filter(r=>r.year===state.detailFilter.year&&segmentMatches(r)&&territoryMatches(r)&&modelMatches(r)&&state.filters.tenders.includes(tenderType(r))):state.detailFilter?.period==='cum'?(state.reportMode==='history'?historicalRows('cum'):filtered('cum')):filtered('month');if(state.detailFilter?.month)rows=rows.filter(r=>r.month===state.detailFilter.month);if(state.detailFilter?.market)rows=rows.filter(r=>r.market===state.detailFilter.market);if(state.detailFilter?.segment)rows=rows.filter(r=>reportBusinessSegment(r)===state.detailFilter.segment);if(state.detailFilter?.dimension){const{field,value}=state.detailFilter.dimension;rows=rows.filter(r=>field==='segment'?reportBusinessSegment(r)===value:field==='reportProduct'?reportingProduct(r)===value:field==='reportCorp'?reportingCorp(r)===value:String(r[field]||'미확인')===value)}return rows}
+function detailTransactions(){let rows=state.detailFilter?.year?state.rows.filter(r=>r.year===state.detailFilter.year&&segmentMatches(r)&&territoryMatches(r)&&modelMatches(r)&&state.filters.tenders.includes(tenderType(r))):state.detailFilter?.period==='cum'?(state.reportMode==='history'?historicalRows('cum'):filtered('cum')):filtered('month');if(state.detailFilter?.month)rows=rows.filter(r=>r.month===state.detailFilter.month);if(state.detailFilter?.market)rows=rows.filter(r=>r.market===state.detailFilter.market);if(state.detailFilter?.segment)rows=rows.filter(r=>reportBusinessSegment(r)===state.detailFilter.segment);if(state.detailFilter?.dimension){const{field,value}=state.detailFilter.dimension;rows=rows.filter(r=>field==='segment'?reportBusinessSegment(r)===value:field==='reportProduct'?reportingProduct(r)===value:field==='reportCorp'?reportingCorp(r)===value:field==='country'?displayCountry(r.country)===value:String(r[field]||'미확인')===value)}return rows}
 function groupedMetrics(rows,getter){const map=new Map;rows.forEach(r=>{const name=getter(r)||'미확인',x=map.get(name)||{name,sales:0,qty:0,count:0};x.sales+=val(r);x.qty+=money(r.qty);x.count++;map.set(name,x)});return[...map.values()].sort((a,b)=>getter===reportingCorp?compareCorporations(a.name,b.name):b.sales-a.sales)}
 const cisCountries=['러시아','우크라이나','벨라루스','카자흐스탄','우즈베키스탄','키르기스스탄','타지키스탄','투르크메니스탄','아제르바이잔','아르메니아','조지아','몰도바'],meaCountries=['아랍에미리트','사우디아라비아','이집트','이라크','이란','이스라엘','요르단','레바논','쿠웨이트','카타르','바레인','오만','예멘','튀르키예','모로코','튀니지','알제리','남아프리카공화국','케냐','나이지리아','에티오피아'],asiaCountries=['중국','일본','인도','베트남','태국','필리핀','말레이시아','인도네시아','싱가포르','대만','홍콩','방글라데시','파키스탄','네팔','캄보디아','미얀마','스리랑카','호주','뉴질랜드'];
 function salesRegion(r){const corp=String(r.corp||'').toUpperCase(),country=r.country||'',customer=String(r.customer||'').toUpperCase();if(/^GAI/.test(corp))return country==='미확인'?'미확인':latamCountries.includes(country)?'LATAM':'GAI(US)';if(/^GK/.test(corp)){if(country==='대한민국'||country==='한국')return'국내';if(cisCountries.includes(country))return'CIS';if(meaCountries.includes(country))return'MEA';if(asiaCountries.includes(country))return'ASIA';if(latamCountries.includes(country))return'LATAM';if(europeCountries.includes(country))return'EUROPE';return'기타'}if(/^GC/.test(corp))return'GC';if(/^GJ/.test(corp))return customer.includes('MORITA')?'Morita':'직판';return corp.split('-')[0]||'기타'}
@@ -2353,7 +2356,8 @@ function corporationCode(row){
   if(/^GC(?:\s+CORP(?:ORATION)?|\s+COPORATION)?$/i.test(customer))return 'GC-D';
   return code;
 }
-function reportingCorp(row) {
+function reportingCorp(row){const name=reportingCorpBase(row);return name==='국내 사업군 미확인'?'국내 추정·조정':name}
+function reportingCorpBase(row) {
   const domestic=row.market==='Domestic'||row.country==='대한민국'||row.country==='한국';
   if(domestic){
     if(row.business==='사업군 미확인')return '국내 사업군 미확인';
@@ -2408,7 +2412,7 @@ function wholeCorpSalesBreakdown(rows, total) {
     const ordered = order.map(name=>byName.get(name) || {name,sales:0,qty:0});
     ordered.push(...metrics.filter(item=>!order.includes(item.name)));
     return insightList('법인·사업군별 실적',ordered,total,ordered.length,!dentalSalesScope(rows))
-      + insightList('국가별 실적',groupedMetrics(rows,row=>row.country),total,15,!dentalSalesScope(rows));
+      + insightList('국가별 실적',groupedMetrics(rows,row=>displayCountry(row.country)),total,15,!dentalSalesScope(rows));
   }
   const regions = entity === 'GAI' ? ['US','LATAM'] : entity === 'GEG' ? ['Europe','Russia'] : ['직판','GC','Morita'];
   const regionOf = row => {
@@ -2429,7 +2433,7 @@ function wholeCorpSalesBreakdown(rows, total) {
   });
   ordered.push(...metrics.filter(item => !order.includes(item.name)));
   return insightList(entity+' 구분별 실적',ordered,total,ordered.length,!dentalSalesScope(rows))
-    + insightList('국가별 실적',groupedMetrics(rows,row=>row.country),total,15,!dentalSalesScope(rows));
+    + insightList('국가별 실적',groupedMetrics(rows,row=>displayCountry(row.country)),total,15,!dentalSalesScope(rows));
 }
 function showReportQuantity() {
   return state.reportPerspective!=='corp';
@@ -2513,14 +2517,14 @@ function actualInsightList(title, rows, group, total) {
 function displayCustomer(r){const c=String(r.reportingCustomer||r.customer||'미확인').trim();return/^Genoray\s+/i.test(c)?`법인 내부거래 (${c})`:c}
 function publicSalesBreakdown(rows,total) {
   if(state.reportMode==='history'){
-    rows=rows.filter(row=>reportingCorp(row)!=='국내 사업군 미확인');
+    rows=rows.filter(row=>reportingCorpBase(row)!=='국내 사업군 미확인');
   }
   return actualInsightList('법인별 실적',rows,reportingCorp,total)
     + actualInsightList('제품군별 구성',rows,reportProductGroup,total);
 }
-function showInsight(title){const rows=detailTransactions(),sales=sum(rows),countries=new Set(rows.map(r=>r.country).filter(x=>x&&x!=='미확인')).size,customers=new Set(rows.map(displayCustomer).filter(x=>x&&x!=='미확인')).size;insightTitle.textContent=title;insightSummary.innerHTML=`<div><span>매출액</span><strong>${eok(sales)} ${amountUnit()}</strong></div>${salesQuantityMarkup(rows)}<div><span>국가</span><strong>${fmt(countries)}개</strong></div><div><span>판매처</span><strong>${fmt(customers)}개</strong></div>`;insightBody.innerHTML=rows.some(row=>row.publicAggregate)?publicSalesBreakdown(rows,sales):wholeCorpSalesBreakdown(rows,sales)??(actualInsightList('지역 구분',rows,salesRegion,sales)+actualInsightList('국가별 구성',rows,r=>r.country,sales)+actualInsightList('판매처 구성',rows,displayCustomer,sales)+actualInsightList('제품군별 구성',rows,reportProductGroup,sales));insightModal.classList.add('open');insightModal.setAttribute('aria-hidden','false')}
+function showInsight(title){const rows=detailTransactions(),sales=sum(rows),countries=new Set(rows.map(r=>displayCountry(r.country)).filter(x=>x&&x!=='미확인')).size,customers=new Set(rows.map(displayCustomer).filter(x=>x&&x!=='미확인')).size;insightTitle.textContent=title;insightSummary.innerHTML=`<div><span>매출액</span><strong>${eok(sales)} ${amountUnit()}</strong></div>${salesQuantityMarkup(rows)}<div><span>국가</span><strong>${fmt(countries)}개</strong></div><div><span>판매처</span><strong>${fmt(customers)}개</strong></div>`;insightBody.innerHTML=rows.some(row=>row.publicAggregate)?publicSalesBreakdown(rows,sales):wholeCorpSalesBreakdown(rows,sales)??(actualInsightList('지역 구분',rows,salesRegion,sales)+actualInsightList('국가별 구성',rows,r=>displayCountry(r.country),sales)+actualInsightList('판매처 구성',rows,displayCustomer,sales)+actualInsightList('제품군별 구성',rows,reportProductGroup,sales));insightModal.classList.add('open');insightModal.setAttribute('aria-hidden','false')}
 function targetTransactions(period){return targetRows.filter(r=>rowInPeriod(r,period)&&segmentMatches(r)&&territoryMatches(r)&&modelMatches(r)&&state.filters.tenders.includes(tenderType(r)))}
-function showTargetInsight(period,title){const p=executiveTargetPeriod(),matches=period==='cum'?p.cumulative:p.selected,rows=targetRows.filter(matches),goal=sum(rows),actual=sum(state.rows.filter(matches)),gap=goal-actual,achievement=goal?actual/goal*100:0;insightTitle.textContent=title;insightSummary.innerHTML=`<div><span>목표금액</span><strong>${eok(goal)} ${amountUnit()}</strong></div><div><span>실적</span><strong>${eok(actual)} ${amountUnit()}</strong></div><div><span>${gap>=0?'부족금액':'초과금액'}</span><strong>${eok(Math.abs(gap))} ${amountUnit()}</strong></div><div><span>달성률</span><strong>${goal?achievement.toFixed(1)+'%':'목표 미등록'}</strong></div>`;insightBody.innerHTML=insightList('법인별 목표',groupedMetrics(rows,reportingCorp),goal)+insightList('국가별 목표',groupedMetrics(rows,r=>r.country),goal)+insightList('거래처별 목표',groupedMetrics(rows,displayCustomer),goal)+insightList('제품군별 목표',groupedMetrics(rows,reportProductGroup),goal,Infinity,false);insightModal.classList.add('open');insightModal.setAttribute('aria-hidden','false')}
+function showTargetInsight(period,title){const p=executiveTargetPeriod(),matches=period==='cum'?p.cumulative:p.selected,rows=targetRows.filter(matches),goal=sum(rows),actual=sum(state.rows.filter(matches)),gap=goal-actual,achievement=goal?actual/goal*100:0;insightTitle.textContent=title;insightSummary.innerHTML=`<div><span>목표금액</span><strong>${eok(goal)} ${amountUnit()}</strong></div><div><span>실적</span><strong>${eok(actual)} ${amountUnit()}</strong></div><div><span>${gap>=0?'부족금액':'초과금액'}</span><strong>${eok(Math.abs(gap))} ${amountUnit()}</strong></div><div><span>달성률</span><strong>${goal?achievement.toFixed(1)+'%':'목표 미등록'}</strong></div>`;insightBody.innerHTML=insightList('법인별 목표',groupedMetrics(rows,reportingCorp),goal)+insightList('국가별 목표',groupedMetrics(rows,r=>displayCountry(r.country)),goal)+insightList('거래처별 목표',groupedMetrics(rows,displayCustomer),goal)+insightList('제품군별 목표',groupedMetrics(rows,reportProductGroup),goal,Infinity,false);insightModal.classList.add('open');insightModal.setAttribute('aria-hidden','false')}
 function closeInsight(){insightModal.classList.remove('open');insightModal.setAttribute('aria-hidden','true')}
 function detailRows(){const groupedRows=new Map;detailTransactions().forEach(r=>{const product=reportingProduct(r)||'미분류',tender=tenderType(r),business=r.business||'기타',productGroup=detailProductGroup(r),key=`${business}\t${productGroup}\t${product}\t${tender}`,item=groupedRows.get(key)||{business,productGroup,product,tender,transactions:0,qty:0,krw:0,sales:0};item.transactions++;item.qty+=money(r.qty);item.krw+=money(r.krw);item.sales+=val(r);groupedRows.set(key,item)});let rows=[...groupedRows.values()],q=normalize(state.detailSearch);if(state.detailTender!=='ALL')rows=rows.filter(r=>r.tender===state.detailTender);if(q)rows=rows.filter(r=>normalize(`${r.business} ${r.productGroup} ${r.product} ${r.tender}`).includes(q));const{key,direction}=state.detailSort,factor=direction==='asc'?1:-1,numeric=['transactions','qty','krw','sales'].includes(key);return rows.sort((a,b)=>{const primary=numeric?Number(a[key]||0)-Number(b[key]||0):String(a[key]||'').localeCompare(String(b[key]||''),'ko',{numeric:true,sensitivity:'base'});return primary?primary*factor:String(a.product).localeCompare(String(b.product),'ko',{numeric:true})})}
 function renderDetails(){const quantity=showReportQuantity();if(!quantity&&state.detailSort.key==='qty')state.detailSort={key:'sales',direction:'desc'};const transactions=detailTransactions(),rows=detailRows(),periodLabel=state.detailFilter?.period==='cum'?'누계':(state.detailFilter?.month?state.detailFilter.month+'월':state.filters.month==='ALL'?'전체':state.filters.month+'월'),dimensionLabel=state.detailFilter?.dimension?.value,basePeriod=state.filters.periodMode==='CUSTOM'||state.filters.years.length>1?selectedPeriodLabel():`${state.filters.year}년 ${periodLabel}`,totalSales=rows.reduce((s,r)=>s+r.sales,0),privateSales=rows.filter(r=>r.tender==='Private').reduce((s,r)=>s+r.sales,0),tenderSales=rows.filter(r=>r.tender==='Tender').reduce((s,r)=>s+r.sales,0);activeCondition.textContent=state.detailFilter?`${basePeriod}${state.detailFilter.market?' / '+state.detailFilter.market:''}${dimensionLabel?' / '+dimensionLabel:''}`:'현재 대시보드 조건';detailSummary.innerHTML=`<div><span>모델 수</span><strong>${fmt(new Set(rows.map(r=>r.product)).size)}개</strong></div>${quantity?`<div><span>판매수량</span><strong>${fmt(rows.reduce((s,r)=>s+r.qty,0))}대</strong></div>`:''}<div><span>Private 매출</span><strong>${fmt(privateSales)} ${state.filters.currency}</strong></div><div><span>Tender 매출</span><strong>${fmt(tenderSales)} ${state.filters.currency}</strong></div><div><span>전체 매출</span><strong>${fmt(totalSales)} ${state.filters.currency}</strong></div>`;const cols=[['rank','순위'],['business','사업영역'],['productGroup','제품군'],['product','모델'],['tender','Private/Tender 구분'],['transactions','거래건수'],['qty','판매수량'],['sales',`매출액 (${state.filters.currency})`],['share','비중']].filter(([key])=>quantity||key!=='qty'),labels=Object.fromEntries(cols);detailHead.innerHTML=cols.map(([k,label])=>k==='rank'||k==='share'?`<th>${label}</th>`:k==='tender'?`<th><select id="detailTenderFilter" class="detail-header-filter" aria-label="Private/Tender 구분 필터"><option value="ALL" ${state.detailTender==='ALL'?'selected':''}>전체</option><option value="Private" ${state.detailTender==='Private'?'selected':''}>Private</option><option value="Tender" ${state.detailTender==='Tender'?'selected':''}>Tender</option></select></th>`:`<th><button class="sort-button${state.detailSort.key===k?' active':''}" data-sort="${k}" aria-label="${label} 정렬">${label}<span>${state.detailSort.key===k?(state.detailSort.direction==='asc'?'▲':'▼'):''}</span></button></th>`).join('');detailHead.querySelectorAll('[data-sort]').forEach(button=>button.onclick=()=>{const key=button.dataset.sort;state.detailSort={key,direction:state.detailSort.key===key&&state.detailSort.direction==='desc'?'asc':'desc'};state.page=1;renderDetails()});detailTenderFilter.onchange=()=>{state.detailTender=detailTenderFilter.value;state.page=1;renderDetails()};detailSortStatus.textContent=`정렬 기준: ${labels[state.detailSort.key]||'매출액'} ${state.detailSort.direction==='asc'?'오름차순':'내림차순'}`;const pages=Math.max(1,Math.ceil(rows.length/state.pageSize));state.page=Math.min(state.page,pages);const pageRows=rows.slice((state.page-1)*state.pageSize,state.page*state.pageSize);detailBody.innerHTML=pageRows.map((r,i)=>`<tr><td class="num">${(state.page-1)*state.pageSize+i+1}</td><td>${esc(r.business)}</td><td>${esc(r.productGroup)}</td><td><b>${esc(r.product)}</b></td><td><span class="sales-type ${r.tender.toLowerCase()}">${esc(tenderLabel(r.tender))}</span></td><td class="num">${fmt(r.transactions)}</td>${quantity?`<td class="num">${fmt(r.qty)}</td>`:''}<td class="num">${fmt(r.sales)}</td><td class="num">${totalSales?(r.sales/totalSales*100).toFixed(1):'0.0'}%</td></tr>`).join('')||`<tr><td colspan="${cols.length}">해당 조건의 모델 판매실적이 없습니다.</td></tr>`;detailCount.textContent=`모델별 실적 ${fmt(rows.length)}건 / 원장 거래 ${fmt(transactions.length)}건`;pageInfo.textContent=`${state.page} / ${pages}`;prevPage.disabled=state.page<=1;nextPage.disabled=state.page>=pages}
@@ -2993,7 +2997,6 @@ function targetProgressSection(actualRows,goalRows,period){
   const priorByCorp=priorAmounts(prior,overviewCorporation);
   const names=[...new Set([...actualByCorp.keys(),...goalByCorp.keys()])].filter(name=>!isOtherLabel(name)).sort(compareCorporations);
   const corporationItems=names.length?corporationHierarchy(names,(name,keys,level,children)=>{
-    if(name==='국내 사업군 미확인')return '';
     const total=values=>keys.reduce((n,key)=>n+(values.get(key)||0),0);
     const action=children||level===0?null:`showCorporationSalesDetail(${JSON.stringify(name)},'${period}')`;
     const row=achievementBar(name,total(actualByCorp),total(goalByCorp),action,total(priorByCorp),{expandable:!!children,level});
@@ -3091,7 +3094,7 @@ function showCorporationSalesDetail(name,period,cArmContribution=false) {
   const rows=state.rows.filter(row=>periodMatches(row)&&belongs(row));
   const source=state.rows.some(row=>row.publicAggregate)?publicCountryRows:state.rows;
   const countryScope=source.filter(belongs);
-  const known=new Set(countryScope.map(row=>row.country).filter(country=>country&&country!=='미확인'));
+  const known=new Set(countryScope.map(row=>displayCountry(row.country)).filter(country=>country&&country!=='미확인'));
   const multiCountry=!name.startsWith('국내')&&(/^(?:GK-|Europe |LATAM )/i.test(name)||known.size>1);
   const model=row=>row.publicAggregate&&!row.model?'기타 모델·항목':reportingProduct(row);
   const group=multiCountry&&!cArmContribution?reportProductGroup:model;
@@ -3107,7 +3110,7 @@ function showCorporationSalesDetail(name,period,cArmContribution=false) {
   insightSummary.innerHTML=(point?`<div><span>목표</span><strong>${goal?eok(goal)+' '+amountUnit():'목표 미등록'}</strong></div><div><span>실적</span><strong>${eok(actual)} ${amountUnit()}</strong></div><div><span>진척률</span>${progressMarkup(actual,goal)}</div>`:'')
     +`<div><span>전년 동일기간 대비</span>${growthMarkup(actual,sum(prior))}</div>`;
   insightBody.innerHTML=corporationSalesList(group===model?'모델별 구성':'제품군별 구성',dimensions,true,!showCountries,cArmContribution?null:priorAmounts(prior,group))
-    +(showCountries?corporationSalesList('국가별 매출액',groupedMetrics(countryScope.filter(periodMatches),row=>row.country),false,false,priorAmounts(countryScope.filter(prevMatch),row=>row.country)):'');
+    +(showCountries?corporationSalesList('국가별 매출액',groupedMetrics(countryScope.filter(periodMatches),row=>displayCountry(row.country)),false,false,priorAmounts(countryScope.filter(prevMatch),row=>displayCountry(row.country))):'');
   insightModal.classList.add('open');
   insightModal.setAttribute('aria-hidden','false');
 }
@@ -3169,16 +3172,16 @@ function headlineGoalActualBreakdown(rows,goals,countryRows,cumulative,prior,cou
   const corporationSection=performanceTable('법인별','법인',rows.filter(isAllocated),ordinaryGoals,
     overviewCorporation,compareCorporations,Infinity,[],null,prior.filter(isAllocated));
   return '<div class="executive-popup-pair">'+monthSection+corporationSection+'</div>'
-    +performanceTable('국가별','국가',countryRows,ordinaryGoals,row=>row.country,null,15,[],null,countryPrior)
+    +performanceTable('국가별','국가',countryRows,ordinaryGoals,row=>displayCountry(row.country),null,15,[],null,countryPrior)
     +productGroupPerformance(rows,productGoals,prior,false,annualGoal);
 }
 function headlineActualBreakdown(rows,countryRows,total,cumulative,prior,countryPrior){
   const comparison=cumulative?'전년 누계 대비':'전년 동일기간 대비';
   const months=groupedMetrics(rows,row=>row.month+'월').sort((a,b)=>parseInt(a.name,10)-parseInt(b.name,10));
   const monthSection=cumulative?insightList('월별 실적',months,total,12,!dentalSalesScope(rows),priorAmounts(prior,row=>row.month+'월'),'전년 동월 대비'):'';
-  const countries=groupedMetrics(countryRows,row=>row.country);
+  const countries=groupedMetrics(countryRows,row=>displayCountry(row.country));
   const countrySection=insightList('국가별 실적',countries,sum(countryRows),15,
-    !rows.some(row=>row.publicAggregate)&&!dentalSalesScope(countryRows),priorAmounts(countryPrior,row=>row.country),comparison);
+    !rows.some(row=>row.publicAggregate)&&!dentalSalesScope(countryRows),priorAmounts(countryPrior,row=>displayCountry(row.country)),comparison);
   return monthSection+insightList('법인별 실적',groupedMetrics(rows,reportingCorp),total,Infinity,!dentalSalesScope(rows),priorAmounts(prior,reportingCorp),comparison)+countrySection
     +insightList('제품군별 실적',overviewMetrics(rows,overviewProductGroup),total,Infinity,!dentalSalesScope(rows),priorAmounts(prior,overviewProductGroup),comparison);
 }
@@ -3194,13 +3197,13 @@ function showCorpPerformance(rows, goals, caption, showGoals=state.reportMode===
     ? [['목표',goals.length?eok(goal)+' '+amountUnit():'목표 미등록'],['실적',eok(actual)+' '+amountUnit()],
        ['달성률',goal?((actual/goal)*100).toFixed(1)+'%':'목표 미등록'],['차이',goals.length?eok(actual-goal)+' '+amountUnit():'—'], ...salesQuantityCards(rows).filter(([label])=>label!=='판매수량')]
     : [['실적',eok(actual)+' '+amountUnit()],...salesQuantityCards(rows),
-       ['국가',fmt(new Set(countryRows.map(row=>row.country).filter(country=>country&&country!=='미확인')).size)+'개'],
+       ['국가',fmt(new Set(countryRows.map(row=>displayCountry(row.country)).filter(country=>country&&country!=='미확인')).size)+'개'],
        ['모델',fmt(new Set(rows.map(reportingProduct)).size)+'개']];
   if(priorRows)cards.push(['전년 동일기간 대비',growthText(growthRate(actual,sum(priorRows)))]);
   insightSummary.innerHTML = cards.map(([label,value])=>`<div><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('');
   insightBody.innerHTML = breakdown?breakdown(actual):rows.some(row=>row.publicAggregate)?publicSalesBreakdown(rows,actual):wholeCorpSalesBreakdown(rows,actual) ?? (isAll
-    ? actualInsightList('법인별 비중',rows,reportingCorp,actual)+actualInsightList('국가별 비중',rows,row=>row.country,actual)
-    : actualInsightList('국가별 비중',rows,row=>row.country,actual)+actualInsightList('제품군별 비중',rows,reportProductGroup,actual));
+    ? actualInsightList('법인별 비중',rows,reportingCorp,actual)+actualInsightList('국가별 비중',rows,row=>displayCountry(row.country),actual)
+    : actualInsightList('국가별 비중',rows,row=>displayCountry(row.country),actual)+actualInsightList('제품군별 비중',rows,reportProductGroup,actual));
   insightModal.classList.add('open');
   insightModal.setAttribute('aria-hidden','false');
 }
@@ -3261,7 +3264,6 @@ function targetPeriodTable(year,month) {
     return `<b role="cell">${goal===null?'미등록':amount(goal)}</b><b role="cell">${amount(sales)}</b><b role="cell" class="${performanceTone(rate,100)}">${rate===null?'—':rate.toFixed(1)+'%'}</b><span role="cell">${growthMarkup(sales,previous)}</span>`;
   };
   const render=(name,keys,level,children)=>{
-    if(corporation&&name==='국내 사업군 미확인')return '';
     const row=`<div class="corporation-period-row" role="row"><span role="cell" style="padding-inline-start:${level*14}px">${children?'<span class="corporation-period-caret" aria-hidden="true">▸</span>':''}${esc(name)}</span>${datasets.map(period=>cells(period,keys)).join('')}</div>`;
     return children?`<details class="corporation-tree"><summary>${row}</summary>${children}</details>`:row;
   };
@@ -3526,7 +3528,7 @@ function hideUnneededHistoricalRankings(){
   if(!grid)return;
   const rows=historicalRows('month');
   const hasEntities=new Set(rows.map(reportingCorp).filter(name=>name&&name!=='미확인')).size>1;
-  const hasCountries=new Set(rows.map(row=>row.country).filter(name=>name&&name!=='미확인')).size>1;
+  const hasCountries=new Set(rows.map(row=>displayCountry(row.country)).filter(name=>name&&name!=='미확인')).size>1;
   if(!hasEntities&&!hasCountries){
     section.remove();
     const next=document.querySelector('#productBreakdown .dashboard-section-title span');
@@ -3844,7 +3846,7 @@ window.SALES_APP_MANUAL = [
     };
     if(plan.operation==='year_drivers'){
       if(years.length!==2)return '비교할 두 연도를 알려주시면 같은 기간의 실적 차이를 계산할 수 있습니다.';
-      const dimensionKeys={entity:reportingCorp,country:row=>row.country||'미확인',customer:displayCustomer,model:modelLabel,group:businessSegment};
+      const dimensionKeys={entity:reportingCorp,country:row=>displayCountry(row.country)||'미확인',customer:displayCustomer,model:modelLabel,group:businessSegment};
       const scope=[...plan.entities,...plan.countries,...plan.customers,...plan.models,...plan.groups].filter(value=>value!=='ALL').join(' · ')||'전사';
       return explainYearComparison([...years].sort((a,b)=>a-b),plan.question||'',{
         scopeMatches,months,scope,byQuantity:plan.byQuantity,basis:plan.basis,
@@ -3864,7 +3866,7 @@ window.SALES_APP_MANUAL = [
     const totals=rows=>({money:targetOnly?sum(rows,'krw'):querySales(rows,plan.basis),qty:sum(rows,'qty')});
     const labels={
       total:()=>'합계',year:r=>r.year+'년',month:r=>r.year+'년 '+r.month+'월',
-      entity:reportingCorp,country:r=>r.country||'미확인',customer:displayCustomer,model:modelLabel,group:r=>modelSegment(r)
+      entity:reportingCorp,country:r=>displayCountry(r.country)||'미확인',customer:displayCustomer,model:modelLabel,group:r=>modelSegment(r)
     };
     const by=labels[dimension]||labels.total;
     const buckets=[...Map.groupBy(series,by)].map(([label,rows])=>({label,...totals(rows)}));
