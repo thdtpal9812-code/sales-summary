@@ -1211,7 +1211,7 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
       </div>
     </section>
     <section id="otherSales" class="view" aria-label="기타매출 입력"><div class="settings-grid"><article class="mapping-card">
-          <div class="mapping-head"><div><h3>2026년 기타매출 실적</h3><p>2026년 12월 4일 기타매출 원장 기준입니다. 11월에는 승인 미완료 금액이 포함되어 있습니다. 수정값은 이 브라우저에 저장됩니다.</p></div></div>
+          <div class="mapping-head"><div><h3>2026년 기타매출 실적</h3><p>1~9월은 2026년 12월 4일 기타매출 원장, 10~11월은 실적회의 자료 기준입니다. 수정값은 이 브라우저에 저장됩니다.</p></div></div>
           <form id="otherSalesForm" class="mapping-form"><label>월<select id="otherSalesMonth"></select></label><label>실적 (원)<input id="otherSalesAmount" type="number" step="1" placeholder="비워 두면 미입력"></label><button class="button primary" type="submit">저장</button></form>
           <p>연간 목표 58.1억 원 · 선택 월 목표 <strong id="otherSalesMonthTarget"></strong></p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
             <button id="otherSalesImportButton" class="button primary" type="button">기타매출 엑셀 불러오기</button>
@@ -1516,7 +1516,9 @@ const otherSalesStorageKey='genoray.other-sales.actual.2026';
 // Jan–Sep ledger actuals; Q4 apportions the remainder of the approved second-plan annual estimate.
 const importedOtherSalesActuals={
   1:502124500,2:483921091,3:570857786,4:670175665,5:392264181,6:577697254,
-  7:630762607,8:570220130,9:572803694,10:44148606,11:44148606
+  7:630762607,8:570220130,9:572803694,
+  // 10·11월은 실적회의 자료(TS+기타) 기준 실적: 10월 2.6억(11월 자료 누계 42.3억 − 1~9월 39.7억), 11월 4.2억
+  10:260000000,11:420000000
 };
 // 내장 원장은 2026년 1~11월 실적까지만 사용합니다(12월 추정치 제외).
 const embeddedActualCutoff={year:2026,month:11};
@@ -3121,9 +3123,9 @@ function showAnnualProductDetail({year:reportYear,goals,rows,prior,periodLabel,a
     plannedRows.add(otherGoal);
     tableGoals.push(otherGoal);
   }
-  const hasPendingOther=rows.some(row=>row.companyOtherSales&&row.year===2026&&row.month>=11);
+  const hasPendingOther=rows.some(row=>row.companyOtherSales&&row.year===2026&&row.month>=10);
   insightBody.innerHTML=productGroupPerformance(rows,tableGoals,prior,rateLabel,historicalGoal??undefined)
-    +(hasPendingOther?'<p class="other-sales-source" style="grid-column:1/-1;margin:0;color:#5c6672;font-size:13px">기타매출은 2026년 12월 4일 원장 기준이며, 11월에는 승인 미완료 금액이 포함되어 있습니다.</p>':'');
+    +(hasPendingOther?'<p class="other-sales-source" style="grid-column:1/-1;margin:0;color:#5c6672;font-size:13px">기타매출 1~9월은 2026년 12월 4일 원장, 10~11월은 실적회의 자료 기준입니다.</p>':'');
   insightModal.classList.add('open');
   insightModal.setAttribute('aria-hidden','false');
 }
