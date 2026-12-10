@@ -3850,7 +3850,7 @@ window.SALES_APP_MANUAL = [
     "챗봇 질문하기",
     "떠 있는 ‘챗봇’ 버튼을 누르고 질문을 적으세요.",
     [
-      "질문에 기간을 쓰면 해당 기간을 사용합니다. 기간을 쓰지 않은 새 질문의 기본값은 전체 기간입니다.",
+      "질문에 기간을 쓰면 해당 기간을 사용합니다. 연도를 쓰지 않으면 화면에서 선택한 연도를 기준으로 계산합니다. 전 기간이 필요하면 “전체 기간”이라고 적어 주세요.",
       "예를 들어 “국내 Dental 매출이 가장 높은 해는?” 또는 “원장 엑셀은 어디서 받아?”라고 질문할 수 있습니다.",
       "‘보내기’를 누르면 답변이 표시됩니다. 창을 닫으려면 오른쪽 위 ×를 누릅니다."
     ]
@@ -3875,7 +3875,7 @@ window.SALES_APP_MANUAL = [
       "매출액과 판매 수량은 원장의 별도 값입니다. 금액 행을 수량으로 환산하지 않습니다.",
       "달성률은 해당 기간 실적을 해당 기간 목표로 나눕니다. 진척률은 누계 실적을 연간 목표로 나눕니다.",
       "전년 대비는 같은 월을 비교합니다. 매출이 가장 높은 시점을 물으면 매출액 순위를 사용합니다.",
-      "챗봇은 새 질문에 기간이 없으면 전체 기간을 사용합니다. 앞 질문을 이어 묻는 경우에는 그때 적용한 조건을 이어갈 수 있습니다."
+      "챗봇은 새 질문에 연도가 없으면 화면에서 선택한 연도를, 환율은 화면에서 선택한 환율 기준을 사용합니다. 앞 질문을 이어 묻는 경우에는 그때 적용한 조건을 이어갈 수 있습니다."
     ]
   ],
   [
@@ -3995,6 +3995,7 @@ window.SALES_APP_MANUAL = [
       return true;
     };
     if(plan.operation==='year_drivers'){
+      if(years.length<2){const base=years[0]||Number(state.filters.year)||embeddedActualCutoff.year;years.splice(0,years.length,base-1,base);}
       if(years.length!==2)return '비교할 두 연도를 알려주시면 같은 기간의 실적 차이를 계산할 수 있습니다.';
       const dimensionKeys={entity:reportingCorp,country:row=>displayCountry(row.country)||'미확인',customer:displayCustomer,model:modelLabel,group:businessSegment};
       const scope=[...plan.entities,...plan.countries,...plan.customers,...plan.models,...plan.groups].filter(value=>value!=='ALL').join(' · ')||'전사';
@@ -4023,7 +4024,7 @@ window.SALES_APP_MANUAL = [
     const ranks=plan.operation==='ranking'||plan.top===1;
     if(['month','year'].includes(dimension)&&!ranks)buckets.sort((a,b)=>a.label.localeCompare(b.label,'ko',{numeric:true}));
     else buckets.sort((a,b)=>plan.byQuantity?b.qty-a.qty:b.money-a.money);
-    const count=Math.max(1,Math.min(30,Number(plan.top)||10));
+    const count=['month','year'].includes(dimension)&&!ranks?Math.min(60,buckets.length):Math.max(1,Math.min(30,Number(plan.top)||10));
     const total=totals(series);
     const queryYears=[...new Set(years)].sort((a,b)=>a-b);
     const consecutiveYears=queryYears.length>1&&queryYears.at(-1)-queryYears[0]+1===queryYears.length;
@@ -4084,6 +4085,14 @@ window.SALES_APP_MANUAL = [
         output.push('목표와 실적이 함께 등록된 기간('+samePeriodLabel+', '+comparisonMonths.size+'개월) · 목표 '+formatMoney(samePeriodGoal)+', 실적 '+formatMoney(samePeriodActual)+', 달성률 '+(samePeriodActual/samePeriodGoal*100).toFixed(1)+'%');
       }
     }
+    if(plan.remaining&&years.length===1){
+      const annualGoal=sum(targetRows.filter(row=>row.year===years[0]&&scopeMatches(row)),'krw');
+      if(annualGoal){
+        const done=querySales(series,plan.basis),left=annualGoal-done;
+        output.push(years[0]+'년 연간 목표 '+formatMoney(annualGoal)+' · 누계 실적 '+formatMoney(done)+' · 진척률 '+(done/annualGoal*100).toFixed(1)+'%');
+        output.push(left>0?'연간 목표까지 남은 금액은 '+formatMoney(left)+'입니다.':'연간 목표를 '+formatMoney(-left)+' 초과 달성했습니다.');
+      }
+    }
     if(plan.lastYear&&!targetOnly){
       const covered = new Set(series.map(r=>r.year*12+r.month));
       const prior=state.rows.filter(row=>windowMatches(row,1)&&covered.has((row.year+1)*12+row.month)&&scopeMatches(row));
@@ -4092,6 +4101,7 @@ window.SALES_APP_MANUAL = [
       const currentTotal=totals(series.filter(row=>comparable.has(row.year*12+row.month)));
       output.push(priorTotal.money?'전년 동일 기간 '+formatMoney(priorTotal.money)+' · '+((currentTotal.money/priorTotal.money-1)*100).toFixed(1)+'%':'전년 동일 기간 비교값이 없습니다.');
     }
+    if(plan.defaultYear)output.push('기간 · 질문에 연도가 없어 화면에서 선택한 '+queryYears[0]+'년 기준으로 계산했습니다. 다른 연도는 “2025년 …”처럼 적어 주세요.');
     output.push('출처 · '+(targetOnly?'등록 목표':'매출원장'+(plan.goal?' 및 등록 목표':'')+' · '+salesBasis(plan.basis)));
     return output.join('\n');
   }
@@ -4132,6 +4142,11 @@ window.SALES_APP_MANUAL = [
         '같은 기간 '+metric+'은 '+(delta>0?later:earlier)+'년이 '+amount(Math.abs(delta))+' 더 높았습니다.',
       earlier+'년 '+amount(before)+' · '+later+'년 '+amount(after)+'\n비교 기간 · 두 해 모두 '+period
     ];
+    if(!options.byQuantity&&(options.scope||'전사')==='전사'){
+      const otherSales=year=>state.rows.filter(row=>row.year===year&&row.market==='Company'&&(!options.months?.length||options.months.includes(row.month)));
+      const missing=[earlier,later].filter(year=>otherSales(year).length&&!otherSales(year===earlier?later:earlier).length);
+      if(missing.length)list[1]+='\n기타매출('+missing.map(year=>year+'년 '+(otherSales(year).reduce((t,row)=>t+actualKrw(row,options.basis||'actual'),0)/1e8).toFixed(1)+'억 원').join(', ')+')은 다른 해에 없어 비교에서 제외했습니다.';
+    }
     function addContributors(label,key){
       const groups=[...Map.groupBy(selected,key)].map(([name,rows])=>{
         const [prior,current]=byYear(rows);
@@ -4407,7 +4422,7 @@ window.SALES_APP_MANUAL = [
       }
       if(query.inherit?.includes('years')&&query.inherit?.includes('months')&&context.query?.exactMonths)
         query.exactMonths=context.query.exactMonths;
-      query.basis=requestedBasis(question)||(query.inherit?.length?context.query?.basis:null)||'actual';
+      query.basis=requestedBasis(question)||(query.inherit?.length?context.query?.basis:null)||(state.fxMode==='plan'?'plan':'actual');
       if(query.intent==='help'){
         previousGuide=query.helpTopic;
         return renderGuide(query.helpTopic);
@@ -4427,6 +4442,15 @@ window.SALES_APP_MANUAL = [
         const prompt=query.clarification||'어떤 기간이나 항목을 확인할까요?';
         pendingClarification={question,prompt};
         return prompt;
+      }
+      if(/목표\s*까지|남은\s*(?:목표|금액)|잔여\s*목표|얼마\s*(?:더\s*)?남|진척\s*률/.test(question)||context.query?.remaining&&query.inherit?.length&&question.length<=12){
+        if(!/20\d{2}|작년|재작년|올해|금년|지난해/.test(question))query.years=[];
+        query.months=[];query.exactMonths=undefined;query.goal=true;query.remaining=true;query.dimension='total';query.operation='total';
+      }
+      const allPeriods=/전체\s*기간|전\s*기간|역대|모든\s*(?:연도|해|기간)|연도별|해마다|매년|가장\s*(?:높|낮|많|적)은\s*해/.test(question);
+      if(!query.years.length&&!query.exactMonths?.length&&!query.inherit?.includes('years')&&!allPeriods&&query.dimension!=='year'&&query.operation!=='year_drivers'){
+        query.years=[Number(state.filters.year)||embeddedActualCutoff.year];
+        query.defaultYear=true;
       }
       const exactMonths=requestedMonths(question);
       if(!compound&&exactMonths.length===2&&/비교|각각|차이/.test(question)&&!/(?:월\s*(?:부터|~|～|–|—)|월까지)/.test(question)){
