@@ -3033,7 +3033,7 @@ const hiddenCorporationRows=new Set(['국내 추정·조정']);
 const medicalGroupNames=['C-ARM','MAMMO'];
 function productBusinessHierarchy(names,branch){
   const medical=medicalGroupNames.filter(name=>names.includes(name));
-  const dental=productGroupOrder.filter(name=>!medicalGroupNames.includes(name)&&names.includes(name));
+  const dental=dentalReportGroups.filter(name=>names.includes(name));
   const grouped=new Set([...medical,...dental]);
   const parent=(label,keys)=>keys.length?branch(label,keys,0,keys.map(name=>branch(name,[name],1,'')).join('')):'';
   return parent('Medical',medical)+parent('Dental',dental)+names.filter(name=>!grouped.has(name)).map(name=>branch(name,[name],0,'')).join('');
@@ -3237,8 +3237,11 @@ const publicCountryRows=(window.PUBLIC_COUNTRY_TOTALS||[]).map(
       productGroup:group,product:model,currencyName,foreignAmount,forecastSource,tender,sourceOtherSales,domesticContractBasis})).filter(row=>!excludeLedgerOtherActual(row));
 function productGroupPerformance(rows,goals,prior,rateLabel=false,totalGoalOverride){
   const includesOther=goals.some(row=>row.companyOtherSales)||rows.some(row=>row.companyOtherSales);
-  const group=row=>row.companyOtherSales?'기타매출':overviewProductGroup(row);
-  return performanceTable('제품군별','제품군',rows,goals,group,(a,b)=>groupRank(a)-groupRank(b),Infinity,includesOther?['기타매출']:[],null,prior,rateLabel,true,false,totalGoalOverride);
+  const group=row=>{if(row.companyOtherSales)return'기타매출';if(row.productGroup==='신사업'||reportProductGroup(row)==='신사업')return'신사업';const name=overviewProductGroup(row);return name==='기타'?'기타 조정':name};
+  const present=name=>[...rows,...goals].some(row=>group(row)===name&&val(row)!==0);
+  const required=['신사업','기타 조정'].filter(present).concat(includesOther?['기타매출']:[]);
+  const rank=name=>name==='기타 조정'?productGroupOrder.length+1:groupRank(name);
+  return performanceTable('제품군별','제품군',rows,goals,group,(a,b)=>rank(a)-rank(b),Infinity,required,null,prior,rateLabel,true,false,totalGoalOverride);
 }
 function headlineGoalActualBreakdown(rows,goals,countryRows,cumulative,prior,countryPrior,productGoals=goals,annualGoal){
   const monthlyOrder=(a,b)=>parseInt(a,10)-parseInt(b,10);
