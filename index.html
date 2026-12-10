@@ -4699,9 +4699,16 @@ body.report-open{overflow:hidden}
     bullets.push(t.mG?`${M}월 실적 <b class="num">${one(t.mA)}${u}</b>으로 당월 목표 ${one(t.mG)}${u}의 <b class="${rcls(mRate)}">${mRate.toFixed(1)}%</b>를 ${mRate>=100?'달성했습니다':'기록했습니다'}.${mYoy===null?'':` 전년 동월 대비 <b class="${cls(mYoy)}">${pctText(mYoy)}</b>입니다.`}`:`${M}월 실적은 <b class="num">${one(t.mA)}${u}</b>입니다(당월 목표 미등록).${mYoy===null?'':` 전년 동월 대비 <b class="${cls(mYoy)}">${pctText(mYoy)}</b>입니다.`}`);
     if(t.cG)bullets.push(`1~${M}월 누계는 <b class="num">${one(t.cA)}${u}</b>으로 누계 목표의 <b class="${rcls(cRate)}">${cRate.toFixed(1)}%</b>, <b class="${t.cA>=t.cG?'pos':'neg'}">${one(Math.abs(t.cA-t.cG))}${u} ${t.cA>=t.cG?'초과':'미달'}</b>입니다.${cYoy===null?'':` 전년 누계 대비로는 <b class="${cls(cYoy)}">${pctText(cYoy)}</b> ${cYoy>=0?'성장':'감소'}했습니다.`}`);
     const withGoal=d.business.filter(b=>b.cG>0).map(b=>({...b,r:b.cA/b.cG*100})).sort((a,b)=>b.r-a.r);
-    if(withGoal.length>=2){const hi=withGoal[0],lo=withGoal.at(-1);bullets.push(`사업군별 누계 달성률은 <b>${esc(hi.name)}</b> <b class="${rcls(hi.r)}">${hi.r.toFixed(1)}%</b>가 가장 높고, <b>${esc(lo.name)}</b> <b class="${rcls(lo.r)}">${lo.r.toFixed(1)}%</b>${lo.cA<lo.cG?`(${one(lo.cG-lo.cA)}${u} 미달)`:''}가 가장 낮습니다.`)}
     const tops=d.corps.filter(c=>c.level===0&&c.cG>0);
-    if(tops.length)bullets.push('법인별로는 '+tops.map(c=>{const r=c.cA/c.cG*100,y=yoyOf(c.cA,c.cP);return `<b>${esc(c.name)}</b> <b class="${rcls(r)}">${r.toFixed(1)}%</b>${y===null?'':`(전년 대비 ${pctText(y)})`}`}).join(', ')+'입니다.');
+    if(tops.length)bullets.push('누계 달성률은 '+tops.map(c=>{const r=c.cA/c.cG*100,y=yoyOf(c.cA,c.cP);return `<b>${esc(c.name)}</b> <b class="${rcls(r)}">${r.toFixed(1)}%</b>${y===null?'':`(전년 대비 ${pctText(y)})`}`}).join(', ')+'입니다.');
+    // 법인(하위 법인) 기준 요약
+    const corpMin=Math.max(t.cG*0.005,0.5*amountScale());
+    const corpRated=d.leaves.filter(c=>c.cG>=corpMin&&!/신사업/.test(c.name)).map(c=>({...c,r:c.cA/c.cG*100,gap:c.cA-c.cG}));
+    const byRate=[...corpRated].sort((a,b)=>b.r-a.r);
+    if(byRate.length>=2){const hi=byRate[0],lo=byRate.at(-1);bullets.push(`법인별 누계 달성률은 <b>${esc(hi.name)}</b> <b class="${rcls(hi.r)}">${hi.r.toFixed(1)}%</b>가 가장 높고, <b>${esc(lo.name)}</b> <b class="${rcls(lo.r)}">${lo.r.toFixed(1)}%</b>${lo.gap<0?`(${one(-lo.gap)}${u} 미달)`:''}가 가장 낮습니다.`)}
+    const shortCorps=corpRated.filter(c=>c.gap<0).sort((a,b)=>a.gap-b.gap).slice(0,3);
+    const overCorps=corpRated.filter(c=>c.gap>0).sort((a,b)=>b.gap-a.gap).slice(0,2);
+    if(shortCorps.length)bullets.push(`누계 목표 대비 미달 폭이 큰 법인은 ${shortCorps.map(c=>`<b>${esc(c.name)}</b> <b class="neg">${signedAmt(c.gap)}${u}</b>`).join(', ')}입니다.${overCorps.length?` 반면 ${overCorps.map(c=>`<b>${esc(c.name)}</b> <b class="pos">${signedAmt(c.gap)}${u}</b>`).join(', ')}은 목표를 넘었습니다.`:''}`);
     // verdict
     let verdict='';
     if(d.annualGoal){
@@ -4716,6 +4723,7 @@ body.report-open{overflow:hidden}
     const figNote=withMonthGoal.length?`${withMonthGoal.length}개월 중 목표 달성은 ${hits.length?hits.join('·')+' '+hits.length+'개월':'없습'}${hits.length?'입니다':'니다'}.${worst.length?` ${worst.map(w=>`${w.m}월(${w.r.toFixed(1)}%)`).join('과 ')}의 미달 폭이 가장 큽니다.`:''}`:'월별 목표가 등록되지 않았습니다.';
     // KPI 3
     const worstBiz=withGoal.filter(b=>b.cA<b.cG).sort((a,b)=>(a.cA-a.cG)-(b.cA-b.cG))[0];
+    const worstCorp=d.leaves.filter(c=>c.cG>0&&!/신사업/.test(c.name)&&c.cA<c.cG).sort((a,b)=>(a.cA-a.cG)-(b.cA-b.cG))[0];
     const gapV=t.cG?t.cA-t.cG:null;
     // table 1
     const sumOf=(k)=>d.business.reduce((n,b)=>n+b[k],0);
@@ -4732,7 +4740,7 @@ body.report-open{overflow:hidden}
     const tbl2total=top0.length>1?`<tr class="total"><td>${top0.map(c=>c.name).join('+')}</td><td>${one(corpTotal('cG'))}</td><td>${one(corpTotal('cA'))}</td><td>${rateCell(rateOf(corpTotal('cA'),corpTotal('cG')))}</td><td>${yoyCell(yoyOf(corpTotal('cA'),corpTotal('cP')))}</td><td class="gapcol">${one(corpTotal('mA'))}</td></tr>`:'';
     // movers
     const minGoal=Math.max(t.cG*0.005,0.5*amountScale());
-    const cands=[...d.business.map(b=>({...b,name:b.name+' 사업군'})),...d.leaves].filter(c=>c.cG>=minGoal).map(c=>({...c,r:c.cA/c.cG*100,y:yoyOf(c.cA,c.cP)}));
+    const cands=[...d.leaves].filter(c=>!/신사업/.test(c.name)&&c.cG>=minGoal).map(c=>({...c,r:c.cA/c.cG*100,y:yoyOf(c.cA,c.cP)}));
     const seen=new Set(),uniq=c=>{if(seen.has(c.name))return false;seen.add(c.name);return true};
     const up=cands.filter(c=>c.r>=100&&(c.y===null||c.y>=20)).sort((a,b)=>b.r-a.r).filter(uniq).slice(0,4);
     const down=cands.filter(c=>c.r<70||(c.y!==null&&c.y<=-20)).sort((a,b)=>a.r-b.r).filter(uniq).slice(0,4);
@@ -4740,7 +4748,7 @@ body.report-open{overflow:hidden}
     const foot=n=>`<div class="page-foot"><span>GENORAY 매출 실적 보고 · ${Y}년 ${M}월 · 대외비</span><span>${n} / 2</span></div>`;
     const estNote=estIn?`${est.month}월 실적은 추정 원장 기준입니다.`:est&&est.year===Y?`${est.month}월 실적은 추정 원장 기준이며, 이 보고서(${M}월)에는 포함되지 않습니다.`:'';
     return `<section class="rp-page">
-  <header class="cover"><div><div class="eyebrow">GENORAY · SALES REPORT</div><h1>${title}</h1><div class="sub">${esc(scope)} · 목표 대비 실적과 사업군·법인별 현황</div></div>
+  <header class="cover"><div><div class="eyebrow">GENORAY · SALES REPORT</div><h1>${title}</h1><div class="sub">${esc(scope)} · 목표 대비 실적과 법인·사업군별 현황</div></div>
     <table class="meta"><tr><th>보고 기준</th><td>${Y}년 ${M}월 (누계 1~${M}월)${estHere?' <span class="est">· 추정 포함</span>':''}</td></tr>
     <tr><th>범위</th><td>${esc(filterText||scope)}</td></tr>
     <tr><th>통화·환율</th><td>${cur}${fx?' · '+esc(fx):''}</td></tr>
@@ -4751,7 +4759,7 @@ body.report-open{overflow:hidden}
   <div class="kpis">
     <div class="kpi"><div class="k"><span>${M}월 실적</span><span>당월${estHere?' · 추정':''}</span></div><div class="v num">${one(t.mA)}<small>${u}</small></div><div class="d"><span>목표 ${t.mG?one(t.mG):'미등록'}</span>${mRate===null?'':`<span class="tag ${rcls(mRate)}">달성 ${mRate.toFixed(1)}%</span>`}<span class="tag ${mYoy===null?'plain':cls(mYoy)}">전년 ${pctText(mYoy)}</span></div></div>
     <div class="kpi"><div class="k"><span>1~${M}월 누계 실적</span><span>누계</span></div><div class="v num">${one(t.cA)}<small>${u}</small></div><div class="d"><span>목표 ${t.cG?one(t.cG):'미등록'}</span>${cRate===null?'':`<span class="tag ${rcls(cRate)}">달성 ${cRate.toFixed(1)}%</span>`}<span class="tag ${cYoy===null?'plain':cls(cYoy)}">전년 ${pctText(cYoy)}</span></div></div>
-    <div class="kpi"><div class="k"><span>누계 목표 대비 차이</span><span>누계</span></div><div class="v num ${gapV===null?'':gapV>=0?'pos':'neg'}">${gapV===null?'—':signedAmt(gapV)}<small>${u}</small></div><div class="d"><span>${worstBiz?`사업군 중 미달 폭 최대: ${esc(worstBiz.name)} ${signedAmt(worstBiz.cA-worstBiz.cG)}`:'미달 사업군 없음'}</span></div></div>
+    <div class="kpi"><div class="k"><span>누계 목표 대비 차이</span><span>누계</span></div><div class="v num ${gapV===null?'':gapV>=0?'pos':'neg'}">${gapV===null?'—':signedAmt(gapV)}<small>${u}</small></div><div class="d"><span>${worstCorp?`법인 중 미달 폭 최대: ${esc(worstCorp.name)} ${signedAmt(worstCorp.cA-worstCorp.cG)}`:'미달 법인 없음'}</span></div></div>
   </div>
   <h2 class="sec"><span class="no">2</span>월별 실적 추이<small>단위 ${u}</small></h2>
   <figure><figcaption>그림 1. ${Y}년 월별 실적과 당월 목표 (1~${M}월)<span>막대: ${Y}년 실적 · 검은 선: 당월 목표 · 회색 점선: ${Y-1}년 실적</span></figcaption>
@@ -4773,7 +4781,7 @@ body.report-open{overflow:hidden}
       <div class="tblwrap"><table class="rep"><caption>표 2. 법인별 1~${M}월 누계<span>${M}월 실적 병기</span></caption>
       <thead><tr><th>법인</th><th>목표</th><th>실적</th><th>달성률</th><th>전년 대비</th><th class="gapcol">${M}월 실적</th></tr></thead>
       <tbody>${tbl2||'<tr><td colspan="6">해당 법인 실적이 없습니다.</td></tr>'}${tbl2total}</tbody></table></div></div>
-    <div><h2 class="sec" style="margin-top:0"><span class="no">5</span>주요 변동<small>누계 기준 · 달성률 · 전년 대비</small></h2>
+    <div><h2 class="sec" style="margin-top:0"><span class="no">5</span>법인별 주요 변동<small>누계 기준 · 달성률 · 전년 대비</small></h2>
       <p class="callout">목표 100% 이상이면서 전년 대비 +20% 이상인 항목은 상회, 달성률 70% 미만이거나 전년 대비 −20% 이하인 항목은 미달로 골랐습니다.</p>
       <div class="movers"><div class="mv"><h4><i style="background:var(--hit)"></i>상회</h4>${mvList(up,'pos')}</div><div class="mv"><h4><i style="background:var(--neg)"></i>미달</h4>${mvList(down,'neg')}</div></div>
       <div class="notes"><b>주석</b><br>1) 금액은 ${cur} 기준이며, 외화 거래는 화면에서 선택한 환율${fx?'('+esc(fx)+')':''}을 적용했습니다.<br>${estNote?'2) '+estNote+'<br>3) ':'2) '}표시 금액은 소수 첫째 자리에서 반올림하여 합계와 ±0.1 차이가 날 수 있습니다.</div>
