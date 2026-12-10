@@ -1855,8 +1855,13 @@ function ledgerCurrencyAmount(row, code) {
 }
 function planAmount(krw,year,code=state.filters.currency){
   if(code==='KRW')return money(krw);
-  const rate=money(planRateTable[year]?.[code]);
+  const rate=money(planRateTable[year]?.[code])||yearAverageLocalRate(year,code);
   return rate?money(krw)/rate:Number.NaN;
+}
+// 사업계획 환율이 없는 통화(예: TRY)는 그 해 하나은행 월평균 환율의 평균으로 목표를 환산합니다.
+function yearAverageLocalRate(year,code){
+  const fx=window.HANA_MONTHLY_FX||{},values=Object.keys(fx).filter(key=>key.startsWith(String(year))).map(key=>money(fx[key]?.[code])).filter(Boolean);
+  return values.length?values.reduce((a,b)=>a+b,0)/values.length:0;
 }
 function actualKrw(row, mode) {
   if(row.publicAggregate)return money(mode==='plan'?row.planKrw??row.krw:row.actualKrw??row.krw);
@@ -2335,6 +2340,11 @@ function targetMonthlyBuckets(year, endMonth) {
     const bucket=months[row.month-1];
     bucket.goal=(bucket.goal??0)+val(row);
   }
+  // 환산할 환율이 없는 통화(예: 계획환율이 없는 TRY 목표)는 그래프가 깨지지 않게 비워 둡니다.
+  for (const bucket of months) {
+    if (!Number.isFinite(bucket.actual)) bucket.actual = 0;
+    if (bucket.goal !== null && !Number.isFinite(bucket.goal)) bucket.goal = null;
+  }
   return months;
 }
 function kpiMeter(actual,goal){
@@ -2684,7 +2694,8 @@ function refreshRateControls(){
       const fxKeys = Object.keys(window.HANA_MONTHLY_FX || {}).sort(), lastFx = fxKeys[fxKeys.length - 1] || '';
       const needsFallback = lastFx && scopedRows.some(row => Number(row.year) * 100 + Number(row.month) > Number(lastFx) && ledgerCurrencyAmount(row, code) === null);
       const fallbackNote = needsFallback ? ` · ${Number(lastFx.slice(4)) % 12 + 1}월 환율 미등록으로 ${Number(lastFx.slice(4))}월 환율 임시 적용` : '';
-      localCurrencyStatus.textContent = code === 'KRW' ? '현지통화 KRW' : `${code} · 원장 외화 우선 · 나머지는 매출월 평균환율${fallbackNote}`;
+      const goalNote = code !== 'KRW' && !money(planRateTable[referenceRateYear()]?.[code]) ? ' · 목표는 계획환율이 없어 연평균 환율로 환산' : '';
+      localCurrencyStatus.textContent = code === 'KRW' ? '현지통화 KRW' : `${code} · 원장 외화 우선 · 나머지는 매출월 평균환율${fallbackNote}${goalNote}`;
     } else {
       localCurrencyStatus.textContent = currencies.size > 1 && available.length ? '표시할 통화를 선택하세요' : '현지통화 또는 적용 환율 미확인 · 원화 표시';
     }
