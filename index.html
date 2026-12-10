@@ -1071,6 +1071,10 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
 #reportView .rp-toolbar .rp-fx{padding:4px 10px;border-radius:999px;background:#fff;color:#18448e;font-weight:700;font-size:12.5px}
 @media(max-width:720px){.fx-basis-badge small{display:none}}
 </style>
+<style id="mobile-tabs">
+@media(max-width:760px){html body nav.tabs{flex-wrap:nowrap!important;gap:6px!important;padding:8px 12px!important}html body nav.tabs .main-report-tab{min-width:0!important;flex:1 1 0;height:44px!important;padding:0 4px!important;font-size:14px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:360px){html body nav.tabs .main-report-tab{font-size:12.5px!important}}
+</style>
 <style id="goal-bar-tone">
 /* 목표 달성 막대: 달성(100% 이상)=파랑, 미달=빨강 */
 .goal-track>i,.pc-track>i,.kpi-meter>b,#reportView .track>i{background:#c23b47!important}
@@ -2040,7 +2044,7 @@ function modelSegment(r){
   if(/STANDARD|\bDVAS\b/.test(text))return'Standard';
   if(/\bP[23]\b|\bPORT\b|PORT-?X|PORTABLE|INTRAORAL\s+X-RAY/.test(text))return'Portable';
   
-  if(/3D|CBCT|GT[- ]?300|PAPAYA\+/.test(text))return'CBCT';
+  if(/3D|CBCT|GT[- ]?300/.test(text))return'CBCT';
   return'PANO';
 }
 const officialModelGroupOrder=['Medical Imaging / C-arm / BELLIGER SERIES','Medical Imaging / C-arm / OSCAR SERIES','Medical Imaging / C-arm / ZEN SERIES','Medical Imaging / C-arm / 과거 및 기타','Medical Imaging / Mammography / HESTIA','Medical Imaging / Mammography / DMX/MX SERIES','Medical Imaging / Mammography / 과거 및 기타','Medical Imaging / ENT','Dental Imaging / GT SERIES','Dental Imaging / PAPAYA SERIES','Dental Imaging / CR SCANNER','Dental Imaging / INTRAORAL X-RAY','Dental Imaging / INTRAORAL SENSOR','Dental Imaging / 과거 및 기타','Veterinary Imaging / VETERA SERIES','기타 제품 및 서비스'];
@@ -3959,6 +3963,11 @@ window.SALES_APP_MANUAL = [
   const requestedBasis=question=>/계획\s*환율/.test(question)?'plan':/실적\s*환율|원장\s*원화|원화금액/.test(question)?'actual':null;
   const salesBasis=basis=>basis==='plan'?'계획환율·원화':'실적환율·원화';
   const querySales=(rows,basis)=>rows.reduce((total,row)=>total+actualKrw(row,basis||'actual'),0);
+  function monthRunsText(list){
+    const ms=[...new Set(list)].sort((a,b)=>a-b),parts=[];
+    for(let i=0;i<ms.length;){let j=i;while(j+1<ms.length&&ms[j+1]===ms[j]+1)j++;parts.push(j-i>=2?ms[i]+'~'+ms[j]:j>i?ms[i]+', '+ms[j]:String(ms[i]));i=j+1;}
+    return parts.join(', ')+'월';
+  }
   function buildSalesAnswer(plan, captureRanking) {
     const arrays=['years','months','entities','countries','customers','models','groups'];
     if(!plan || arrays.some(key=>!Array.isArray(plan[key]))) return '';
@@ -4034,7 +4043,7 @@ window.SALES_APP_MANUAL = [
     const yearText=!queryYears.length?'전체 기간':consecutiveYears?queryYears[0]+'~'+queryYears.at(-1)+'년':queryYears.join(', ')+'년';
     const periodText=plan.exactMonths?.length
       ?plan.exactMonths.map(([year,month])=>year+'년 '+month+'월').join('과 ')
-      :yearText+(months.length?' · '+months.join(', ')+'월':'');
+      :yearText+(months.length?' · '+monthRunsText(months):'');
     const scopeText=explicitEntity?plan.entities.join(', ').replace(/^ALL$/,'전사'):'전사';
     const namedScope=[...plan.countries,...plan.customers,...plan.models,...plan.groups].filter(Boolean).join(', ');
     const scope=periodText+' '+scopeText+(namedScope?' · '+namedScope:'');
@@ -4104,6 +4113,7 @@ window.SALES_APP_MANUAL = [
       const currentTotal=totals(series.filter(row=>comparable.has(row.year*12+row.month)));
       output.push(priorTotal.money?'전년 동일 기간 '+formatMoney(priorTotal.money)+' · '+((currentTotal.money/priorTotal.money-1)*100).toFixed(1)+'%':'전년 동일 기간 비교값이 없습니다.');
     }
+    if(plan.inheritedNote)output.push('이어묻기 · 앞 질문의 조건('+plan.inheritedNote+')을 이어서 적용했습니다. 새로 물으려면 연도·법인을 함께 적어 주세요.');
     if(plan.defaultYear)output.push('기간 · 질문에 연도가 없어 화면에서 선택한 '+queryYears[0]+'년 기준으로 계산했습니다. 다른 연도는 “2025년 …”처럼 적어 주세요.');
     output.push('출처 · '+(targetOnly?'등록 목표':'매출원장'+(plan.goal?' 및 등록 목표':'')+' · '+salesBasis(plan.basis)));
     return output.join('\n');
@@ -4423,6 +4433,12 @@ window.SALES_APP_MANUAL = [
         if(Array.isArray(query.inherit)&&query.inherit.includes(field)&&context.query?.[field]!==undefined)
           query[field]=context.query[field];
       }
+      {const shown=[];const q=context.query||{};
+        if(query.inherit?.includes('entities')&&q.entities?.length&&!q.entities.includes('ALL'))shown.push(q.entities.join(', '));
+        if(query.inherit?.includes('years')&&q.years?.length)shown.push(q.years.join(', ')+'년');
+        if(query.inherit?.includes('groups')&&q.groups?.length)shown.push(q.groups.join(', '));
+        if(query.inherit?.includes('models')&&q.models?.length)shown.push(q.models.join(', '));
+        if(shown.length)query.inheritedNote=shown.join(' · ');}
       if(query.inherit?.includes('years')&&query.inherit?.includes('months')&&context.query?.exactMonths)
         query.exactMonths=context.query.exactMonths;
       query.basis=requestedBasis(question)||(query.inherit?.length?context.query?.basis:null)||(state.fxMode==='plan'?'plan':'actual');
@@ -5147,7 +5163,7 @@ body.report-open{overflow:hidden}
       <div id="sharedPreview"></div>
       <details class="shared-token"><summary>GitHub 접근 토큰 ${localStorage.getItem(TOKEN_KEY)?'(이 브라우저에 저장됨)':'설정'}</summary>
         <ol><li>sales-summary 저장소 협업자 초대를 먼저 수락합니다.</li><li>GitHub 로그인 → 오른쪽 위 프로필 → <b>Settings</b> → 맨 아래 <b>Developer settings</b> → <b>Personal access tokens → Tokens (classic)</b> → <b>Generate new token (classic)</b></li><li>Note: <b>매출보고 업로드</b> · Expiration: <b>90 days</b> · 권한은 <b>public_repo</b> 하나만 체크 (저장소가 비공개라면 <b>repo</b>)</li><li>Generate token → <b>ghp_</b>로 시작하는 토큰을 바로 복사해 아래에 붙여넣기 (창을 닫으면 다시 볼 수 없습니다. 이 브라우저에만 저장됩니다)</li></ol>
-        <div class="row"><input id="ghToken" type="password" autocomplete="off" placeholder="ghp_로 시작하는 토큰"><button type="button" id="ghTokenClear">저장된 토큰 지우기</button></div></details>
+        <div class="row"><input id="ghToken" type="password" autocomplete="off" placeholder="ghp_로 시작하는 토큰"><button type="button" id="ghTokenClear">저장된 토큰 지우기</button></div><p class="token-warn" style="margin:8px 0 0;font-size:12px;color:#b42318">⚠ 토큰은 이 브라우저에 저장됩니다. 공용 PC나 다른 사람 PC에서는 업로드가 끝난 뒤 반드시 ‘저장된 토큰 지우기’를 눌러 주세요. 토큰은 다른 사람에게 보내지 마세요.</p></details>
       <div class="shared-actions"><button type="button" class="primary" id="sharedCommit" disabled>정식 데이터로 저장</button><span id="sharedStatus"></span></div>
       <h3 style="margin-top:16px;font-size:14px">공유 업로드 이력</h3><div id="sharedHistory"><p class="lead">이력을 불러오는 중입니다…</p></div>`;
     card.append(section);
