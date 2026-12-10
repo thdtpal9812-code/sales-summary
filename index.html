@@ -1547,10 +1547,10 @@ function excludeLedgerOtherActual(row){
 }
 const otherSalesYear=2026,otherSalesTargetKrw=5_810_000_000;
 const otherSalesStorageKey='genoray.other-sales.actual.2026';
-// Jan–Sep ledger actuals; Q4 apportions the remainder of the approved second-plan annual estimate.
+// 1~9월은 승인·미승인 기타원장의 '기타' 행(연결) 금액입니다. '기타매출 계'에는 영업 매출이 함께 들어 있어 중복되므로 쓰지 않습니다.
 const importedOtherSalesActuals={
-  1:502124500,2:483921091,3:570857786,4:670175665,5:392264181,6:577697254,
-  7:630762607,8:570220130,9:572803694,
+  1:439013088,2:403120368,3:373638591,4:496870066,5:291046830,6:534232601,
+  7:480396586,8:472958009,9:497360485,
   // 10·11월은 실적회의 자료(TS+기타) 기준 실적: 10월 2.6억(11월 자료 누계 42.3억 − 1~9월 39.7억), 11월 4.2억
   10:260000000,11:420000000
 };
