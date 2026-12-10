@@ -971,8 +971,8 @@ html body .more-menu-list>.active{color:var(--c-clay-deep)!important;font-weight
 html body #assistantLauncher{position:fixed;right:24px;bottom:24px;z-index:70;min-height:52px;padding:0 22px;font-size:15px}
 html body #assistantPanel{position:fixed;right:24px;bottom:88px;z-index:71;margin:0!important;width:min(440px,calc(100vw - 32px));max-height:min(560px,calc(100dvh - 120px))}
 @media(max-width:640px){html body #assistantLauncher{right:14px;bottom:14px;min-height:46px}html body #assistantPanel{right:16px;bottom:72px}}
-html body #assistantLauncher{top:calc(92px + env(safe-area-inset-top,0px));bottom:auto}
-html body #assistantPanel{top:calc(152px + env(safe-area-inset-top,0px));bottom:auto;max-height:min(560px,calc(100dvh - 168px - env(safe-area-inset-top,0px)))}
+html body #assistantLauncher{top:var(--chat-top,92px);bottom:auto}
+html body #assistantPanel{top:calc(var(--chat-top,92px) + 60px);bottom:auto;max-height:min(560px,calc(100dvh - var(--chat-top,92px) - 76px))}
 @media(max-width:640px){html body #assistantLauncher{top:calc(28px + env(safe-area-inset-top,0px))}html body #assistantPanel{top:calc(84px + env(safe-area-inset-top,0px));max-height:calc(100dvh - 100px - env(safe-area-inset-top,0px))}}
 /* ① one-line filter bar */
 html body #dashboard .static-filter-row.fbar{display:flex!important;flex-wrap:wrap;align-items:center;gap:8px 10px;grid-template-columns:none!important;grid-template-areas:none!important;padding:10px 12px;margin:14px 0;background:color-mix(in srgb,var(--c-surface) 94%,transparent);backdrop-filter:blur(8px);border:1px solid var(--c-border);border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
@@ -5162,6 +5162,22 @@ body.report-open{overflow:hidden}
 })();
 </script>
 
+<script id="chat-launcher-place">
+(function(){
+  function place(){
+    const tabs=document.querySelector('nav.tabs');
+    if(!tabs||innerWidth<=640){document.documentElement.style.removeProperty('--chat-top');return;}
+    const r=tabs.getBoundingClientRect();
+    const last=[...tabs.children].filter(e=>e.offsetParent).reduce((m,e)=>Math.max(m,e.getBoundingClientRect().right),0);
+    const top=last>innerWidth-120?14:Math.max(12,Math.round(r.top+scrollY+(r.height-52)/2));
+    document.documentElement.style.setProperty('--chat-top',top+'px');
+  }
+  addEventListener('resize',place);addEventListener('load',place);
+  const head=document.querySelector('.topbar');
+  if(head&&window.ResizeObserver)new ResizeObserver(place).observe(head);
+  place();
+})();
+</script>
 </body>
 </html>
 
