@@ -1,5 +1,5 @@
 // GENORAY 매출보고 오프라인 지원: 페이지는 인터넷이 되면 항상 최신본을 받고, 끊기면 마지막으로 받은 사본을 엽니다.
-const CACHE='sales-report-v1';
+const CACHE='sales-report-v2';
 const PAGE='./index.html';
 const ASSETS=['./manual.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/apple-touch-icon.png','./icons/favicon-32.png'];
 
@@ -48,6 +48,15 @@ self.addEventListener('fetch',event=>{
   const scope=new URL(self.registration.scope);
   const isPage=request.mode==='navigate'&&(url.pathname===scope.pathname||url.pathname===scope.pathname+'index.html');
   if(isPage){event.respondWith(pageResponse(request));return}
+  // 공유 업로드 데이터(data/)는 항상 최신본을 먼저 받고, 끊겼을 때만 마지막 사본을 씁니다.
+  if(url.pathname.startsWith(scope.pathname+'data/')){
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE);
+      try{const fresh=await fetch(request,{cache:'no-store'});if(fresh.ok)await cache.put(url.pathname,fresh.clone());return fresh}
+      catch(error){const cached=await cache.match(url.pathname);if(cached)return cached;throw error}
+    })());
+    return;
+  }
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
     const cached=await cache.match(request,{ignoreSearch:true});

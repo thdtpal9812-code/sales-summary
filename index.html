@@ -4884,6 +4884,242 @@ body.report-open{overflow:hidden}
 })();
 </script>
 
+<style id="shared-upload-style">
+#uploadModal{z-index:130}
+#uploadModal .modal-card{max-height:calc(100vh - 40px);overflow:auto}
+#sharedUpload{margin-top:18px;padding-top:16px;border-top:1px solid #d9dfe7}
+#sharedUpload h3{margin:0 0 4px;font-size:16px;color:#18448e}
+#sharedUpload p.lead{margin:0 0 10px;font-size:13px;color:#4a5566;line-height:1.55}
+#sharedUpload .dropzone{border-color:#18448e}
+#sharedPreview table,#sharedHistory table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+#sharedPreview th,#sharedPreview td,#sharedHistory th,#sharedHistory td{padding:5px 6px;border-bottom:1px solid #e6eaf0;text-align:right;position:static!important;background:transparent!important}
+#sharedPreview th:first-child,#sharedPreview td:first-child,#sharedHistory th:first-child,#sharedHistory td:first-child,#sharedHistory td.l{text-align:left}
+#sharedPreview .wrap,#sharedHistory .wrap{max-height:220px;overflow:auto}
+.shared-token{margin-top:10px;font-size:13px}
+.shared-token summary{cursor:pointer;color:#18448e;font-weight:600}
+.shared-token .row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.shared-token input{flex:1;min-width:200px;height:34px;padding:0 10px;border:1px solid #c5cdd8;border-radius:6px;font:inherit}
+.shared-token ol{margin:6px 0 0;padding-left:18px;line-height:1.6;color:#4a5566}
+.shared-actions{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.shared-actions button,.shared-token button,#sharedHistory button{height:34px;padding:0 14px;border-radius:6px;border:1px solid #18448e;background:#fff;color:#18448e;font:inherit;font-weight:600;cursor:pointer}
+.shared-actions button.primary{background:#18448e;color:#fff}
+.shared-actions button:disabled{opacity:.45;cursor:not-allowed}
+#sharedHistory button{height:26px;padding:0 8px;font-size:12px}
+#sharedStatus{font-size:13px;line-height:1.5}
+#sharedStatus.ok{color:#2f6a1d}#sharedStatus.err{color:#b32432}
+#sharedHistory tr.off td{color:#98a2b0;text-decoration:line-through}
+#sharedHistory tr.off td:last-child{text-decoration:none}
+</style>
+<script id="shared-upload-script">
+(function(){
+  // 팀 공유 업로드: 엑셀을 브라우저에서 해석해 거래처명을 뺀 집계로 GitHub 저장소(data/updates)에 저장하고,
+  // 웹앱이 열릴 때 그 업로드를 읽어 같은 연·월·법인 구간만 교체합니다.
+  const REPO={owner:'thdtpal9812-code',repo:'sales-summary',branch:'main',dir:'data/updates'};
+  const TOKEN_KEY='genoray.githubToken';
+  const API='https://api.github.com/repos/'+REPO.owner+'/'+REPO.repo+'/contents/';
+  const applied=[];let manifestCache=null;let pending=null;
+
+  const sliceKey=(year,month,corp,market)=>`${Number(year)}-${Number(month)}|${String(corp||'').trim().toUpperCase()}|${market==='Domestic'?'국내':market==='Global'?'해외':String(market||'기타')}`;
+  const rowKey=row=>sliceKey(row.year,row.month,corporationCode(row),row.market);
+  const amountKrw=row=>money(row.actualKrw??row.krw);
+  const localTime=iso=>{const d=new Date(iso);return isNaN(d)?String(iso||''):d.toLocaleString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};
+  const eokText=v=>(v/1e8).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1})+'억';
+
+  // 원장 '제품군' 칸이 앱의 제품군 이름과 정확히 같으면 그 값을 우선합니다(예: PAPAYA+ = PANO).
+  const GROUP_NAMES={PANO:'PANO',CBCT:'CBCT',PORTABLE:'Portable',PORT:'Portable',SENSOR:'Sensor',STANDARD:'Standard','STANDARD X-RAY':'Standard',CR:'CR',ENT:'ENT','C-ARM':'C-ARM',MAMMO:'MAMMO'};
+  function explicitGroup(row){const area=businessSegment(row);if(area!=='Dental')return '';return GROUP_NAMES[String(row.productGroup||'').trim().toUpperCase()]||'';}
+  function recordFromLedger(row){
+    const code=ledgerCurrencyCode(row)||'KRW',krw=money(row.krw);
+    return {year:row.year,month:row.month,corp:corporationCode(row),market:row.market,business:businessSegment(row),
+      group:explicitGroup(row)||modelSegment(row)||row.productGroup||'',region:'',model:reportingProduct(row)||row.product||'',country:row.country||'',
+      currencyName:code,tender:String(row.tender||'').trim(),qty:money(row.qty),krw,actualKrw:krw,planKrw:actualKrw(row,'plan'),
+      foreignAmount:code==='KRW'?0:money(row.foreignAmount)};
+  }
+  function aggregate(records){
+    const map=new Map();
+    for(const r of records){
+      const key=[r.year,r.month,r.corp,r.market,r.business,r.group,r.model,r.country,r.currencyName,r.tender].join('\u0001');
+      const hit=map.get(key);
+      if(hit){for(const f of ['qty','krw','actualKrw','planKrw','foreignAmount'])hit[f]=money(hit[f])+money(r[f]);}
+      else map.set(key,{...r});
+    }
+    return [...map.values()];
+  }
+  const toAppRow=r=>({...r,publicAggregate:true,sharedUpdate:true,country:r.country||'',customer:'',productGroup:r.group,product:r.model||r.group,currencyName:r.currencyName||'KRW',tender:r.tender||''});
+  const toCountryRow=r=>({year:r.year,month:r.month,market:r.market,corp:r.corp,region:regionalCorporationName({corp:r.corp,country:r.country})||'',
+    business:r.business,group:r.group,model:r.model,country:r.country,krw:r.krw,planKrw:r.planKrw,actualKrw:r.actualKrw,publicAggregate:true,sharedUpdate:true,
+    productGroup:r.group,product:r.model,currencyName:r.currencyName||'KRW',foreignAmount:r.foreignAmount,forecastSource:'',tender:r.tender||''});
+
+  function applyUpdate(update){
+    const keys=new Set(update.slices);
+    state.rows=state.rows.filter(row=>row.companyOtherSales||!keys.has(rowKey(row)));
+    for(const r of update.rows){const row=toAppRow(r);if(!excludeLedgerOtherActual(row))state.rows.push(row);}
+    const kept=publicCountryRows.filter(row=>!keys.has(rowKey(row)));
+    publicCountryRows.length=0;publicCountryRows.push(...kept,...update.rows.map(toCountryRow).filter(row=>!excludeLedgerOtherActual(row)));
+    applied.push(update);
+  }
+  function statusText(){
+    if(!applied.length)return;
+    const last=applied[applied.length-1];
+    const base=String(state.fileName||'').replace(/ · 공유 업데이트.*$/,'');
+    state.fileName=base+` · 공유 업데이트 ${applied.length}건 (최근 ${localTime(last.uploadedAt)} ${last.uploader||''})`;
+    dataStatus.textContent=state.fileName;
+  }
+
+  async function fetchPages(path){
+    const res=await fetch(path+'?v='+Date.now(),{cache:'no-store'});
+    if(!res.ok)throw new Error(path+' '+res.status);
+    return res.json();
+  }
+  async function loadShared(){
+    if(!/^https?:$/.test(location.protocol)){manifestCache={updates:[]};renderHistory();return;}
+    let manifest;
+    try{manifest=await fetchPages(REPO.dir+'/manifest.json');}catch{manifestCache={updates:[]};renderHistory();return;}
+    manifestCache=manifest;renderHistory();
+    const active=(manifest.updates||[]).filter(u=>u.active!==false);
+    if(!active.length)return;
+    for(const entry of active){
+      try{const data=await fetchPages(REPO.dir+'/'+entry.file);applyUpdate({...entry,rows:data.rows||[]});}
+      catch(error){console.error('공유 업데이트를 불러오지 못했습니다',entry.file,error);}
+    }
+    statusText();render();
+  }
+
+  // --- GitHub API ---
+  const token=()=>(document.getElementById('ghToken')?.value||'').trim()||localStorage.getItem(TOKEN_KEY)||'';
+  async function gh(method,url,body){
+    const res=await fetch(url,{method,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token(),'X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+    const json=await res.json().catch(()=>({}));
+    if(!res.ok){const error=new Error(json.message||('GitHub '+res.status));error.status=res.status;throw error;}
+    return json;
+  }
+  const encode=text=>{const bytes=new TextEncoder().encode(text);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(bin)};
+  const decode=b64=>new TextDecoder().decode(Uint8Array.from(atob(String(b64).replace(/\s/g,'')),c=>c.charCodeAt(0)));
+  async function readManifest(){
+    try{const file=await gh('GET',API+REPO.dir+'/manifest.json?ref='+REPO.branch);return {sha:file.sha,data:JSON.parse(decode(file.content))};}
+    catch(error){if(error.status===404)return {sha:null,data:{updates:[]}};throw error;}
+  }
+  async function writeManifest(change,message){
+    for(let attempt=0;attempt<3;attempt++){
+      const {sha,data}=await readManifest();
+      change(data);
+      try{await gh('PUT',API+REPO.dir+'/manifest.json',{message,content:encode(JSON.stringify(data,null,1)+'\n'),branch:REPO.branch,...(sha?{sha}:{})});manifestCache=data;return data;}
+      catch(error){if(error.status!==409&&error.status!==422)throw error;}
+    }
+    throw new Error('다른 사람이 동시에 저장하고 있습니다. 잠시 후 다시 시도해 주세요.');
+  }
+
+  // --- UI ---
+  const status=(text,tone='')=>{const el=document.getElementById('sharedStatus');el.className=tone;el.innerHTML=text;};
+  function currentSliceTotals(keys){
+    const totals=new Map();
+    for(const row of state.rows){if(row.companyOtherSales)continue;const key=rowKey(row);if(keys.has(key))totals.set(key,(totals.get(key)||0)+amountKrw(row));}
+    return totals;
+  }
+  function renderPreview(){
+    const box=document.getElementById('sharedPreview');
+    if(!pending){box.innerHTML='';return;}
+    const keys=new Set(pending.slices),before=currentSliceTotals(keys),after=new Map();
+    for(const r of pending.rows){const key=sliceKey(r.year,r.month,r.corp,r.market);after.set(key,(after.get(key)||0)+money(r.actualKrw));}
+    const list=[...keys].sort();
+    const totalBefore=list.reduce((n,k)=>n+(before.get(k)||0),0),totalAfter=list.reduce((n,k)=>n+(after.get(k)||0),0);
+    box.innerHTML=`<p class="lead"><b>${esc(pending.fileName)}</b> · ${esc(pending.sheet)} 시트 · 원장 ${fmt(pending.sourceRows)}건 → 집계 ${fmt(pending.rows.length)}줄${pending.issues?` · 확인 필요 ${fmt(pending.issues)}건`:''}<br>아래 ${list.length}개 구간(연·월·법인)만 교체되고, 나머지 기간과 법인은 그대로 유지됩니다.</p>
+      <div class="wrap"><table><thead><tr><th>구간 (연-월 · 법인)</th><th>현재</th><th>업로드</th><th>차이</th></tr></thead><tbody>${list.map(k=>{const [ym,corp,mk]=k.split('|'),b=before.get(k)||0,a=after.get(k)||0;return `<tr><td>${esc(ym)} · ${esc(corp)} (${esc(mk)})</td><td>${eokText(b)}</td><td>${eokText(a)}</td><td>${(a-b>=0?'+':'−')+eokText(Math.abs(a-b))}</td></tr>`}).join('')}
+      <tr><td><b>합계</b></td><td><b>${eokText(totalBefore)}</b></td><td><b>${eokText(totalAfter)}</b></td><td><b>${(totalAfter-totalBefore>=0?'+':'−')+eokText(Math.abs(totalAfter-totalBefore))}</b></td></tr></tbody></table></div>`;
+    document.getElementById('sharedCommit').disabled=false;
+  }
+  function renderHistory(){
+    const box=document.getElementById('sharedHistory');if(!box)return;
+    const list=(manifestCache?.updates||[]).slice().reverse();
+    box.innerHTML=list.length?`<div class="wrap"><table><thead><tr><th>올린 시각</th><th>올린 사람</th><th>파일</th><th>구간</th><th></th></tr></thead><tbody>${list.map(u=>`<tr class="${u.active===false?'off':''}"><td class="l">${esc(localTime(u.uploadedAt))}</td><td>${esc(u.uploader||'')}</td><td>${esc(u.fileName||'')}</td><td>${esc(u.summary||(u.slices||[]).length+'개')}</td><td><button type="button" data-shared-toggle="${esc(u.id)}">${u.active===false?'다시 적용':'되돌리기'}</button></td></tr>`).join('')}</tbody></table></div>`
+      :'<p class="lead">아직 공유 업로드가 없습니다.</p>';
+  }
+  function summarize(slices){
+    const months=[...new Set(slices.map(k=>k.split('|')[0]))].sort(),corps=[...new Set(slices.map(k=>k.split('|')[1]))];
+    return `${months.length>1?months[0]+'~'+months.at(-1):months[0]} · 법인 ${corps.length}곳`;
+  }
+  async function readFile(file){
+    const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
+    for(const name of wb.SheetNames){
+      const matrix=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:null,raw:true});
+      try{const parsed=parseSheet(matrix);return {parsed,sheet:name};}catch{}
+    }
+    throw new Error('거래 단위 매출원장 시트를 찾지 못했습니다. 연도·월·법인·거래처·제품·수량 머리글을 확인해 주세요.');
+  }
+  async function onFile(event){
+    const file=event.target.files[0];if(!file)return;
+    pending=null;renderPreview();document.getElementById('sharedCommit').disabled=true;
+    status('파일을 해석하고 있습니다…');
+    try{
+      const {parsed,sheet}=await readFile(file);
+      const valid=parsed.rows.filter(r=>r.year&&r.month&&r.corp);
+      if(!valid.length)throw new Error('연도·월·법인이 채워진 행이 없습니다.');
+      const rows=aggregate(valid.map(recordFromLedger));
+      const slices=[...new Set(rows.map(r=>sliceKey(r.year,r.month,r.corp,r.market)))].sort();
+      pending={fileName:file.name,sheet,sourceRows:valid.length,issues:parsed.issues.filter(i=>i.type==='오류').length,rows,slices};
+      renderPreview();status('내용을 확인한 뒤 <b>정식 데이터로 저장</b>을 누르세요. 저장 전에는 아무것도 바뀌지 않습니다.');
+    }catch(error){status(esc(error.message),'err');}
+    event.target.value='';
+  }
+  async function commit(){
+    if(!pending)return;
+    if(!token()){document.querySelector('.shared-token').open=true;status('GitHub 접근 토큰을 먼저 입력해 주세요.','err');return;}
+    const button=document.getElementById('sharedCommit');button.disabled=true;
+    try{
+      status('GitHub 계정을 확인하고 있습니다…');
+      const user=await gh('GET','https://api.github.com/user');
+      const tokenInput=document.getElementById('ghToken');if(tokenInput.value.trim()){localStorage.setItem(TOKEN_KEY,tokenInput.value.trim());tokenInput.value='';}
+      const now=new Date(),stamp=now.toISOString().replace(/[-:]/g,'').replace(/\..*/,'').replace('T','-');
+      const id=stamp+'-'+user.login,file=id+'.json';
+      const entry={id,file,uploader:user.login,uploadedAt:now.toISOString(),fileName:pending.fileName,sheet:pending.sheet,sourceRows:pending.sourceRows,rows:pending.rows.length,slices:pending.slices,summary:summarize(pending.slices),active:true};
+      status('업로드 파일을 저장하고 있습니다…');
+      await gh('PUT',API+REPO.dir+'/'+file,{message:`매출원장 업로드: ${pending.fileName} (${entry.summary})`,content:encode(JSON.stringify({id,rows:pending.rows})),branch:REPO.branch});
+      status('업로드 목록을 갱신하고 있습니다…');
+      await writeManifest(data=>{data.updates=(data.updates||[]).filter(u=>u.id!==id);data.updates.push(entry);},`업로드 목록 갱신: ${pending.fileName}`);
+      applyUpdate({...entry,rows:pending.rows});statusText();render();renderHistory();
+      pending=null;renderPreview();
+      status(`저장했습니다. 이 화면에는 바로 반영됐고, 다른 사람 화면에는 1~2분 뒤(새로고침 후) 반영됩니다. 기록: ${esc(user.login)} · ${esc(entry.summary)}`,'ok');
+    }catch(error){
+      button.disabled=false;
+      const hint=error.status===401?' 토큰이 올바르지 않거나 만료됐습니다.':error.status===403||error.status===404?' 토큰에 이 저장소의 Contents 쓰기 권한이 있는지 확인해 주세요.':'';
+      status('저장하지 못했습니다: '+esc(error.message)+hint,'err');
+    }
+  }
+  async function toggle(id){
+    if(!token()){document.querySelector('.shared-token').open=true;status('되돌리려면 GitHub 접근 토큰이 필요합니다.','err');return;}
+    try{
+      status('업로드 목록을 갱신하고 있습니다…');
+      let label='';
+      await writeManifest(data=>{const u=(data.updates||[]).find(x=>x.id===id);if(!u)throw new Error('해당 업로드를 찾지 못했습니다.');u.active=u.active===false;label=u.active?'다시 적용':'되돌리기';u.changedAt=new Date().toISOString();},`업로드 ${id} 상태 변경`);
+      renderHistory();
+      status(`${label}를 저장했습니다. 1~2분 뒤 새로고침하면 모든 화면에 반영됩니다.`,'ok');
+    }catch(error){status('변경하지 못했습니다: '+esc(error.message),'err');}
+  }
+
+  const card=document.querySelector('#uploadModal .modal-card');
+  if(card){
+    const section=document.createElement('section');section.id='sharedUpload';
+    section.innerHTML=`<h3>팀 공유 업로드 · 정식 데이터로 저장</h3>
+      <p class="lead">여기서 올린 원장은 GitHub 저장소에 저장되어 웹앱을 여는 모든 사람에게 반영됩니다. 파일에 들어 있는 <b>연·월·법인 구간만 교체</b>하고 다른 기간과 법인은 유지합니다. 거래처명은 저장하지 않고 제품·국가 단위로 합쳐서 저장합니다.</p>
+      <label class="dropzone" for="sharedFileInput"><strong>공유할 매출원장 선택 (.xlsx, .xls, .csv)</strong><span>주간·월간 파일 모두 가능 · 해당 월의 누계 원장을 올려 주세요</span><input id="sharedFileInput" type="file" accept=".xlsx,.xls,.csv"></label>
+      <div id="sharedPreview"></div>
+      <details class="shared-token"><summary>GitHub 접근 토큰 ${localStorage.getItem(TOKEN_KEY)?'(이 브라우저에 저장됨)':'설정'}</summary>
+        <ol><li>GitHub 로그인 → Settings → Developer settings → Fine-grained tokens → <b>Generate new token</b></li><li>Repository access: <b>Only select repositories → sales-summary</b></li><li>Permissions: <b>Contents → Read and write</b>, 만료일 90일 권장</li><li>만든 토큰을 아래에 붙여넣기 (이 브라우저에만 저장되고 다른 곳으로 보내지 않습니다)</li></ol>
+        <div class="row"><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_로 시작하는 토큰"><button type="button" id="ghTokenClear">저장된 토큰 지우기</button></div></details>
+      <div class="shared-actions"><button type="button" class="primary" id="sharedCommit" disabled>정식 데이터로 저장</button><span id="sharedStatus"></span></div>
+      <h3 style="margin-top:16px;font-size:14px">공유 업로드 이력</h3><div id="sharedHistory"><p class="lead">이력을 불러오는 중입니다…</p></div>`;
+    card.append(section);
+    document.getElementById('sharedFileInput').addEventListener('change',onFile);
+    document.getElementById('sharedCommit').addEventListener('click',commit);
+    document.getElementById('ghTokenClear').addEventListener('click',()=>{localStorage.removeItem(TOKEN_KEY);status('저장된 토큰을 지웠습니다.','ok');});
+    section.addEventListener('click',e=>{const b=e.target.closest('[data-shared-toggle]');if(b)toggle(b.dataset.sharedToggle);});
+    const intro=card.querySelector(':scope > p');if(intro)intro.innerHTML='<b>이 브라우저에서만 보기:</b> 아래 첫 번째 칸은 파일을 내 화면에서만 잠깐 확인하는 용도입니다(저장·공유되지 않음). 팀 전체에 반영하려면 아래 <b>팀 공유 업로드</b>를 쓰세요.';
+  }
+  window.genorayShared={loadShared,applyUpdate,recordFromLedger,aggregate,sliceKey};
+  loadShared();
+})();
+</script>
+
 </body>
 </html>
 
