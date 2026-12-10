@@ -4567,6 +4567,8 @@ body.report-open{overflow:hidden}
 #reportView .verdict .big small{font-size:14px;color:var(--muted);font-weight:500;margin-left:3px}
 #reportView .verdict .gap{font-size:13px;font-weight:600}
 #reportView .verdict .gap.neg{color:var(--neg)}#reportView .verdict .gap.pos{color:var(--pos)}
+#reportView .verdict .need{word-break:keep-all;overflow-wrap:break-word}
+#reportView .nowrap{white-space:nowrap}
 #reportView .verdict .need{font-size:12px;color:var(--ink2);line-height:1.5;border-top:1px solid var(--line2);padding-top:8px;margin-top:4px}
 #reportView .kpis{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--ink);border-bottom:1px solid var(--line2);margin-top:6px}
 #reportView .kpi{padding:14px 18px 14px 0}
@@ -4741,7 +4743,7 @@ body.report-open{overflow:hidden}
     if(d.annualGoal){
       const ar=t.cA/d.annualGoal*100,left=d.annualGoal-t.cA,monthsLeft=12-M;
       const recent=d.cur.slice(-3),recentAvg=recent.reduce((n,b)=>n+b.actual,0)/recent.length;
-      verdict=`<aside class="verdict"><span class="lbl">${Y}년 연간 목표 진척</span><span class="big num">${ar.toFixed(1)}<small>%</small></span><span class="lbl num">누계 ${one(t.cA)} / 연간 목표 ${one(d.annualGoal)}${u}</span><span class="gap num ${left>0?'neg':'pos'}">${left>0?'남은 금액':'목표 초과'} ${one(Math.abs(left))}${u}</span>${left>0&&monthsLeft>0?`<span class="need">연간 목표를 달성하려면 ${M+1}~12월에 <b class="num">월평균 ${one(left/monthsLeft)}${u}</b>이 필요합니다. 최근 ${recent.length}개월 평균은 ${one(recentAvg)}${u}입니다.</span>`:''}</aside>`;
+      verdict=`<aside class="verdict"><span class="lbl">${Y}년 연간 목표 진척</span><span class="big num">${ar.toFixed(1)}<small>%</small></span><span class="lbl num">누계 ${one(t.cA)} / 연간 목표 ${one(d.annualGoal)}${u}</span><span class="gap num ${left>0?'neg':'pos'}">${left>0?'남은 금액':'목표 초과'} ${one(Math.abs(left))}${u}</span>${left>0&&monthsLeft>0?`<span class="need">연간 목표를 달성하려면 ${monthsLeft===1?'12월 한 달에':`${M+1}~12월에 월평균`} <b class="num nowrap">${one(left/monthsLeft)}${u}</b>이 필요합니다. 최근 ${recent.length}개월 평균은 ${one(recentAvg)}${u}입니다.</span>`:''}</aside>`;
     }
     // figure note
     const withMonthGoal=d.cur.filter(b=>b.goal);
