@@ -1058,6 +1058,10 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
 /* 목표 달성 막대: 달성(100% 이상)=파랑, 미달=빨강 */
 .goal-track>i,.pc-track>i,.kpi-meter>b,#reportView .track>i{background:#c23b47!important}
 .goal-track>i.goal-hit,.pc-track>i.goal-hit,.kpi-meter>b.kpi-meter--hit,#reportView .track>i.hit{background:#18448e!important}
+/* 달성률 숫자: 달성=파랑 (전년 대비 증감은 기존 초록 유지) */
+.goal-rate.performance-positive,#reportView .rate-hit{color:#18448e!important}
+.headline.three .metric-item .metric-percent.goal-rate.performance-positive{background:#18448e!important;color:#fff!important}
+.kpi-pill--pos.goal-rate,#reportView .tag.rate-hit{background:#e3ebf7!important;color:#18448e!important}
 </style>
 </head>
 <body>
@@ -1813,7 +1817,14 @@ function corporationCurrency(value) {
 }
 function monthlyLocalRate(row, code) {
   if (code === 'KRW') return 1;
-  return money(window.HANA_MONTHLY_FX?.[`${row.year}${String(row.month).padStart(2,'0')}`]?.[code]);
+  const fx = window.HANA_MONTHLY_FX || {};
+  // 해당 월 환율이 아직 없으면(예: 2026년 11월) 최근 3개월 안의 직전 월 환율을 임시로 씁니다.
+  for (let back = 0; back <= 3; back++) {
+    const date = new Date(Number(row.year), Number(row.month) - 1 - back, 1);
+    const rate = money(fx[`${date.getFullYear()}${String(date.getMonth() + 1).padStart(2,'0')}`]?.[code]);
+    if (rate) return rate;
+  }
+  return 0;
 }
 function ledgerCurrencyCode(row) {
   const raw = String(row.currencyName || '').trim().toUpperCase();
@@ -2312,7 +2323,7 @@ function kpiMeter(actual,goal){
   const max=Math.max(actual,goal,1),w=Math.max(0,actual)/max*100,tick=goal/max*100;
   return `<span class="kpi-meter" aria-hidden="true"><b style="width:${w}%" class="${actual>=goal?'kpi-meter--hit':''}"></b><i style="left:calc(${tick}% - 1px)"></i></span>`;
 }
-function kpiTone(rate,base){return rate===null?'':rate>=base?'kpi-pill--pos':'kpi-pill--neg'}
+function kpiTone(rate,base){return rate===null?'':(rate>=base?'kpi-pill--pos':'kpi-pill--neg')+(base===100?' goal-rate':'')}
 function kpiYoyPill(rate){return rate===null?'<span class="kpi-pill kpi-pill--plain" title="전년 실적이 없어 비교할 수 없습니다">—</span>':`<span class="kpi-pill ${kpiTone(rate,0)}">${rate>=0?'+':''}${rate.toFixed(1)}%</span>`}
 function estimatedPeriod(){const m=String(state.fileName||'').match(/(\d{4})년[^·]*?(\d{1,2})월판\s*추정/);return m?{year:Number(m[1]),month:Number(m[2])}:null}
 function isEstimatedMonth(year,month){const e=estimatedPeriod();return !!e&&e.year===Number(year)&&e.month===Number(month)}
@@ -2467,7 +2478,8 @@ function regionalCorporationName(row) {if(row.publicAggregate)return row.region|
 }
 function performanceTone(value, threshold) {
   if (!Number.isFinite(value)) return 'performance-neutral';
-  return Number(value.toFixed(1)) >= threshold ? 'performance-positive' : 'performance-negative';
+  const tone=Number(value.toFixed(1)) >= threshold ? 'performance-positive' : 'performance-negative';
+  return threshold===100?tone+' goal-rate':tone;
 }
 function wholeCorpSalesBreakdown(rows, total) {
   const entities = state.filters.territories;
@@ -2623,22 +2635,38 @@ function refreshRateControls(){
   if (localCurrencyView) {
     const selected = filtered('month');
     const corporateView = state.reportPerspective === 'corp' && !state.filters.territories.includes('ALL');
+    // GK(본사 수출)는 장부통화가 원화라도 실제 거래통화(USD·EUR 등)를 현지통화로 보여줍니다.
+    const exportCurrencies = territory => {
+      const base = String(territory || '').replace(/^CORP:/, '').split('-')[0].toUpperCase();
+      return [...new Set(selected.filter(row => String(corporationCode(row) || '').split('-')[0].toUpperCase() === base)
+        .map(ledgerCurrencyCode).filter(code => code && code !== 'KRW'))];
+    };
     const currencies = new Set(corporateView
-      ? state.filters.territories.map(corporationCurrency)
+      ? state.filters.territories.flatMap(territory => {
+          const code = corporationCurrency(territory);
+          const exported = code === 'KRW' ? exportCurrencies(territory) : [];
+          return exported.length ? exported : [code];
+        })
       : selected.map(row => countryCurrencies.get(row.country)));
     const choices = [...currencies].filter(Boolean).sort();
     state.filters.currency = 'KRW';
     const scopedRows = state.rows.filter(executiveRowMatch);
     const available = choices.filter(code =>
       scopedRows.every(row => ledgerCurrencyAmount(row, code) !== null || monthlyLocalRate(row, code)));
-    const code = currencies.size === 1 ? available[0] : available.includes(selectedLocalCurrency) ? selectedLocalCurrency : '';
+    // 여러 통화가 있으면 직전에 고른 통화, 없으면 매출 비중이 가장 큰 통화를 기본으로 보여줍니다.
+    const volume = code => sum(selected.filter(row => ledgerCurrencyCode(row) === code));
+    const largest = [...available].sort((a, b) => volume(b) - volume(a))[0] || '';
+    const code = currencies.size === 1 ? available[0] : available.includes(selectedLocalCurrency) ? selectedLocalCurrency : corporateView ? largest : '';
     if (currencies.size > 1 && choices.length) {
       localCurrencyChoices.hidden = false;
       localCurrencyChoices.innerHTML = choices.map(value => `<button type="button" data-local-code="${value}" aria-pressed="${String(code===value)}" ${available.includes(value)?'':'disabled'}>${value}</button>`).join('');
     }
     if (code) {
       state.filters.currency = code;
-      localCurrencyStatus.textContent = code === 'KRW' ? '현지통화 KRW' : `${code} · 원장 외화 우선 · 나머지는 매출월 평균환율`;
+      const fxKeys = Object.keys(window.HANA_MONTHLY_FX || {}).sort(), lastFx = fxKeys[fxKeys.length - 1] || '';
+      const needsFallback = lastFx && scopedRows.some(row => Number(row.year) * 100 + Number(row.month) > Number(lastFx) && ledgerCurrencyAmount(row, code) === null);
+      const fallbackNote = needsFallback ? ` · ${Number(lastFx.slice(4)) % 12 + 1}월 환율 미등록으로 ${Number(lastFx.slice(4))}월 환율 임시 적용` : '';
+      localCurrencyStatus.textContent = code === 'KRW' ? '현지통화 KRW' : `${code} · 원장 외화 우선 · 나머지는 매출월 평균환율${fallbackNote}`;
     } else {
       localCurrencyStatus.textContent = currencies.size > 1 && available.length ? '표시할 통화를 선택하세요' : '현지통화 또는 적용 환율 미확인 · 원화 표시';
     }
@@ -4591,7 +4619,7 @@ body.report-open{overflow:hidden}
   const pctText=v=>v===null||!Number.isFinite(v)?'—':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+'%';
   const rateOf=(a,g)=>g>0?a/g*100:null;
   const yoyOf=(a,p)=>growthRate(a,p);
-  const rateCell=r=>r===null?'<span class="rate"><em>—</em></span>':`<span class="rate"><span class="track"><i class="${r>=100?'hit':''}" style="width:${Math.min(Math.max(r,0),120)/120*100}%"></i><b></b></span><em class="${r>=100?'pos':'neg'}">${r.toFixed(1)}%</em></span>`;
+  const rateCell=r=>r===null?'<span class="rate"><em>—</em></span>':`<span class="rate"><span class="track"><i class="${r>=100?'hit':''}" style="width:${Math.min(Math.max(r,0),120)/120*100}%"></i><b></b></span><em class="${r>=100?'pos rate-hit':'neg'}">${r.toFixed(1)}%</em></span>`;
   const yoyCell=v=>v===null?'<span>—</span>':`<span class="${v>=0?'pos':'neg'}">${pctText(v)}</span>`;
   let reportMonth=null;
 
@@ -4664,7 +4692,7 @@ body.report-open{overflow:hidden}
     const title=`${Y}년 ${M}월 매출 실적 보고`;
     const today=new Date(),dateText=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
     const cls=v=>v===null?'':v>=0?'pos':'neg';
-    const rcls=r=>r===null?'':r>=100?'pos':'neg';
+    const rcls=r=>r===null?'':r>=100?'pos rate-hit':'neg';
     // summary bullets
     const bullets=[];
     bullets.push(t.mG?`${M}월 실적 <b class="num">${one(t.mA)}${u}</b>으로 당월 목표 ${one(t.mG)}${u}의 <b class="${rcls(mRate)}">${mRate.toFixed(1)}%</b>를 ${mRate>=100?'달성했습니다':'기록했습니다'}.${mYoy===null?'':` 전년 동월 대비 <b class="${cls(mYoy)}">${pctText(mYoy)}</b>입니다.`}`:`${M}월 실적은 <b class="num">${one(t.mA)}${u}</b>입니다(당월 목표 미등록).${mYoy===null?'':` 전년 동월 대비 <b class="${cls(mYoy)}">${pctText(mYoy)}</b>입니다.`}`);
