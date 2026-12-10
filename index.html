@@ -1074,6 +1074,8 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
 <style id="mobile-tabs">
 @media(max-width:760px){html body nav.tabs{flex-wrap:nowrap!important;gap:6px!important;padding:8px 12px!important}html body nav.tabs .main-report-tab{min-width:0!important;flex:1 1 0;height:44px!important;padding:0 4px!important;font-size:14px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:360px){html body nav.tabs .main-report-tab{font-size:12.5px!important}}
+.fx-missing-warn{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;border:1.5px solid #b42318;background:#fef3f2;color:#b42318;font-size:12.5px;font-weight:700;white-space:nowrap}
+@media(max-width:720px){.fx-missing-warn{white-space:normal;height:auto;padding:6px 10px}}
 </style>
 <style id="goal-bar-tone">
 /* 목표 달성 막대: 달성(100% 이상)=파랑, 미달=빨강 */
@@ -4533,7 +4535,27 @@ window.fxBasisInfo=function(){
       chip.dataset.fxMode=basis.mode;
       const badge=document.getElementById('fxBasisBadge');
       if(badge){badge.dataset.fxMode=basis.mode;badge.innerHTML='<span>적용 환율</span><b>'+basis.label+'</b><small>'+basis.detail+'</small>';}
+      const gap=missingFxMonth();
+      let warn=document.getElementById('fxMissingWarn');
+      if(gap&&badge){
+        if(!warn){warn=document.createElement('span');warn.id='fxMissingWarn';warn.className='fx-missing-warn';badge.after(warn);}
+        warn.textContent='⚠ '+gap.year+'년 '+gap.month+'월 실적환율 미등록 · '+gap.fallback+' 환율로 임시 환산 중';
+        warn.title='하나은행 '+gap.month+'월 월평균 환율이 아직 웹앱에 없습니다. 실적환율 화면의 해외 매출이 실제와 다를 수 있습니다. 담당자에게 환율 추가를 요청하세요.';
+      }else if(warn)warn.remove();
     };
+    function missingFxMonth(){
+      const keys=Object.keys(window.HANA_MONTHLY_FX||{}).sort(),last=Number(keys.at(-1)||0);
+      if(!last)return null;
+      let latest=0;
+      for(const row of state.rows){
+        const period=Number(row.year)*100+Number(row.month);
+        if(period<=last||period<=latest)continue;
+        let code='';try{code=ledgerCurrencyCode(row)||row.currencyName||'';}catch{code=row.currencyName||'';}
+        if(code&&String(code).toUpperCase()!=='KRW'&&String(code)!=='원')latest=period;
+      }
+      if(!latest)return null;
+      return {year:Math.floor(latest/100),month:latest%100,fallback:(last%100)+'월'};
+    }
     render=(base=>function(...args){const result=base.apply(this,args);try{sync()}catch(error){console.error(error)}return result})(render);
     row.querySelectorAll('.fx-mode-card').forEach(card=>card.addEventListener('click',()=>setTimeout(sync)));
     sync();
