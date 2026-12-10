@@ -1211,7 +1211,7 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
       </div>
     </section>
     <section id="otherSales" class="view" aria-label="기타매출 입력"><div class="settings-grid"><article class="mapping-card">
-          <div class="mapping-head"><div><h3>2026년 기타매출 실적</h3><p>2026년 12월 4일 기타매출 원장 기준입니다. 11~12월에는 승인 미완료 금액이 포함되어 있습니다. 수정값은 이 브라우저에 저장됩니다.</p></div></div>
+          <div class="mapping-head"><div><h3>2026년 기타매출 실적</h3><p>2026년 12월 4일 기타매출 원장 기준입니다. 11월에는 승인 미완료 금액이 포함되어 있습니다. 수정값은 이 브라우저에 저장됩니다.</p></div></div>
           <form id="otherSalesForm" class="mapping-form"><label>월<select id="otherSalesMonth"></select></label><label>실적 (원)<input id="otherSalesAmount" type="number" step="1" placeholder="비워 두면 미입력"></label><button class="button primary" type="submit">저장</button></form>
           <p>연간 목표 58.1억 원 · 선택 월 목표 <strong id="otherSalesMonthTarget"></strong></p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
             <button id="otherSalesImportButton" class="button primary" type="button">기타매출 엑셀 불러오기</button>
@@ -1516,8 +1516,11 @@ const otherSalesStorageKey='genoray.other-sales.actual.2026';
 // Jan–Sep ledger actuals; Q4 apportions the remainder of the approved second-plan annual estimate.
 const importedOtherSalesActuals={
   1:502124500,2:483921091,3:570857786,4:670175665,5:392264181,6:577697254,
-  7:630762607,8:570220130,9:572803694,10:44148606,11:44148606,12:44148607
+  7:630762607,8:570220130,9:572803694,10:44148606,11:44148606
 };
+// 내장 원장은 2026년 1~11월 실적까지만 사용합니다(12월 추정치 제외).
+const embeddedActualCutoff={year:2026,month:11};
+function beyondEmbeddedCutoff(row){return Number(row.year)===embeddedActualCutoff.year&&Number(row.month)>embeddedActualCutoff.month}
 function companyOtherRow(month,krw){
   return {year:otherSalesYear,month,krw,qty:0,corp:'기타',market:'Company',business:'기타',group:'기타',
     productGroup:'기타',product:'기타매출',model:'기타매출',country:'',currencyName:'KRW',tender:'',companyOtherSales:true};
@@ -1679,8 +1682,8 @@ function persistMappings(){localStorage.setItem('genoray.mappings',JSON.stringif
 function parseSheet(matrix){const hr=findHeader(matrix);if(hr<0)throw new Error('연도, 거래처, 제품 머리글을 찾지 못했습니다. 원장 시트를 확인해 주세요.');const headers=matrix[hr];const m=mapHeaders(headers);const required=['year','month','corp','customer','product','qty'];const missing=required.filter(k=>m[k]===undefined);if(missing.length)throw new Error(`필수 열을 찾지 못했습니다: ${missing.join(', ')}`);const rows=[];const issues=[];matrix.slice(hr+1).forEach((raw,i)=>{if(!raw||raw.every(v=>v==null||v===''))return;const get=k=>m[k]===undefined?'':raw[m[k]];const row={sourceRow:hr+i+2,year:+get('year'),month:+get('month'),corp:String(get('corp')??'').trim(),connected:String(get('connected')??'').trim(),category:String(get('category')??'').trim(),country:canonicalCountry(get('country')),customer:String(get('customer')??'').trim(),productGroup:String(get('productGroup')??'').trim(),productSub:String(get('productSub')??'').trim(),product:String(get('product')??'').trim(),qty:money(get('qty')),foreignAmount:money(get('foreignAmount')),currencyName:String(get('currencyName')??'').trim(),krw:money(get('krw')),usd:money(get('usd')),tender:String(get('tender')??'').trim(),note:String(get('note')??'').trim()};row.business=inferBusiness(row);row.market=inferMarket(row);if(!row.year||!row.month||!row.corp||!row.product)issues.push({row:row.sourceRow,type:'오류',message:'연도, 월, 법인 또는 제품 누락',value:[row.year,row.month,row.corp,row.product].join(' / ')});if(row.foreignAmount&&!row.currencyName)issues.push({row:row.sourceRow,type:'오류',message:'외화금액이 있으나 통화 누락',value:fmt(row.foreignAmount)});if(row.business==='미분류')issues.push({row:row.sourceRow,type:'미분류',message:'사업영역 분류 확인 필요',value:`${row.productGroup} / ${row.product}`});rows.push(row)});return{rows,issues,headerRow:hr+1}}
 function seed() {
   const sourceRows = window.PUBLIC_ACTUALS.map(row=>({...row,publicAggregate:true,country:row.country||'',customer:'',productGroup:row.group,product:row.model||row.group,currencyName:row.currencyName||'KRW',tender:row.tender||''}));
-  loadProductActuals(sourceRows);
-  state.fileName = '2026년 글로벌 12월판 추정 원장 · 국내 정리1 원장(12월 일부)';
+  loadProductActuals(sourceRows.filter(row=>!beyondEmbeddedCutoff(row)));
+  state.fileName = '2026년 1~11월 실적 원장 (글로벌 · 국내)';
   dataStatus.textContent = state.fileName;
   exportLedger.textContent = '집계 내려받기';
   state.filters.year = Math.max(...state.rows.map(row=>row.year));
@@ -3120,7 +3123,7 @@ function showAnnualProductDetail({year:reportYear,goals,rows,prior,periodLabel,a
   }
   const hasPendingOther=rows.some(row=>row.companyOtherSales&&row.year===2026&&row.month>=11);
   insightBody.innerHTML=productGroupPerformance(rows,tableGoals,prior,rateLabel,historicalGoal??undefined)
-    +(hasPendingOther?'<p class="other-sales-source" style="grid-column:1/-1;margin:0;color:#5c6672;font-size:13px">기타매출은 2026년 12월 4일 원장 기준이며, 11~12월에는 승인 미완료 금액이 포함되어 있습니다.</p>':'');
+    +(hasPendingOther?'<p class="other-sales-source" style="grid-column:1/-1;margin:0;color:#5c6672;font-size:13px">기타매출은 2026년 12월 4일 원장 기준이며, 11월에는 승인 미완료 금액이 포함되어 있습니다.</p>':'');
   insightModal.classList.add('open');
   insightModal.setAttribute('aria-hidden','false');
 }
@@ -3234,7 +3237,7 @@ function showHeadlineActual(period) {
 const publicCountryRows=(window.PUBLIC_COUNTRY_TOTALS||[]).map(
   ([year,month,market,corp,region,business,group,model,country,krw,planKrw,actualKrw,tender='',forecastSource='',currencyName='KRW',foreignAmount,sourceOtherSales,domesticContractBasis])=>
     ({year,month,market,corp,region:!region||region===corp?regionalCorporationName({corp,country})||region:region,business,group,model,country,krw,planKrw,actualKrw,publicAggregate:true,
-      productGroup:group,product:model,currencyName,foreignAmount,forecastSource,tender,sourceOtherSales,domesticContractBasis})).filter(row=>!excludeLedgerOtherActual(row));
+      productGroup:group,product:model,currencyName,foreignAmount,forecastSource,tender,sourceOtherSales,domesticContractBasis})).filter(row=>!excludeLedgerOtherActual(row)&&!beyondEmbeddedCutoff(row));
 function productGroupPerformance(rows,goals,prior,rateLabel=false,totalGoalOverride){
   const includesOther=goals.some(row=>row.companyOtherSales)||rows.some(row=>row.companyOtherSales);
   const group=row=>{if(row.companyOtherSales)return'기타매출';if(row.productGroup==='신사업'||reportProductGroup(row)==='신사업')return'신사업';const name=overviewProductGroup(row);return name==='기타'?'기타 조정':name};
