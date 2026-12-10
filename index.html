@@ -3030,6 +3030,17 @@ function parentCorporation(name){
     return /^(?:GJ[- ][MD]|GC-D|Morita-D)$/i.test(name)?'GJ':name;
   }
 const hiddenCorporationRows=new Set(['국내 추정·조정']);
+const medicalGroupNames=['C-ARM','MAMMO'];
+function productBusinessHierarchy(names,branch){
+  const medical=medicalGroupNames.filter(name=>names.includes(name));
+  const dental=productGroupOrder.filter(name=>!medicalGroupNames.includes(name)&&names.includes(name));
+  const grouped=new Set([...medical,...dental]);
+  const parent=(label,keys)=>keys.length?branch(label,keys,0,keys.map(name=>branch(name,[name],1,'')).join('')):'';
+  return parent('Medical',medical)+parent('Dental',dental)+names.filter(name=>!grouped.has(name)).map(name=>branch(name,[name],0,'')).join('');
+}
+function useProductBusinessTree(names){
+  return names.some(name=>name==='C-ARM'||name==='MAMMO')&&names.some(name=>dentalReportGroups.includes(name));
+}
 function corporationHierarchy(names,renderRow){
   const branch=(name,keys,level,children='')=>renderRow(name,keys,level,children);
   return ['국내','글로벌'].map(market=>{
@@ -3136,7 +3147,7 @@ function performanceTable(label,column,rows,goals,group,compare,limit=Infinity,r
     const rate=goal&&actual!==null?actual/goal*100:null;
     const action=!expandable&&detailPeriod?` onclick="showCorporationSalesDetail(${esc(JSON.stringify(name))},'${detailPeriod}')" `:'';
     const cell=expandable?`<span aria-hidden="true">▸ </span>${esc(name)}`:detailPeriod?`<button type="button" aria-label="${esc(name)} 실적 상세" style="border:0;background:transparent;color:#113167;padding:0;font:inherit;font-weight:700;cursor:pointer;text-align:left">${esc(name)}</button>`:esc(name);
-    return `<div style="grid-template-columns:${columns}${detailPeriod||expandable?';cursor:pointer':''}" class="${corporationTable?'corporation-tree-row':''}" role="row"${action}><span role="cell" style="padding-inline-start:${level*12}px">${cell}</span>${targetOnly?'':`<b role="cell">${goal===undefined?'미등록':amount(goal)}</b>`}<b role="cell">${actual===null?'미입력':amount(actual)}</b>${showRate?`<b role="cell" class="${performanceTone(rate,100)}">${rate===null?'—':rate.toFixed(1)+'%'}</b>`:''}${prior?(actual===null?'<span role="cell">—</span>':growthMarkup(actual,name==='합계'?sum(priorRows):previous)):''}</div>`;
+    return `<div style="grid-template-columns:${columns}${detailPeriod||expandable?';cursor:pointer':''}" class="${corporationTable||expandable||level?'corporation-tree-row':''}" role="row"${action}><span role="cell" style="padding-inline-start:${level*12}px">${cell}</span>${targetOnly?'':`<b role="cell">${goal===undefined?'미등록':amount(goal)}</b>`}<b role="cell">${actual===null?'미입력':amount(actual)}</b>${showRate?`<b role="cell" class="${performanceTone(rate,100)}">${rate===null?'—':rate.toFixed(1)+'%'}</b>`:''}${prior?(actual===null?'<span role="cell">—</span>':growthMarkup(actual,name==='합계'?sum(priorRows):previous)):''}</div>`;
   };
   const render=name=>row(name,actuals.get(name)??(name==='기타매출'?null:0),targets.get(name));
   const renderTree=(name,leaves,level,children)=>{
@@ -3146,7 +3157,7 @@ function performanceTable(label,column,rows,goals,group,compare,limit=Infinity,r
     const markup=row(name,total(actuals),hasGoal?total(targets):undefined,{level,expandable:!!children,previous:hasPrior?total(prior):undefined});
     return children?`<details class="corporation-tree"><summary style="list-style:none">${markup}</summary>${children}</details>`:markup;
   };
-  const cells=corporationTable?corporationHierarchy(names,renderTree):names.slice(0,limit).map(render).join('');
+  const cells=corporationTable?corporationHierarchy(names,renderTree):label==='제품군별'&&useProductBusinessTree(names)?productBusinessHierarchy(names,(name,keys,level,children)=>!children&&keys.length===1&&keys[0]===name&&level===0?render(name):renderTree(name,keys,level,children||null)):names.slice(0,limit).map(render).join('');
   const extra=names.length>limit;
   const toggle=extra?` <button type="button" aria-expanded="false" onclick="toggleCountryList(this)" style="border:0;background:transparent;color:#113167;font:inherit;font-size:.8em;cursor:pointer">▸ 전체보기</button>`:'';
   const rest=extra?`<section class="country-list-extra" hidden>${names.slice(limit).map(render).join('')}</section>`:'';
@@ -3335,7 +3346,7 @@ function targetPeriodTable(year,month) {
   };
   const headers=['목표','실적','달성률','전년 대비'].map(label=>`<b role="columnheader">${label}</b>`).join('');
   const label=corporation?'법인':'제품군';
-  const body=names.length?(corporation?corporationHierarchy(names,render):names.map(name=>render(name,[name],0,'')).join(''))
+  const body=names.length?(corporation?corporationHierarchy(names,render):useProductBusinessTree(names)?productBusinessHierarchy(names,render):names.map(name=>render(name,[name],0,'')).join(''))
     :'<p class="period-table-empty">해당 기간에 표시할 내역이 없습니다.</p>';
   return `<section class="corporation-period-panel insight-list"><h3>${label}별 구성</h3><section class="corporation-period-table" role="table" aria-label="${label}별 당월 및 누계 실적"><div class="corporation-period-row" role="row"><span></span><b class="corporation-period-band" role="columnheader" aria-colspan="4">당월 (${month}월)</b><b class="corporation-period-band" role="columnheader" aria-colspan="4">누계 (1~${month}월)</b></div><div class="corporation-period-row" role="row"><b role="columnheader">${label}</b>${headers}${headers}</div>${body}</section></section>`;
 }
