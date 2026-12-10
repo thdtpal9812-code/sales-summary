@@ -1054,6 +1054,20 @@ html body #dashboard .fbar #historySelector .hist-seg button{white-space:nowrap;
 html body #dashboard .fbar #historySelector .hist-seg button[aria-pressed="true"]{background:var(--c-surface)!important;color:var(--c-ink)!important;box-shadow:0 1px 2px rgba(0,0,0,.1)!important;font-weight:600}
 html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!important}
 </style>
+<style id="fx-basis-style">
+.fx-basis-badge{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:999px;border:1.5px solid #18448e;background:#eef3fb;color:#18448e;font-size:13px;white-space:nowrap}
+.fx-basis-badge span{font-size:11px;font-weight:600;opacity:.75}
+.fx-basis-badge b{font-weight:800}
+.fx-basis-badge small{font-size:12px;color:#3a4a63}
+.fx-basis-badge[data-fx-mode="actual"]{border-color:#3d7a28;background:#eef6e6;color:#2f6a1d}
+.fx-basis-badge[data-fx-mode="direct"]{border-color:#b26a00;background:#fff4e0;color:#8a5200}
+.fx-basis-badge:empty{display:none}
+.fbar-fx-chip[data-fx-mode="plan"]{border-color:#18448e;color:#18448e}
+.fbar-fx-chip[data-fx-mode="actual"]{border-color:#3d7a28;color:#2f6a1d}
+.fbar-fx-chip[data-fx-mode="direct"]{border-color:#b26a00;color:#8a5200}
+#reportView .rp-toolbar .rp-fx{padding:4px 10px;border-radius:999px;background:#fff;color:#18448e;font-weight:700;font-size:12.5px}
+@media(max-width:720px){.fx-basis-badge small{display:none}}
+</style>
 <style id="goal-bar-tone">
 /* 목표 달성 막대: 달성(100% 이상)=파랑, 미달=빨강 */
 .goal-track>i,.pc-track>i,.kpi-meter>b,#reportView .track>i{background:#c23b47!important}
@@ -1071,6 +1085,7 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
       <h1><button id="reportHome" type="button">매출보고</button></h1>
     </div>
     <div class="top-actions">
+      <span id="fxBasisBadge" class="fx-basis-badge" title="금액에 적용 중인 환율 기준 · 필터 줄의 환율 버튼에서 바꿀 수 있습니다"></span>
       <span id="dataStatus" class="status">예시 데이터</span>
       <button id="exportLedger" class="button">집계 내려받기</button>
       <button id="uploadOpen" class="button primary">매출원장 불러오기</button>
@@ -4431,6 +4446,14 @@ window.SALES_APP_MANUAL = [
 
 </script>
 <script id="redesign-shell">
+window.fxBasisInfo=function(){
+  const mode=state.fxMode||'plan';
+  const first=(document.querySelector('#rateReferenceList span')?.textContent||'').trim();
+  const year=typeof referenceRateYear==='function'?referenceRateYear():state.filters.year;
+  const label={actual:'실적환율',plan:'계획환율',direct:'직접입력 환율'}[mode]||'환율';
+  const source={actual:'하나은행 매매기준율 누적평균',plan:year+'년 사업계획',direct:'사용자 입력'}[mode]||'';
+  return {mode,label,detail:[source,first].filter(Boolean).join(' · ')};
+};
 (function(){
   const row=document.querySelector('.static-filter-row'),setup=document.querySelector('.report-setup'),choices=document.querySelector('.report-choice-buttons'),choiceRow=document.querySelector('.report-choice-row');
   if(row&&setup&&choices){
@@ -4450,6 +4473,10 @@ window.SALES_APP_MANUAL = [
       const mode=row.querySelector('.fx-mode-card.active strong')?.textContent||'환율';
       const first=row.querySelector('#rateReferenceList span')?.textContent||'';
       chip.innerHTML='<span>'+mode+'</span>'+(first?'<b>'+first+'</b>':'')+'<i aria-hidden="true">▾</i>';
+      const basis=window.fxBasisInfo();
+      chip.dataset.fxMode=basis.mode;
+      const badge=document.getElementById('fxBasisBadge');
+      if(badge){badge.dataset.fxMode=basis.mode;badge.innerHTML='<span>적용 환율</span><b>'+basis.label+'</b><small>'+basis.detail+'</small>';}
     };
     render=(base=>function(...args){const result=base.apply(this,args);try{sync()}catch(error){console.error(error)}return result})(render);
     row.querySelectorAll('.fx-mode-card').forEach(card=>card.addEventListener('click',()=>setTimeout(sync)));
@@ -4748,7 +4775,7 @@ body.report-open{overflow:hidden}
     const foot=n=>`<div class="page-foot"><span>GENORAY 매출 실적 보고 · ${Y}년 ${M}월 · 대외비</span><span>${n} / 2</span></div>`;
     const estNote=estIn?`${est.month}월 실적은 추정 원장 기준입니다.`:est&&est.year===Y?`${est.month}월 실적은 추정 원장 기준이며, 이 보고서(${M}월)에는 포함되지 않습니다.`:'';
     return `<section class="rp-page">
-  <header class="cover"><div><div class="eyebrow">GENORAY · SALES REPORT</div><h1>${title}</h1><div class="sub">${esc(scope)} · 목표 대비 실적과 법인·사업군별 현황</div></div>
+  <header class="cover"><div><div class="eyebrow">GENORAY · SALES REPORT</div><h1>${title}</h1><div class="sub">${esc(scope)} · 목표 대비 실적과 법인·사업군별 현황 · <b>${esc(window.fxBasisInfo().label)} 기준</b></div></div>
     <table class="meta"><tr><th>보고 기준</th><td>${Y}년 ${M}월 (누계 1~${M}월)${estHere?' <span class="est">· 추정 포함</span>':''}</td></tr>
     <tr><th>범위</th><td>${esc(filterText||scope)}</td></tr>
     <tr><th>통화·환율</th><td>${cur}${fx?' · '+esc(fx):''}</td></tr>
@@ -4802,7 +4829,7 @@ body.report-open{overflow:hidden}
     const p=executiveTargetPeriod();
     if(reportMonth===null||reportMonth>last)reportMonth=Math.min(last,state.filters.month==='ALL'?last:p.monthNo);
     const options=Array.from({length:last},(_,i)=>i+1).reverse().map(m=>`<option value="${m}"${m===reportMonth?' selected':''}>${year}년 ${m}월${isEstimatedMonth(year,m)?' (추정)':''}</option>`).join('');
-    view.innerHTML=`<div class="rp-toolbar"><b>월간 레포트</b><select aria-label="보고 월" id="reportMonthSelect">${options}</select><span>${esc((document.getElementById('selectedScopeName')?.textContent||'전사').trim())} 기준 · 화면에서 고른 법인·제품군 범위를 따릅니다</span><span class="sp"></span><button type="button" class="primary" id="reportPrint">인쇄 / PDF로 저장</button><button type="button" id="reportClose" aria-label="레포트 닫기">닫기 ✕</button></div><div class="rp-pages">${build(reportMonth)}</div>`;
+    view.innerHTML=`<div class="rp-toolbar"><b>월간 레포트</b><select aria-label="보고 월" id="reportMonthSelect">${options}</select><span class="rp-fx">적용 환율 · ${esc(window.fxBasisInfo().label)} (${esc(window.fxBasisInfo().detail)})</span><span>${esc((document.getElementById('selectedScopeName')?.textContent||'전사').trim())} 기준 · 화면에서 고른 법인·제품군 범위를 따릅니다</span><span class="sp"></span><button type="button" class="primary" id="reportPrint">인쇄 / PDF로 저장</button><button type="button" id="reportClose" aria-label="레포트 닫기">닫기 ✕</button></div><div class="rp-pages">${build(reportMonth)}</div>`;
     view.hidden=false;document.body.classList.add('report-open');view.scrollTop=0;
     view.querySelector('#reportMonthSelect').onchange=e=>{reportMonth=Number(e.target.value);open()};
     view.querySelector('#reportPrint').onclick=()=>{fitForPrint();window.print()};
