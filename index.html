@@ -1072,7 +1072,7 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
 @media(max-width:720px){.fx-basis-badge small{display:none}}
 </style>
 <style id="mobile-tabs">
-@media(max-width:760px){html body nav.tabs{flex-wrap:nowrap!important;gap:6px!important;padding:8px 12px!important}html body nav.tabs .main-report-tab{min-width:0!important;flex:1 1 0;height:44px!important;padding:0 4px!important;font-size:14px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:760px){html body nav.tabs{flex-wrap:wrap!important;gap:6px!important;padding:8px 12px!important}html body nav.tabs .main-report-tab{min-width:0!important;flex:1 1 calc(50% - 6px);height:40px!important;padding:0 4px!important;font-size:14px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:360px){html body nav.tabs .main-report-tab{font-size:12.5px!important}}
 .fx-missing-warn{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;border:1.5px solid #b42318;background:#fef3f2;color:#b42318;font-size:12.5px;font-weight:700;white-space:nowrap}
 @media(max-width:720px){.fx-missing-warn{white-space:normal;height:auto;padding:6px 10px}}
@@ -1125,6 +1125,7 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
     <button id="targetModeButton" class="tab main-report-tab active" data-view="dashboard" data-report-mode="target">목표달성현황</button>
     <button id="historyModeButton" class="tab main-report-tab" data-view="dashboard" data-report-mode="history">Historical Data</button>
     <button id="reportViewButton" class="tab main-report-tab report-tab" type="button">레포트 보기</button>
+    <button id="meetingViewButton" class="tab main-report-tab report-tab" type="button">실적회의 보기</button>
     <button class="tab utility-tab" data-view="settings">기준정보 관리</button>
     <button id="otherSalesShortcut" class="tab utility-tab" data-view="otherSales" type="button">기타매출 입력</button>
   </nav>
@@ -3748,6 +3749,17 @@ render();
   <script>
 window.SALES_APP_MANUAL = [
   [
+    "meeting-view",
+    "실적회의 보기",
+    "탭 줄의 ‘실적회의 보기’를 누르면 월간 실적회의 자료와 같은 순서로 한 장에 보여 줍니다.",
+    [
+      "맨 위 한 줄 요약 → 당월·누계 목표 대비 실적 → 3년 월별 추이 → 전사·영업·국내·글로벌·TS+기타 실적표 → 판매주체별 현지통화 표 순서입니다.",
+      "위쪽 목록에서 월을 바꿀 수 있고, ‘인쇄 · PDF 저장’으로 회의 자료처럼 출력할 수 있습니다.",
+      "금액은 사업계획환율 기준이며, 달성률(실제환율) 열만 실적환율로 계산합니다. 전년 값은 당시 원장 원화 금액입니다.",
+      "메디컬은 C-arm·Mammo, 덴탈은 Dental·VET(VET C-arm은 메디컬)입니다. 신사업 목표는 메디컬 69% · 덴탈 31%로 나눠 넣습니다."
+    ]
+  ],
+  [
     "overview",
     "처음 열었을 때",
     "먼저 볼 화면을 고르세요.",
@@ -5216,6 +5228,209 @@ body.report-open{overflow:hidden}
   place();
 })();
 </script>
+<style id="meeting-view-style">
+#meetingView{position:fixed;inset:0;z-index:200;overflow:auto;background:#e5eaf1;color:#1b1e21}
+#meetingView[hidden]{display:none}
+body.meeting-open{overflow:hidden}
+#meetingView .mv-toolbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;padding:10px 24px;background:rgba(17,24,39,.94);color:#eef2f7;font-size:13px}
+#meetingView .mv-toolbar b{font-weight:600}
+#meetingView .mv-toolbar .sp{flex:1}
+#meetingView .mv-toolbar select{height:32px;border-radius:8px;border:1px solid #4b5563;background:#1f2937;color:#eef2f7;padding:0 10px;font:inherit}
+#meetingView .mv-toolbar button{border:1px solid #4b5563;background:transparent;color:#eef2f7;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer}
+#meetingView .mv-toolbar button.primary{background:#18448e;border-color:#18448e}
+#meetingView .mv-toolbar .mv-fx{padding:4px 10px;border-radius:999px;background:#fff;color:#18448e;font-weight:700;font-size:12.5px}
+#meetingView .mv-page{width:min(1180px,calc(100% - 32px));margin:24px auto 60px;background:#fff;box-shadow:0 2px 6px rgba(15,23,42,.08),0 18px 40px rgba(15,23,42,.10);padding:32px 40px 40px;border-radius:6px}
+#meetingView h2{margin:0 0 6px;font-size:22px;letter-spacing:-.02em}
+#meetingView .mv-headline{margin:0 0 22px;padding:10px 14px;border-left:4px solid #18448e;background:#f3f6fb;font-size:14px;font-weight:700;color:#1d2f50;line-height:1.55}
+#meetingView .mv-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:24px}
+#meetingView .mv-card{border:1px solid #d8dee8;border-radius:10px;padding:16px 18px}
+#meetingView .mv-card h3{margin:0 0 10px;font-size:15px}
+#meetingView .mv-kpi{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+#meetingView .mv-kpi .big{font-size:28px;font-weight:800;letter-spacing:-.02em}
+#meetingView .mv-kpi .goal{color:#5b6573;font-size:13px}
+#meetingView .mv-bars{display:grid;gap:8px}
+#meetingView .mv-bar{display:grid;grid-template-columns:72px 1fr 150px;align-items:center;gap:10px;font-size:13px}
+#meetingView .mv-track{position:relative;height:12px;border-radius:999px;background:#e8edf4;overflow:hidden}
+#meetingView .mv-track>i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#c23b47}
+#meetingView .mv-track>i.hit{background:#18448e}
+#meetingView .mv-bar .v{text-align:right;font-variant-numeric:tabular-nums;color:#3a4350}
+#meetingView .mv-chart{margin-top:4px}
+#meetingView .mv-chart svg{width:100%;height:auto;display:block}
+#meetingView .mv-legend{display:flex;gap:14px;font-size:12px;color:#5b6573;margin-bottom:4px}
+#meetingView .mv-legend i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
+#meetingView table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+#meetingView th,#meetingView td{border:1px solid #d3d9e2;padding:5px 7px;text-align:right;white-space:nowrap}
+#meetingView th{background:#eef2f7;font-weight:700;text-align:center}
+#meetingView td.name{text-align:left;font-weight:700}
+#meetingView tr.sub td.name{font-weight:500;padding-left:22px;color:#3a4350}
+#meetingView tr.total td{background:#f6f0fa}
+#meetingView tr.dom td.name{color:#2f6a1d}
+#meetingView tr.glb td.name{color:#0b6aa8}
+#meetingView td.rate{font-weight:800}
+#meetingView td.hit{color:#18448e;background:#eef3fb}
+#meetingView td.miss{color:#b42318;background:#fef3f2}
+#meetingView td.up{color:#2f6a1d}
+#meetingView td.down{color:#b42318}
+#meetingView .mv-section{margin-top:24px}
+#meetingView .mv-section h3{margin:0 0 8px;font-size:15px}
+#meetingView .mv-unit{float:right;font-size:12px;color:#5b6573;font-weight:500}
+#meetingView .mv-note{margin:8px 0 0;font-size:12px;color:#5b6573;line-height:1.6}
+#meetingView .mv-scroll{overflow-x:auto}
+@media(max-width:760px){#meetingView .mv-page{padding:18px 14px 28px;width:calc(100% - 16px);margin:12px auto 40px}#meetingView .mv-grid{grid-template-columns:1fr}#meetingView .mv-bar{grid-template-columns:56px 1fr 120px;font-size:12px}#meetingView .mv-toolbar{padding:8px 12px}}
+@media print{body.meeting-open>*:not(#meetingView){display:none!important}#meetingView{position:static;overflow:visible;background:#fff}#meetingView .mv-toolbar{display:none}#meetingView .mv-page{box-shadow:none;margin:0;width:auto;padding:0}@page{size:A4 landscape;margin:10mm}}
+</style>
+<div id="meetingView" hidden role="dialog" aria-label="실적회의 보기"></div>
+<script id="meeting-view-script">
+(function(){
+  const view=document.getElementById('meetingView');
+  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  // 전년 실적은 실적회의 자료처럼 당시 원장 원화(실적환율)로 봅니다. 2025년 TS+기타는 원장에 없어 실적회의 자료 값을 씁니다(억 원). 2~5월은 월별 값이 없고 1~5월 누계만 있습니다.
+  const PRIOR_TS={2025:{month:{1:3.2,6:4.2,7:5.2,8:5.5,9:6.1,10:4.3,11:2.4},cum:{1:3.2,5:23.8,6:28.0,7:33.2,8:38.7,9:44.8,10:49.1,11:51.5}}};
+  const LOCAL=[['GK','USD','$'],['GAI','USD','$'],['GEG','EUR','€'],['GJ','JPY','￥',['GJ','MORITA','GC']],['GT','USD','$'],['GS','CNY','元']];
+  const isTS=r=>r.market==='Company';
+  function seg(r){
+    if(r.__seg)return r.__seg;
+    const b=businessSegment(r);
+    if(b==='C-ARM'||b==='MAMMO')return 'M';
+    if(b==='Dental')return 'D';
+    return /-M$/i.test(String(r.corp||''))?'M':'D';
+  }
+  const LINES=[
+    ['전사','total',()=>true],
+    ['영업','',r=>!isTS(r)],
+    ['메디컬','sub',r=>!isTS(r)&&seg(r)==='M'],
+    ['덴탈','sub',r=>!isTS(r)&&seg(r)==='D'],
+    ['국내','dom',r=>!isTS(r)&&r.market==='Domestic'],
+    ['메디컬','sub dom',r=>!isTS(r)&&r.market==='Domestic'&&seg(r)==='M'],
+    ['덴탈','sub dom',r=>!isTS(r)&&r.market==='Domestic'&&seg(r)==='D'],
+    ['글로벌','glb',r=>!isTS(r)&&r.market!=='Domestic'],
+    ['메디컬','sub glb',r=>!isTS(r)&&r.market!=='Domestic'&&seg(r)==='M'],
+    ['덴탈','sub glb',r=>!isTS(r)&&r.market!=='Domestic'&&seg(r)==='D'],
+    ['TS+기타','',r=>isTS(r)]
+  ];
+  function targets(year){
+    const out=[];
+    for(const r of targetRows){
+      if(r.year!==year)continue;
+      // 신사업 목표는 메디컬 69% · 덴탈 31%로 나눕니다(실적회의 연간목표 국내 메디컬 242.1억 · 덴탈 64.2억 기준).
+      if(businessSegment(r)==='신사업'){out.push({...r,__seg:'M',krw:r.krw*0.69});out.push({...r,__seg:'D',krw:r.krw*0.31});}
+      else out.push(r);
+    }
+    return out;
+  }
+  const sumT=rows=>rows.reduce((t,r)=>t+money(r.krw),0);
+  const sumA=(rows,mode)=>rows.reduce((t,r)=>t+actualKrw(r,mode),0);
+  function latestMonth(year){
+    let m=0;for(const r of state.rows)if(r.year===year&&r.market!=='Company'&&r.month>m)m=r.month;return m;
+  }
+  function priorTS(year,m,cum){
+    const p=PRIOR_TS[year];if(!p)return null;
+    const v=cum?p.cum[m]:p.month[m];return v==null?null:v*1e8;
+  }
+  function compute(year,m){
+    const tg=targets(year);
+    const rowsY=state.rows.filter(r=>r.year===year),rowsP=state.rows.filter(r=>r.year===year-1);
+    const priorHasTS=rowsP.some(isTS);
+    return LINES.map(([name,cls,fn])=>{
+      const t=tg.filter(fn);
+      const cur=rowsY.filter(fn),pri=rowsP.filter(fn);
+      const mon=x=>x.filter(r=>r.month===m),cum=x=>x.filter(r=>r.month<=m);
+      const res={name,cls,annual:sumT(t),
+        m:{goal:sumT(mon(t)),act:sumA(mon(cur),'plan'),actReal:sumA(mon(cur),'actual'),prior:sumA(mon(pri),'actual')},
+        c:{goal:sumT(cum(t)),act:sumA(cum(cur),'plan'),actReal:sumA(cum(cur),'actual'),prior:sumA(cum(pri),'actual')}};
+      if(!priorHasTS&&(name==='전사'||name==='TS+기타')){
+        for(const [k,c] of [['m',false],['c',true]]){
+          const ts=priorTS(year-1,m,c);
+          if(ts==null)res[k].prior=null;else res[k].prior=(name==='전사'?res[k].prior:0)+ts;
+        }
+      }
+      return res;
+    });
+  }
+  function localRows(year,m){
+    return LOCAL.map(([corp,code,sym,members=[corp]])=>{
+      const fn=r=>members.includes(String(r.corp||'').split('-')[0].toUpperCase())&&r.market!=='Domestic'&&!isTS(r);
+      const loc=r=>{const v=ledgerCurrencyAmount(r,code);if(v!==null)return v;const rate=monthlyLocalRate(r,code);return rate?actualKrw(r,'actual')/rate:0;};
+      const tl=r=>planAmount(r.krw,year,code);
+      const tg=targetRows.filter(r=>r.year===year&&fn(r));
+      const cur=state.rows.filter(r=>r.year===year&&fn(r)),pri=state.rows.filter(r=>r.year===year-1&&fn(r));
+      const s=(rows,f)=>rows.reduce((t,r)=>{const v=f(r);return t+(Number.isFinite(v)?v:0)},0);
+      const mon=x=>x.filter(r=>r.month===m),cum=x=>x.filter(r=>r.month<=m);
+      return {corp,code,sym,annual:s(tg,tl),
+        m:{goal:s(mon(tg),tl),act:s(mon(cur),loc),prior:s(mon(pri),loc)},
+        c:{goal:s(cum(tg),tl),act:s(cum(cur),loc),prior:s(cum(pri),loc)}};
+    });
+  }
+  const eok=v=>v==null?'–':(v/1e8).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const th=v=>(v/1000).toLocaleString('ko-KR',{maximumFractionDigits:0});
+  const pct=(a,b)=>a==null||!b?null:a/b*100;
+  const pctText=v=>v==null?'–':Math.round(v).toLocaleString('ko-KR')+'%';
+  const rateCell=v=>`<td class="rate ${v==null?'':v>=100?'hit':'miss'}">${pctText(v)}</td>`;
+  const yoyCell=v=>`<td class="${v==null?'':v>=100?'up':'down'}">${pctText(v)}</td>`;
+  function bar(label,act,goal){
+    const r=pct(act,goal);const w=Math.max(0,Math.min(100,r||0));
+    return `<div class="mv-bar"><span>${label}</span><span class="mv-track"><i class="${r>=100?'hit':''}" style="width:${w}%"></i></span><span class="v">${eok(act)} / ${eok(goal)} · <b>${pctText(r)}</b></span></div>`;
+  }
+  function card(title,rows,k){
+    const [all,,,,dom,,,glb,,,ts]=rows;
+    const r=pct(all[k].act,all[k].goal);
+    return `<div class="mv-card"><h3>${title}</h3><div class="mv-kpi"><span class="big">${eok(all[k].act)}억</span><span class="goal">목표 ${eok(all[k].goal)}억 · 달성률 <b style="color:${r>=100?'#18448e':'#b42318'}">${pctText(r)}</b> · 전년비 ${pctText(pct(all[k].act,all[k].prior))}</span></div>
+      <div class="mv-bars">${bar('국내',dom[k].act,dom[k].goal)}${bar('글로벌',glb[k].act,glb[k].goal)}${bar('TS+기타',ts[k].act,ts[k].goal)}</div></div>`;
+  }
+  function chart(year,m){
+    const years=[year-2,year-1,year],colors=['#b8c0cc','#1b1e21','#1f4fd1'];
+    const monthly=years.map(y=>Array.from({length:12},(_,i)=>{const rows=state.rows.filter(r=>r.year===y&&r.month===i+1&&!isTS(r));return rows.length?sumA(rows,'actual'):null;}));
+    for(let i=m;i<12;i++)monthly[2][i]=null;
+    const max=Math.max(1,...monthly.flat().filter(v=>v!=null))*1.08;
+    const W=1000,H=240,L=40,R=12,T=14,B=26,x=i=>L+(W-L-R)*(i/11),y=v=>T+(H-T-B)*(1-v/max);
+    const path=arr=>arr.map((v,i)=>v==null?'':`${i&&arr[i-1]!=null?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+    const grid=[0,.25,.5,.75,1].map(f=>`<line x1="${L}" x2="${W-R}" y1="${y(max*f)}" y2="${y(max*f)}" stroke="#eef1f5"/><text x="${L-4}" y="${y(max*f)+3}" font-size="11" text-anchor="end" fill="#8a93a0">${Math.round(max*f/1e8)}</text>`).join('');
+    const xs=Array.from({length:12},(_,i)=>`<text x="${x(i)}" y="${H-6}" font-size="12" text-anchor="middle" fill="${i+1===m?'#b42318':'#5b6573'}" font-weight="${i+1===m?700:400}">${i+1}월</text>`).join('');
+    const hl=`<rect x="${x(m-1)-14}" y="${T-6}" width="28" height="${H-T-B+12}" fill="none" stroke="#c23b47" stroke-dasharray="4 3" rx="4"/>`;
+    const lines=monthly.map((arr,i)=>`<path d="${path(arr)}" fill="none" stroke="${colors[i]}" stroke-width="${i===2?2.6:1.8}"/>`+arr.map((v,j)=>v==null?'':`<circle cx="${x(j)}" cy="${y(v)}" r="${i===2?3:2.2}" fill="${colors[i]}"><title>${years[i]}년 ${j+1}월 ${eok(v)}억</title></circle>`).join('')).join('');
+    return `<div class="mv-legend">${years.map((yy,i)=>`<span><i style="background:${colors[i]}"></i>${yy}</span>`).join('')}<span>영업 매출 · 실적환율 · 억 원</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 매출 3년 추이">${grid}${hl}${lines}${xs}</svg>`;
+  }
+  function render(year,m){
+    const rows=compute(year,m),loc=localRows(year,m);
+    const all=rows[0],ts=rows[10];
+    const head=`${m}월 전사 매출 ${eok(all.m.act)}억원 (목표 ${eok(all.m.goal)}억원, 달성률 ${pctText(pct(all.m.act,all.m.goal))}, 전년비 ${pctText(pct(all.m.act,all.m.prior))}) / ${monthRange(m)} 누계 ${eok(all.c.act)}억원 (목표 ${eok(all.c.goal)}억원, 달성률 ${pctText(pct(all.c.act,all.c.goal))}, 전년비 ${pctText(pct(all.c.act,all.c.prior))}) / TS+기타 ${eok(ts.m.act)}억원 (달성률 ${pctText(pct(ts.m.act,ts.m.goal))})`;
+    const tr=r=>`<tr class="${r.cls}"><td class="name">${r.name}</td><td>${eok(r.annual)}</td>
+      <td>${eok(r.m.prior)}</td><td>${eok(r.m.goal)}</td><td><b>${eok(r.m.act)}</b></td>${yoyCell(pct(r.m.act,r.m.prior))}${rateCell(pct(r.m.act,r.m.goal))}${rateCell(pct(r.m.actReal,r.m.goal))}
+      <td>${eok(r.c.prior)}</td><td>${eok(r.c.goal)}</td><td><b>${eok(r.c.act)}</b></td>${yoyCell(pct(r.c.act,r.c.prior))}${rateCell(pct(r.c.act,r.c.goal))}${rateCell(pct(r.c.actReal,r.c.goal))}</tr>`;
+    const lr=r=>`<tr><td class="name">${r.corp} (${r.sym})</td><td>${th(r.annual)}</td><td>${th(r.m.prior)}</td><td>${th(r.m.goal)}</td><td><b>${th(r.m.act)}</b></td>${yoyCell(pct(r.m.act,r.m.prior))}${rateCell(pct(r.m.act,r.m.goal))}
+      <td>${th(r.c.prior)}</td><td>${th(r.c.goal)}</td><td><b>${th(r.c.act)}</b></td>${yoyCell(pct(r.c.act,r.c.prior))}${rateCell(pct(r.c.act,r.c.goal))}</tr>`;
+    const hdr=(rate2)=>`<tr><th rowspan="2">구분</th><th rowspan="2">연간목표</th><th colspan="${rate2?6:5}">당월 (${m}월)</th><th colspan="${rate2?6:5}">누계 (${monthRange(m)})</th></tr>
+      <tr>${['전년','목표','실적','전년비','목표 달성률'].concat(rate2?['달성률<br>(실제환율)']:[]).map(h=>`<th>${h}</th>`).join('').repeat(2)}</tr>`;
+    return `<div class="mv-page"><h2>${year}년 ${m}월 전사 매출</h2><p class="mv-headline">${head}</p>
+      <div class="mv-grid">${card(`1. 당월 (${m}월)`,rows,'m')}${card(`2. 누계 (${monthRange(m)})`,rows,'c')}</div>
+      <div class="mv-card mv-chart">${chart(year,m)}</div>
+      <div class="mv-section"><h3>전사 실적표 <span class="mv-unit">단위: 억 원 · 사업계획환율 기준 (마지막 열은 실제환율)</span></h3><div class="mv-scroll"><table>${hdr(true)}${rows.map(tr).join('')}</table></div></div>
+      <div class="mv-section"><h3>※ 글로벌 상세 (판매주체별) - 현지화폐 기준 <span class="mv-unit">단위: 천 ($, €, ￥, 元)</span></h3><div class="mv-scroll"><table>${hdr(false)}${loc.map(lr).join('')}</table></div></div>
+      <p class="mv-note">· 메디컬은 C-arm·Mammo, 덴탈은 Dental과 VET(VET C-arm은 메디컬)입니다. 신사업 목표는 메디컬 69% · 덴탈 31%로 나눠 넣었습니다.<br>· ${year-1}년 TS+기타는 원장에 없어 실적회의 자료 값을 썼습니다${PRIOR_TS[year-1]&&PRIOR_TS[year-1].month[m]==null?` (${m}월은 자료가 없어 전사 전년값을 비워 둡니다)`:''}. ${year}년 TS+기타는 ‘기타매출 입력’ 값입니다.<br>· 그래프는 영업 매출(TS+기타 제외)을 실적환율로 환산한 값입니다.</p></div>`;
+  }
+  let chosen=null;
+  function open(){
+    const year=Number(state.filters.year)||embeddedActualCutoff.year;
+    const last=latestMonth(year);
+    if(!last){alert(year+'년 실적이 없습니다.');return;}
+    if(chosen===null||chosen>last)chosen=last;
+    const options=Array.from({length:last},(_,i)=>i+1).reverse().map(mm=>`<option value="${mm}"${mm===chosen?' selected':''}>${year}년 ${mm}월</option>`).join('');
+    view.innerHTML=`<div class="mv-toolbar"><b>실적회의 보기</b><select id="meetingMonthSelect" aria-label="보고 월">${options}</select><span class="mv-fx">사업계획환율 기준 · 실제환율 달성률 별도</span><span class="sp"></span><button type="button" class="primary" id="meetingPrint">인쇄 · PDF 저장</button><button type="button" id="meetingClose">닫기 ×</button></div>${render(year,chosen)}`;
+    view.hidden=false;document.body.classList.add('meeting-open');view.scrollTop=0;
+    view.querySelector('#meetingMonthSelect').onchange=e=>{chosen=Number(e.target.value);open()};
+    view.querySelector('#meetingPrint').onclick=()=>window.print();
+    view.querySelector('#meetingClose').onclick=close;
+    view.querySelector('#meetingClose').focus();
+  }
+  function close(){view.hidden=true;view.innerHTML='';document.body.classList.remove('meeting-open');document.getElementById('meetingViewButton')?.focus()}
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!view.hidden)close()});
+  const btn=document.getElementById('meetingViewButton');
+  if(btn)btn.onclick=()=>{try{open()}catch(error){console.error(error);alert('실적회의 화면을 만들지 못했습니다: '+error.message)}};
+  window.openMeetingView=open;
+  window.meetingViewData=(y,m)=>({rows:compute(y,m),local:localRows(y,m)});
+})();
+</script>
+
 </body>
 </html>
 
