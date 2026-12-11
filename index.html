@@ -5010,6 +5010,7 @@ body.report-open{overflow:hidden}
   const TOKEN_KEY='genoray.githubToken';
   const API='https://api.github.com/repos/'+REPO.owner+'/'+REPO.repo+'/contents/';
   const applied=[];let manifestCache=null;let pending=null;
+  window.sharedManifest=()=>manifestCache;
 
   const sliceKey=(year,month,corp,market)=>`${Number(year)}-${Number(month)}|${String(corp||'').trim().toUpperCase()}|${market==='Domestic'?'국내':market==='Global'?'해외':String(market||'기타')}`;
   const rowKey=row=>sliceKey(row.year,row.month,corporationCode(row),row.market);
@@ -5428,6 +5429,138 @@ body.meeting-open{overflow:hidden}
   if(btn)btn.onclick=()=>{try{open()}catch(error){console.error(error);alert('실적회의 화면을 만들지 못했습니다: '+error.message)}};
   window.openMeetingView=open;
   window.meetingViewData=(y,m)=>({rows:compute(y,m),local:localRows(y,m)});
+})();
+</script>
+
+<style id="data-source-fav-style">
+.src-chip,.fav-chip{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;border:1.5px solid #c9d2df;background:#fff;color:#33415a;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.src-chip:hover,.fav-chip:hover{border-color:#18448e;color:#18448e}
+.pop-panel{position:fixed;z-index:150;width:min(520px,calc(100vw - 24px));max-height:min(76vh,640px);overflow:auto;background:#fff;border:1px solid #d3d9e2;border-radius:14px;box-shadow:0 18px 50px rgba(15,23,42,.18);padding:16px 18px;color:#1b1e21;font-size:13px;line-height:1.55}
+.pop-panel[hidden]{display:none}
+.pop-panel h3{margin:0 0 4px;font-size:15px}
+.pop-panel .pop-sub{margin:0 0 12px;color:#5b6573;font-size:12px}
+.pop-panel .pop-x{position:absolute;right:12px;top:10px;border:0;background:none;font-size:18px;cursor:pointer;color:#5b6573}
+.src-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.src-list li{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:8px 10px;border:1px solid #e3e8ef;border-radius:10px}
+.src-list b{color:#18448e}
+.src-list .when{display:block;color:#5b6573;font-size:12px}
+.src-list .tag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:700}
+.src-list .tag.ok{background:#e3ebf7;color:#18448e}
+.src-list .tag.warn{background:#fff4e0;color:#8a5200}
+.fav-row{display:flex;gap:8px;margin:10px 0}
+.fav-row input{flex:1;min-width:0;height:34px;border:1px solid #c9d2df;border-radius:8px;padding:0 10px;font:inherit}
+.fav-row button,.fav-actions button{height:34px;border-radius:8px;border:1px solid #18448e;background:#18448e;color:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:0 12px;cursor:pointer;white-space:nowrap}
+.fav-actions button.ghost{background:#fff;color:#18448e}
+.fav-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.fav-list li{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #e3e8ef;border-radius:10px}
+.fav-list li span{flex:1;min-width:0}
+.fav-list li small{display:block;color:#5b6573;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fav-list li button{height:28px;border-radius:7px;border:1px solid #c9d2df;background:#fff;color:#33415a;font:inherit;font-size:12px;padding:0 9px;cursor:pointer}
+.fav-msg{min-height:18px;margin-top:6px;font-size:12px;color:#2f6a1d}
+@media(max-width:720px){.src-list li{grid-template-columns:1fr}}
+@media print{.src-chip,.fav-chip,.pop-panel{display:none!important}}
+</style>
+<script id="data-source-fav-script">
+(function(){
+  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  // 데이터 출처: 내장 데이터에 대해 확인된 출처를 적어 둡니다. 새 원장을 내장하면 이 목록도 같이 고칩니다.
+  const SOURCES=[
+    ['글로벌 실적','2026년 1~11월 · 글로벌사업본부 2026.12 예상실적 원장(raw)','원장 기준일 2026-12-04 · 2026-12-11 법인·월별 전수 대사 완료','ok','대사 완료'],
+    ['국내 실적','2026년 1~10월 · 내장 국내 매출원장 / 11월 · 실적회의 자료 수치','11월은 2026-12-08 실적회의 슬라이드로 반영 · 국내 원장 대사 전','warn','원장 대사 전'],
+    ['기타매출(TS+기타)','1~9월 · 승인·미승인 기타원장 ‘기타’ 행 / 10·11월 · 실적회의 자료(반올림 2.6억·4.2억)','1~9월은 2026-12-10 기타원장으로 교체','warn','10·11월 잠정'],
+    ['과거 실적','2016~2025년 · 내장 매출원장','2025년 GS 10·11월은 실적회의 자료와 차이(부가세 포함 여부 확인 필요)','warn','확인 필요'],
+    ['목표','2026년 사업계획 목표','신사업 목표는 실적회의 보기에서 메디컬 69%·덴탈 31%로 배분','ok',''],
+    ['환율','실적환율 · 하나은행 월평균 매매기준율 / 계획환율 · 2026년 사업계획','하나은행 2026년 1~11월 반영','ok','']
+  ];
+  const btnSrc=document.createElement('button');btnSrc.type='button';btnSrc.className='src-chip';btnSrc.id='dataSourceButton';btnSrc.innerHTML='ⓘ 데이터 출처';
+  const btnFav=document.createElement('button');btnFav.type='button';btnFav.className='fav-chip';btnFav.id='favoriteButton';btnFav.innerHTML='☆ 화면 저장·공유';
+  const status=document.getElementById('dataStatus');
+  if(status){status.after(btnSrc);btnSrc.after(btnFav);}
+  const panel=document.createElement('div');panel.className='pop-panel';panel.hidden=true;panel.setAttribute('role','dialog');document.body.append(panel);
+  let openFor=null;
+  function place(anchor){const r=anchor.getBoundingClientRect();const w=Math.min(520,innerWidth-24);panel.style.top=Math.min(r.bottom+8,innerHeight-120)+'px';panel.style.left=Math.max(12,Math.min(r.right-w,innerWidth-w-12))+'px';}
+  function close(){panel.hidden=true;openFor=null;}
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close()});
+  document.addEventListener('click',e=>{if(!e.target.isConnected)return;if(!panel.hidden&&!panel.contains(e.target)&&e.target!==btnSrc&&e.target!==btnFav&&!btnSrc.contains(e.target)&&!btnFav.contains(e.target))close()});
+  function show(kind,anchor,html){panel.innerHTML='<button type="button" class="pop-x" aria-label="닫기">×</button>'+html;panel.querySelector('.pop-x').onclick=close;panel.hidden=false;openFor=kind;place(anchor);}
+  addEventListener('resize',()=>{if(!panel.hidden)place(openFor==='src'?btnSrc:btnFav)});
+
+  function sourcesHtml(){
+    const m=typeof window.sharedManifest==='function'?window.sharedManifest():null;
+    const shared=(m?.updates||[]).filter(u=>u.active!==false);
+    const sharedHtml=shared.length?shared.slice().reverse().map(u=>`<li><span><b>팀 공유 업로드</b></span><span>${esc(u.fileName||u.file)}<span class="when">${esc(u.uploader||'')} · ${esc(String(u.uploadedAt||'').slice(0,16).replace('T',' '))} · 교체 구간 ${esc((u.slices||[]).slice(0,6).join(', '))}${(u.slices||[]).length>6?' 외':''}</span></span></li>`).join(''):'';
+    return `<h3>데이터 출처</h3><p class="pop-sub">화면의 숫자가 어느 자료에서 왔는지 보여 줍니다. 팀 공유 업로드가 있으면 그 구간은 업로드한 원장이 우선합니다.</p>
+      <ul class="src-list">${SOURCES.map(([k,v,w,tone,tag])=>`<li><span><b>${esc(k)}</b></span><span>${esc(v)}${tag?`<span class="tag ${tone}">${esc(tag)}</span>`:''}<span class="when">${esc(w)}</span></span></li>`).join('')}${sharedHtml}</ul>
+      ${shared.length?'':'<p class="pop-sub" style="margin-top:10px">팀 공유 업로드로 반영된 원장은 아직 없습니다.</p>'}`;
+  }
+  btnSrc.onclick=()=>{if(openFor==='src'){close();return}show('src',btnSrc,sourcesHtml())};
+
+  // --- 즐겨찾기 · 공유 링크 ---
+  const FAV_KEY='genoray.favoriteViews';
+  const readFavs=()=>{try{return JSON.parse(localStorage.getItem(FAV_KEY)||'[]')||[]}catch{return[]}};
+  const writeFavs=list=>localStorage.setItem(FAV_KEY,JSON.stringify(list.slice(0,30)));
+  const enc=obj=>btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const dec=str=>JSON.parse(decodeURIComponent(escape(atob(str.replace(/-/g,'+').replace(/_/g,'/')))));
+  function snapshot(){
+    const meeting=document.getElementById('meetingView');
+    return {v:1,f:state.filters,m:state.reportMode,p:state.reportPerspective,x:state.fxMode,
+      mt:meeting&&!meeting.hidden?Number(document.getElementById('meetingMonthSelect')?.value)||0:0};
+  }
+  function describe(s){
+    const f=s.f||{};const parts=[];
+    if(s.p)parts.push(s.p==='product'?'제품군 기준':'법인 기준');
+    if(s.m==='history')parts.push('Historical');
+    parts.push((f.years||[f.year]).join(',')+'년');
+    parts.push(f.month==='ALL'?'전체 월':(f.months||[f.month]).join(',')+'월');
+    if(f.territories&&!f.territories.includes('ALL'))parts.push(f.territories.join(','));
+    if(f.segments&&!f.segments.includes('ALL'))parts.push(f.segments.join(','));
+    if(f.models&&!f.models.includes('ALL'))parts.push('모델 '+f.models.length+'개');
+    parts.push({plan:'계획환율',actual:'실적환율',direct:'직접입력'}[s.x]||'');
+    if(s.mt)parts.push('실적회의 보기 '+s.mt+'월');
+    return parts.filter(Boolean).join(' · ');
+  }
+  const linkFor=s=>location.origin+location.pathname+'#view='+enc(s);
+  function apply(s){
+    if(!s||!s.f)return false;
+    state.filters={...state.filters,...s.f};
+    if(s.m)state.reportMode=s.m;
+    state.reportModeChosen=true;
+    if(s.p)state.reportPerspective=s.p;
+    if(s.x)state.fxMode=s.x;
+    try{if(typeof switchView==='function')switchView('dashboard')}catch{}
+    render();
+    if(s.mt&&typeof window.openMeetingView==='function'){window.openMeetingView();const sel=document.getElementById('meetingMonthSelect');if(sel&&[...sel.options].some(o=>Number(o.value)===s.mt)){sel.value=String(s.mt);sel.dispatchEvent(new Event('change'))}}
+    return true;
+  }
+  async function copy(text,msgEl){
+    try{await navigator.clipboard.writeText(text);if(msgEl)msgEl.textContent='링크를 복사했습니다. 메신저나 메일에 붙여넣어 보내세요.';}
+    catch{prompt('아래 링크를 복사하세요',text);}
+  }
+  function favHtml(){
+    const s=snapshot(),list=readFavs();
+    return `<h3>화면 저장 · 공유</h3><p class="pop-sub">지금 보고 있는 조건(연도·월·법인·제품군·환율)을 링크로 보내거나 즐겨찾기로 저장합니다.<br>현재 화면: <b>${esc(describe(s))}</b></p>
+      <div class="fav-actions"><button type="button" id="favCopyLink">이 화면 링크 복사</button></div>
+      <div class="fav-row"><input id="favName" maxlength="40" placeholder="즐겨찾기 이름 (예: 글로벌 덴탈 월간)"><button type="button" id="favSave">즐겨찾기 저장</button></div>
+      <div class="fav-msg" id="favMsg"></div>
+      <ul class="fav-list">${list.length?list.map((x,i)=>`<li><span>${esc(x.name)}<small>${esc(describe(x.s))}</small></span><button type="button" data-fav-open="${i}">열기</button><button type="button" data-fav-link="${i}">링크</button><button type="button" data-fav-del="${i}" aria-label="삭제">삭제</button></li>`).join(''):'<li><span><small>저장된 즐겨찾기가 없습니다. 즐겨찾기는 이 브라우저에만 저장되며, 다른 사람에게는 링크로 보내세요.</small></span></li>'}</ul>`;
+  }
+  function openFav(){
+    show('fav',btnFav,favHtml());
+    const msg=panel.querySelector('#favMsg');
+    panel.querySelector('#favCopyLink').onclick=()=>copy(linkFor(snapshot()),msg);
+    panel.querySelector('#favSave').onclick=()=>{const name=panel.querySelector('#favName').value.trim()||describe(snapshot());const list=readFavs();list.unshift({name,s:snapshot()});writeFavs(list);openFav();panel.querySelector('#favMsg').textContent='‘'+name+'’을(를) 저장했습니다.';};
+    panel.querySelectorAll('[data-fav-open]').forEach(b=>b.onclick=()=>{const x=readFavs()[+b.dataset.favOpen];close();apply(x?.s);});
+    panel.querySelectorAll('[data-fav-link]').forEach(b=>b.onclick=()=>{const x=readFavs()[+b.dataset.favLink];if(x)copy(linkFor(x.s),msg);});
+    panel.querySelectorAll('[data-fav-del]').forEach(b=>b.onclick=()=>{const list=readFavs();list.splice(+b.dataset.favDel,1);writeFavs(list);openFav();});
+  }
+  btnFav.onclick=()=>{if(openFor==='fav'){close();return}openFav()};
+  function fromHash(){
+    const m=location.hash.match(/^#view=([A-Za-z0-9_-]+)/);if(!m)return;
+    try{apply(dec(m[1]))}catch(error){console.error('공유 링크를 읽지 못했습니다',error)}
+  }
+  if(document.readyState==='complete')setTimeout(fromHash,0);else addEventListener('load',()=>setTimeout(fromHash,0));
+  addEventListener('hashchange',fromHash);
+  window.applySharedView=apply;window.currentViewLink=()=>linkFor(snapshot());
 })();
 </script>
 
