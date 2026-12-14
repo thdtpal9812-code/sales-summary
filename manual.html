@@ -33,18 +33,23 @@
     .group-title{margin:34px 0 12px;font-size:1.05rem;color:var(--brand);letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
     .group-title:first-child{margin-top:0}
     .group-title::after{content:"";flex:1;height:1px;background:var(--rule)}
-    section{scroll-margin-top:16px;background:#fff;border:1px solid var(--rule);border-radius:14px;padding:20px 24px 18px}
+    section{scroll-margin-top:16px;background:#fff;border:1px solid var(--rule);border-radius:14px;padding:22px 28px 20px}
     section+section{margin-top:12px}
-    section h3{margin:0;font-size:1.15rem;letter-spacing:-.02em}
-    .lead{margin:6px 0 12px;color:#33404f;font-weight:600}
-    section ol{margin:0;padding:0 0 0 1.35rem}
-    section li{padding:3px 0}
-    section li::marker{color:var(--brand);font-weight:700}
+    section h3{margin:0;font-size:1.2rem;letter-spacing:-.02em}
+    .lead{margin:6px 0 14px;padding-bottom:14px;border-bottom:1px solid #eef1f5;color:var(--muted);font-size:1rem;max-width:44em}
+    section ol{margin:0;padding:0;list-style:none;counter-reset:n;max-width:46em}
+    section li{counter-increment:n;position:relative;padding:7px 0 7px 2.1rem;line-height:1.75}
+    section li+li{border-top:1px dashed #edf0f4}
+    section li::before{content:counter(n);position:absolute;left:0;top:9px;width:1.45rem;height:1.45rem;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-size:.78rem;font-weight:800;display:grid;place-items:center}
+    section li b{color:#17202b}
+    .ui{display:inline-block;padding:0 .45em;margin:0 .1em;border:1px solid #cfd8e6;border-bottom-width:2px;border-radius:6px;background:#f7f9fc;font-size:.9em;font-weight:600;color:#23364f;line-height:1.55;white-space:nowrap}
+    .ex{color:var(--brand);font-weight:600}
+    nav summary{display:none}
     .tip{margin:12px 0 0;padding:10px 14px;border-radius:10px;background:#fff8e6;color:#6b4a00;font-size:.92rem}
     .tip b{margin-right:6px}
     .empty{display:none;padding:30px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--rule);border-radius:14px}
     mark{background:#ffe58a;padding:0 1px;border-radius:2px}
-    @media(max-width:760px){.layout{grid-template-columns:1fr;gap:10px;padding-top:14px}nav{position:static;max-height:none;background:#fff;border:1px solid var(--rule);border-radius:12px;padding:12px}nav ul{display:flex;flex-wrap:wrap;gap:4px}section{padding:16px 16px 14px}}
+    @media(max-width:760px){body{font-size:15px}.layout{grid-template-columns:1fr;gap:10px;padding-top:14px}nav{position:static;max-height:none;background:#fff;border:1px solid var(--rule);border-radius:12px;padding:0}nav details{padding:12px 14px}nav summary{display:list-item;cursor:pointer;font-weight:700;color:var(--brand)}nav ul{display:flex;flex-wrap:wrap;gap:2px}section{padding:18px 16px 14px}section li{padding-left:1.9rem}.ui{white-space:normal}}
     @media print{.search,.quick,nav,.back{display:none}.layout{display:block}section{break-inside:avoid;border-color:#ccc}body{background:#fff}}
   </style>
 </head>
@@ -331,7 +336,18 @@ window.SALES_APP_MANUAL = [
 </script>
   <script>
     const make=(tag,text,cls)=>{const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el;};
-    const guide=document.getElementById('guide'),nav=document.getElementById('contents');
+    const guide=document.getElementById('guide'),navRoot=document.getElementById('contents');
+    const navBox=document.createElement('details');navBox.open=!matchMedia('(max-width:760px)').matches;
+    const navSum=document.createElement('summary');navSum.textContent='목차';navBox.append(navSum);navRoot.append(navBox);
+    const nav=navBox;
+    // 문장 꾸미기: ‘버튼 이름’은 버튼 모양으로, 줄 앞 ‘머리말:’은 굵게, “예시 질문”은 강조
+    const escHtml=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+    const rich=text=>{let h=escHtml(text);
+      h=h.replace(/^([^:：]{1,16})[:：]\s/,'<b>$1</b> · ');
+      h=h.replace(/‘([^’]{1,40})’/g,'<span class="ui">$1</span>');
+      h=h.replace(/“([^”]{1,80})”/g,'<span class="ex">“$1”</span>');
+      return h;};
+    const makeRich=(tag,text,cls)=>{const el=document.createElement(tag);el.innerHTML=rich(text);if(cls)el.className=cls;return el;};
     const groups=new Map();
     for(const entry of window.SALES_APP_MANUAL){const g=entry[4]||'기타';if(!groups.has(g))groups.set(g,[]);groups.get(g).push(entry);}
     const sections=[];
@@ -340,9 +356,9 @@ window.SALES_APP_MANUAL = [
       const title=make('h2',group,'group-title');guide.insertBefore(title,document.getElementById('empty'));
       for(const [id,heading,lead,steps,,tip] of entries){
         const li=make('li'),a=make('a',heading);a.href='#'+id;li.append(a);ul.append(li);
-        const sec=make('section');sec.id=id;sec.append(make('h3',heading),make('p',lead,'lead'));
-        const ol=make('ol');for(const step of steps)ol.append(make('li',step));sec.append(ol);
-        if(tip){const t=make('p','','tip');t.append(make('b','팁'),document.createTextNode(tip));sec.append(t);}
+        const sec=make('section');sec.id=id;sec.append(make('h3',heading),makeRich('p',lead,'lead'));
+        const ol=make('ol');for(const step of steps)ol.append(makeRich('li',step));sec.append(ol);
+        if(tip){const t=makeRich('p',tip,'tip');t.insertAdjacentHTML('afterbegin','<b>팁</b>');sec.append(t);}
         guide.insertBefore(sec,document.getElementById('empty'));
         sections.push({sec,a,title,navHead,text:(heading+' '+lead+' '+steps.join(' ')+' '+(tip||'')).toLowerCase()});
       }
@@ -357,7 +373,9 @@ window.SALES_APP_MANUAL = [
         s.sec.hidden=!hit;s.a.parentElement.hidden=!hit;s.sec.innerHTML=original.get(s.sec);
         if(hit){shown++;titles.add(s.title);
           if(words.length){const re=new RegExp('('+words.map(escRe).join('|')+')','gi');
-            s.sec.querySelectorAll('h3,.lead,li').forEach(el=>{el.innerHTML=el.innerHTML.replace(re,'<mark>$1</mark>')});}}
+            const walker=document.createTreeWalker(s.sec,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+            for(const node of nodes){if(!re.test(node.nodeValue)){re.lastIndex=0;continue}re.lastIndex=0;
+              const span=document.createElement('span');span.innerHTML=escHtml(node.nodeValue).replace(re,'<mark>$1</mark>');node.replaceWith(...span.childNodes);}}}
       }
       document.querySelectorAll('.group-title').forEach(t=>t.hidden=!titles.has(t));
       for(const s of sections)s.navHead.hidden=!titles.has(s.title);
