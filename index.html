@@ -1911,6 +1911,8 @@ function val(r){
     const rate = monthlyLocalRate(r, code);
     return rate ? actualKrw(r, 'actual') / rate : Number.NaN;
   }
+  // 계획환율 화면에서도 선택 연도보다 앞선 해(전년 비교 등)는 원장에 찍힌 실제 원화로 봅니다(실적회의·연도별 피벗과 같은 기준).
+  if (code === 'KRW' && state.fxMode==='plan' && r.year < (Number(state.filters.year)||embeddedActualCutoff.year)) return actualKrw(r,'actual');
   if (code === 'KRW') return state.fxMode==='direct'?directActualKrw(r):actualKrw(r,state.fxMode);
   return convertKrw(r.krw);
 }
@@ -4521,7 +4523,7 @@ window.fxBasisInfo=function(){
   const first=(document.querySelector('#rateReferenceList span')?.textContent||'').trim();
   const year=typeof referenceRateYear==='function'?referenceRateYear():state.filters.year;
   const label={actual:'실적환율',plan:'계획환율',direct:'직접입력 환율'}[mode]||'환율';
-  const source={actual:'하나은행 매매기준율 누적평균',plan:year+'년 사업계획',direct:'사용자 입력'}[mode]||'';
+  const source={actual:'하나은행 매매기준율 누적평균',plan:year+'년 사업계획 (지난해 이전은 원장 원화)',direct:'사용자 입력'}[mode]||'';
   return {mode,label,detail:[source,first].filter(Boolean).join(' · ')};
 };
 (function(){
