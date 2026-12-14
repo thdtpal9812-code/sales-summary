@@ -4168,6 +4168,10 @@ window.SALES_APP_MANUAL = [
       for(const name of movedCustomers)if(!entity.includes(clean(name)))entity.push(clean(name));
       plan={...plan,entities:[...plan.entities.filter(v=>v!=='ALL'),...movedCustomers],customers:plan.customers.filter(name=>!movedCustomers.includes(name))};
     }
+    // 서버가 '글로벌·해외·국내'를 빠뜨려도 질문에 있으면 범위로 넣습니다(전사로 답하던 문제).
+    {const q=String(plan.question||''),glb=/글로벌|해외|global|overseas/i.test(q),dom=/국내|domestic/i.test(q);
+      if(glb!==dom&&(!entity.length||entity.every(v=>v==='ALL'||v==='전사'))){const word=glb?(/글로벌/.test(q)?'글로벌':'해외'):'국내';
+        entity.length=0;entity.push(clean(word));plan={...plan,entities:[word]};}}
     const customers=names(plan.customers);
     const dimension=plan.dimension;
     const explicitEntity=entity.length>0;
@@ -4196,6 +4200,7 @@ window.SALES_APP_MANUAL = [
       if(!exists(countries,row.country)||!exists(customers,row.customer,row.reportingCustomer,displayCustomer(row)))return false;
       if(models.length&&!exists(models,modelLabel(row)))return false;
       if(groupKeys.length&&!exists(groupKeys,modelSegment(row),businessSegment(row),row.productGroup))return false;
+      if(plan.tender&&tenderType(row)!==plan.tender)return false;
       return true;
     };
     if(plan.operation==='year_drivers'){
@@ -4208,7 +4213,7 @@ window.SALES_APP_MANUAL = [
       }
       if(years.length!==2)return '비교할 두 연도를 알려주시면 같은 기간의 실적 차이를 계산할 수 있습니다.';
       const dimensionKeys={entity:chatCorpLabel,country:row=>displayCountry(row.country)||'미확인',customer:displayCustomer,model:modelLabel,group:businessSegment};
-      const scope=[...plan.entities,...plan.countries,...plan.customers,...plan.models,...plan.groups].filter(value=>value!=='ALL').join(' · ')||'전사';
+      const scope=[...plan.entities,...plan.countries,...plan.customers,...plan.models,...plan.groups,...(plan.tender?[plan.tender==='Tender'?'Tender(입찰)':'일반매출']:[])].filter(value=>value!=='ALL').join(' · ')||'전사';
       const inherited=plan.inheritedNote?'\n\n이어묻기 · 앞 질문의 조건('+plan.inheritedNote+')을 이어서 적용했습니다. 새로 물으려면 연도·법인·제품군을 함께 적어 주세요.':'';
       return explainYearComparison([...years].sort((a,b)=>a-b),plan.question||'',{
         scopeMatches,months,scope,byQuantity:plan.byQuantity,basis:plan.basis,
@@ -4247,7 +4252,7 @@ window.SALES_APP_MANUAL = [
       :yearText+(months.length?' · '+monthRunsText(months):'');
     const scopeText=explicitEntity?plan.entities.join(', ').replace(/^ALL$/,'전사'):'전사';
     const namedScope=[...plan.countries,...plan.customers,...plan.models,...plan.groups].filter(Boolean).join(', ');
-    const scope=periodText+' '+scopeText+(namedScope?' · '+namedScope:'');
+    const scope=periodText+' '+scopeText+(namedScope?' · '+namedScope:'')+(plan.tender?' · '+(plan.tender==='Tender'?'Tender(입찰)':'일반매출'):'');
     const metric=targetOnly?(plan.byQuantity?'목표 수량':'목표액'):(plan.byQuantity?'판매 수량':'매출액');
     const value=row=>plan.byQuantity?fmt(row.qty)+'대':formatMoney(row.money);
     const winner=buckets[0];
@@ -4641,7 +4646,10 @@ window.SALES_APP_MANUAL = [
         ?{query:{years:previousYearComparison,operation:'year_drivers',entities:['ALL']}}
         :previousQuery?{question:previousQuestion,query:previousQuery}:{};
       if(pendingClarification)context.pendingClarification=pendingClarification;
-      const payload={task:'internal_sales_query',question,context:JSON.stringify(context)};
+      // 'Tender·입찰·일반매출'은 웹앱이 직접 판매구분 조건으로 적용합니다(서버가 거래처 이름으로 오해해 되묻던 문제).
+      const tenderAsk=/tender|텐더|입찰/i.test(question)?'Tender':/일반\s*매출|private/i.test(question)?'Private':null;
+      const sentQuestion=tenderAsk?question.replace(/(?:해외\s*)?(?:tender|텐더|입찰|일반\s*매출|private)(?:\s*매출)?/ig,' 매출').replace(/(?:매출\s*)+매출/g,'매출').replace(/\s+/g,' ').trim():question;
+      const payload={task:'internal_sales_query',question:/해외/.test(question)&&tenderAsk&&!/해외/.test(sentQuestion)?'해외 '+sentQuestion:sentQuestion,context:JSON.stringify(context)};
       const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(70000)});
       const result=await response.json();
       if(!response.ok||!result.query) {
@@ -4711,6 +4719,8 @@ window.SALES_APP_MANUAL = [
         previousRanking=null;
         previousProductQuestion=null;
       }
+      if(tenderAsk)query.tender=tenderAsk;else if(query.inherit?.length&&context.query?.tender)query.tender=context.query.tender;
+      if(previousQuery&&index===0)previousQuery.tender=query.tender;
       return buildSalesAnswer({...query,question},index===0?ranking=>{previousRanking=ranking;}:undefined)||'조회 조건을 확인해 주세요.';
       });
       reply.textContent=answers.join('\n\n');
