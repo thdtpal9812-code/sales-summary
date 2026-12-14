@@ -3983,8 +3983,10 @@ window.SALES_APP_MANUAL = [
     if (event.key === 'Escape') toggle(false);
   });
   const requestedBasis=question=>/계획\s*환율/.test(question)?'plan':/실적\s*환율|원장\s*원화|원화금액/.test(question)?'actual':null;
-  const salesBasis=basis=>basis==='plan'?'계획환율·원화':'실적환율·원화';
-  const querySales=(rows,basis)=>rows.reduce((total,row)=>total+actualKrw(row,basis||'actual'),0);
+  const salesBasis=basis=>basis==='plan'?'계획환율·원화 (지난해 이전은 원장 원화)':'실적환율·원화';
+  // 대시보드와 같은 기준: 계획환율로 물어도 선택 연도보다 앞선 해는 원장 실제 원화로 계산합니다.
+  const querySales=(rows,basis)=>{const current=Number(state.filters.year)||embeddedActualCutoff.year;
+    return rows.reduce((total,row)=>total+actualKrw(row,basis==='plan'&&row.year<current?'actual':basis||'actual'),0);};
   function monthRunsText(list){
     const ms=[...new Set(list)].sort((a,b)=>a-b),parts=[];
     for(let i=0;i<ms.length;){let j=i;while(j+1<ms.length&&ms[j+1]===ms[j]+1)j++;parts.push(j-i>=2?ms[i]+'~'+ms[j]:j>i?ms[i]+', '+ms[j]:String(ms[i]));i=j+1;}
@@ -4174,7 +4176,19 @@ window.SALES_APP_MANUAL = [
     const selected=source.filter(row=>years.includes(row.year)&&coverage.get(row.market)?.includes(row.month)&&(!options.scopeMatches||options.scopeMatches(row)));
     if(!selected.length)return '비교할 공통 기간에는 '+(options.scope||'전사')+'의 실적 기록이 없습니다.';
     const byYear=rows=>years.map(year=>{const matched=rows.filter(row=>row.year===year);return options.byQuantity?sum(matched,'qty'):querySales(matched,options.basis);});
-    const [before,after]=byYear(selected),delta=after-before;
+    let [before,after]=byYear(selected);
+    // 전사 비교는 실적회의처럼 두 해 모두 TS+기타가 있으면 같은 달끼리 더해 비교합니다.
+    let tsNote='';
+    if(!options.byQuantity&&(options.scope||'전사')==='전사'){
+      const months=[...new Set([...coverage.values()].flat())];
+      const ts=year=>state.rows.filter(row=>row.year===year&&row.companyOtherSales&&months.includes(row.month));
+      if(ts(earlier).length&&ts(later).length){
+        const [tb,ta]=[querySales(ts(earlier),options.basis),querySales(ts(later),options.basis)];
+        before+=tb;after+=ta;
+        tsNote='\nTS+기타 포함 · '+earlier+'년 '+(tb/1e8).toFixed(1)+'억 원, '+later+'년 '+(ta/1e8).toFixed(1)+'억 원 (아래 법인별 항목은 영업 매출 기준)';
+      }
+    }
+    const delta=after-before;
     const amount=value=>options.byQuantity?fmt(value)+'대':(value/1e8).toLocaleString('ko-KR',{maximumFractionDigits:2,minimumFractionDigits:2})+'억 원';
     const signed=value=>(value>0?'+':value<0?'−':'')+amount(Math.abs(value));
     const includedMarkets=new Set(selected.map(row=>row.market));
@@ -4189,7 +4203,7 @@ window.SALES_APP_MANUAL = [
     const list=[
       delta===0?'같은 기간 '+metric+'은 두 해가 같습니다.':
         '같은 기간 '+metric+'은 '+(delta>0?later:earlier)+'년이 '+amount(Math.abs(delta))+' 더 높았습니다.',
-      earlier+'년 '+amount(before)+' · '+later+'년 '+amount(after)+'\n비교 기간 · 두 해 모두 '+period
+      earlier+'년 '+amount(before)+' · '+later+'년 '+amount(after)+'\n비교 기간 · 두 해 모두 '+period+tsNote
     ];
     if(!options.byQuantity&&(options.scope||'전사')==='전사'){
       const otherSales=year=>state.rows.filter(row=>row.year===year&&row.market==='Company'&&(!options.months?.length||options.months.includes(row.month)));
