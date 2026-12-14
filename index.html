@@ -5185,6 +5185,15 @@ body.report-open{overflow:hidden}
 (()=>{
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
     window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(error=>console.warn('앱 오프라인 기능을 켜지 못했습니다',error)));
+    // 느린 인터넷에서 예전 화면이 먼저 열린 뒤 새 버전을 다 받으면 안내합니다.
+    navigator.serviceWorker.addEventListener('message',event=>{
+      if(event.data?.type!=='page-updated'||document.getElementById('appUpdateBar'))return;
+      const bar=document.createElement('div');bar.id='appUpdateBar';bar.setAttribute('role','status');
+      bar.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9999;display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:12px;background:#18448e;color:#fff;font-size:15px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+      bar.innerHTML='새 버전이 준비됐어요<button type="button" style="border:0;border-radius:8px;padding:8px 14px;background:#fff;color:#18448e;font-weight:700;font-size:14px;cursor:pointer">새로고침</button>';
+      bar.querySelector('button').onclick=()=>location.reload();
+      document.body.append(bar);
+    });
   }
   const pill=document.getElementById('appOfflinePill');
   const syncOnline=()=>{pill.hidden=navigator.onLine};
