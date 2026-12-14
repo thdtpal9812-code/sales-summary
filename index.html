@@ -939,10 +939,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{bo
 .pc-figure>b{font-size:15px;color:var(--c-ink);font-variant-numeric:tabular-nums}
 .pc-figure>b strong,.pc-figure .pc-yoy strong{font-size:12px}
 .pc-contrib-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12.5px;font-weight:600;color:var(--c-ink-2)}
-.pc-toggle{display:inline-flex;padding:2px;border-radius:999px;background:var(--c-sunken)}
-.pc-toggle button{border:0;background:transparent;padding:3px 10px;border-radius:999px;font-size:11.5px;color:var(--c-muted);cursor:pointer}
-.pc-toggle button.active{background:var(--c-surface);color:var(--c-ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.pc-toggle-note{font-size:11.5px;font-weight:400;color:var(--c-muted)}
+.pc-toggle{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--c-sunken);border:1px solid var(--c-line,#d9dee7)}
+.pc-toggle button{border:0;background:transparent;padding:9px 22px;border-radius:9px;font-size:15px;font-weight:700;color:var(--c-muted);cursor:pointer;min-width:72px}
+.pc-toggle button:hover{color:var(--c-ink)}
+.pc-toggle button.active{background:#18448e;color:#fff;box-shadow:0 2px 6px rgba(24,68,142,.3)}
+.pc-toggle-note{font-size:14px;font-weight:700;color:var(--c-ink)}
 .pc-split[hidden]{display:none!important}
 .pc-split-bar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--c-sunken)}
 .pc-split-bar i.pc-dom,.pc-split-item em.pc-dom{background:#76a841}
@@ -5670,9 +5671,9 @@ body.meeting-open{overflow:hidden}
   // 데이터 출처: 내장 데이터에 대해 확인된 출처를 적어 둡니다. 새 원장을 내장하면 이 목록도 같이 고칩니다.
   const SOURCES=[
     ['글로벌 실적','2026년 1~11월 · 글로벌사업본부 2026.12 예상실적 원장(raw)','원장 기준일 2026-12-04 · 2026-12-11 법인·월별 전수 대사 완료','ok','대사 완료'],
-    ['국내 실적','2026년 1~11월 · 내장 국내 매출원장 (11월은 실적회의 자료로 반영)','2026-12-14 실적회의 파일 매출원장(기준일 2026-12-04)과 1~11월 국내 메디컬·덴탈 월별 대사 완료','ok','대사 완료'],
+    ['국내 실적','2026년 1~11월 · 국내 매출원장 (11월은 실적회의 자료로 반영)','2026-12-14 실적회의 파일 매출원장(기준일 2026-12-04)과 1~11월 국내 메디컬·덴탈 월별 대사 완료','ok','대사 완료'],
     ['기타매출(TS+기타)','2024~2026년 월별 · 실적회의 파일 ‘5.TS+기타매출’ 시트(전략팀 집계)','2026년 4·6·7·8월 건별 항목 제외(회의 파일 기준) · 2024·2025년은 연간 DART 차액 대신 월별 확정치 · 2023년 이전은 연간 DART 차액','warn','2026년 10·11월 잠정'],
-    ['과거 실적','2016~2025년 · 내장 매출원장 (연도별 피벗과 일치)','2025년 GS는 증치세 포함 금액 · 실적회의 파일은 증치세 제외(1~11월 0.95억 차이) · 처리 보류','warn','GS 증치세 보류'],
+    ['과거 실적','2016~2025년 · 매출원장 (연도별 피벗과 일치)','2025년 GS는 증치세 포함 금액 · 실적회의 파일은 증치세 제외(1~11월 0.95억 차이) · 처리 보류','warn','GS 증치세 보류'],
     ['목표','2026년 사업계획 목표','신사업 목표는 실적회의 보기에서 메디컬 69%·덴탈 31%로 배분','ok',''],
     ['환율','실적환율 · 하나은행 월평균 매매기준율 / 계획환율 · 2026년 사업계획','하나은행 2026년 1~11월 반영','ok','']
   ];
