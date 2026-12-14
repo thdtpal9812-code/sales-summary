@@ -3992,7 +3992,15 @@ window.SALES_APP_MANUAL = [
     const exists=(list,...candidates)=>!list.length||candidates.some(candidate=>list.includes(clean(candidate)));
     const years=plan.years.filter(v=>Number.isInteger(v)&&v>=2016&&v<=2100);
     const months=plan.months.filter(v=>Number.isInteger(v)&&v>=1&&v<=12);
-    const entity=names(plan.entities), countries=names(plan.countries.map(canonicalCountry)), customers=names(plan.customers), models=names(plan.models), groups=names(plan.groups);
+    const entity=names(plan.entities), countries=names(plan.countries.map(canonicalCountry)), models=names(plan.models), groups=names(plan.groups);
+    // MORITA·GC처럼 법인 이름이 거래처로 해석되면 법인 조건으로 옮깁니다.
+    const corpCodes=new Set(state.rows.map(row=>clean(String(row.corp||'').replace(/-(?:M|D|ENT)$/i,''))).filter(Boolean));
+    const movedCustomers=plan.customers.filter(name=>corpCodes.has(clean(name)));
+    if(movedCustomers.length){
+      for(const name of movedCustomers)if(!entity.includes(clean(name)))entity.push(clean(name));
+      plan={...plan,entities:[...plan.entities.filter(v=>v!=='ALL'),...movedCustomers],customers:plan.customers.filter(name=>!movedCustomers.includes(name))};
+    }
+    const customers=names(plan.customers);
     const dimension=plan.dimension;
     const explicitEntity=entity.length>0;
     const publicOnly=state.rows.every(row=>row.publicAggregate);
@@ -4023,7 +4031,13 @@ window.SALES_APP_MANUAL = [
       return true;
     };
     if(plan.operation==='year_drivers'){
-      if(years.length<2){const base=years[0]||Number(state.filters.year)||embeddedActualCutoff.year;years.splice(0,years.length,base-1,base);}
+      if(years.length<2){
+        const current=Number(state.filters.year)||embeddedActualCutoff.year;
+        const base=years[0]||current;
+        // "2025년(작년) 대비"처럼 한 해만 적고 비교를 물으면 그 해와 올해를 비교합니다.
+        if(years.length===1&&base<current&&/대비|비해|보다|견줘|비교/.test(plan.question||''))years.splice(0,1,base,current);
+        else years.splice(0,years.length,base-1,base);
+      }
       if(years.length!==2)return '비교할 두 연도를 알려주시면 같은 기간의 실적 차이를 계산할 수 있습니다.';
       const dimensionKeys={entity:reportingCorp,country:row=>displayCountry(row.country)||'미확인',customer:displayCustomer,model:modelLabel,group:businessSegment};
       const scope=[...plan.entities,...plan.countries,...plan.customers,...plan.models,...plan.groups].filter(value=>value!=='ALL').join(' · ')||'전사';
@@ -4089,7 +4103,7 @@ window.SALES_APP_MANUAL = [
       const difference=plan.byQuantity?first.qty-second.qty:first.money-second.money;
       output.push(difference?scope+'에서 '+first.label+'의 '+metric+'이 '+second.label+'보다 '+(plan.byQuantity?fmt(difference)+'대':formatMoney(difference))+' 많습니다.':scope+'에서 두 항목의 '+metric+'이 같습니다.');
     }
-    if(!output.length&&!ranking&&!comparison)output.push(series.length?scope+'의 '+(targetOnly?'등록 목표액은 '+formatMoney(total.money)+'입니다.':'매출은 '+formatMoney(total.money)+', 원장에 기록된 판매 수량은 '+fmt(total.qty)+'대입니다.'):scope+' 조건에 해당하는 '+(targetOnly?'등록 목표':'실적')+'가 없습니다.');
+    if(!output.length&&!ranking&&!comparison)output.push(series.length?scope+'의 '+(targetOnly?'등록 목표액은 '+formatMoney(total.money)+'입니다.':'매출은 '+formatMoney(total.money)+', 원장에 기록된 판매 수량은 '+fmt(total.qty)+'대입니다.'):scope+' 조건에 해당하는 '+(targetOnly?'등록 목표가':'실적이')+' 없습니다.');
     if(series.length&&['entity','country','customer','model','group'].includes(dimension))
       output.push('정렬 기준 · '+(plan.byQuantity?'판매 수량':'매출액')+' 내림차순');
     const shareValue=plan.byQuantity?'qty':'money';
@@ -4219,6 +4233,9 @@ window.SALES_APP_MANUAL = [
   const ledgerWords=/매출|실적|원장/;
   const localYear=()=>Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Seoul',year:'numeric'}).format(new Date()));
   function resolveRelativeYears(question,year=localYear()){
+    // "작년 대비 …"는 비교 대상이 올해이므로 두 해를 함께 적어 줍니다.
+    if(!/20\d{2}|올해|금년|이번\s*해/.test(question))
+      question=question.replace(/(?:작년|지난\s*해)\s*(대비|에\s*비해|보다)/,(m,word)=>(year-1)+'년 '+word+' '+year+'년');
     return question.replace(/재작년/g,(year-2)+'년')
       .replace(/이번\s*(?:년도?|해)|올해|금년/g,year+'년')
       .replace(/지난\s*(?:년도?|해)|작년|전년도(?=\s*\d{1,2}\s*월)/g,(year-1)+'년');
