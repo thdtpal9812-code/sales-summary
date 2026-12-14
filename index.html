@@ -1908,6 +1908,7 @@ function countrySalesRows(rows) {
       : item;
   });
 }
+function pastLedgerYearLimit(){return Math.max(Number(state.filters.year)||0,embeddedActualCutoff.year)}
 function val(r){
   const code = state.filters.currency;
   if(plannedRows.has(r))return planAmount(r.krw,r.year,code);
@@ -1918,7 +1919,8 @@ function val(r){
     return rate ? actualKrw(r, 'actual') / rate : Number.NaN;
   }
   // 계획환율 화면에서도 선택 연도보다 앞선 해(전년 비교 등)는 원장에 찍힌 실제 원화로 봅니다(실적회의·연도별 피벗과 같은 기준).
-  if (code === 'KRW' && state.fxMode==='plan' && r.year < (Number(state.filters.year)||embeddedActualCutoff.year)) return actualKrw(r,'actual');
+  // 지난해(진행 중인 해 이전)는 어떤 연도를 선택해도 원장 원화로 봅니다.
+  if (code === 'KRW' && state.fxMode==='plan' && r.year < pastLedgerYearLimit()) return actualKrw(r,'actual');
   if (code === 'KRW') return state.fxMode==='direct'?directActualKrw(r):actualKrw(r,state.fxMode);
   return convertKrw(r.krw);
 }
@@ -3827,7 +3829,7 @@ window.SALES_APP_MANUAL = [
     [
       "오른쪽 ‘통화 및 환율’에서 실적환율, 계획환율, 직접입력 중 하나를 선택합니다.",
       "직접입력에서는 환율을 적고 ‘입력한 환율 적용’을 누릅니다.",
-      "계획환율을 골라도 선택한 연도보다 앞선 해(전년 비교 등)는 원장에 찍힌 실제 원화로 계산합니다. 실적회의 자료·연도별 피벗과 같은 기준입니다.",
+      "계획환율은 진행 중인 해(2026년) 실적에만 씁니다. 2025년 이전 실적은 어떤 연도를 선택하든 원장에 찍힌 실제 원화로 계산합니다. 실적회의 자료·연도별 피벗과 같은 기준입니다.",
       "여러 현지통화가 있는 조회에서는 표시할 통화 선택 버튼이 나타날 수 있습니다."
     ]
   ],
@@ -3988,7 +3990,7 @@ window.SALES_APP_MANUAL = [
   const requestedBasis=question=>/계획\s*환율/.test(question)?'plan':/실적\s*환율|원장\s*원화|원화금액/.test(question)?'actual':null;
   const salesBasis=basis=>basis==='plan'?'계획환율·원화 (지난해 이전은 원장 원화)':'실적환율·원화';
   // 대시보드와 같은 기준: 계획환율로 물어도 선택 연도보다 앞선 해는 원장 실제 원화로 계산합니다.
-  const querySales=(rows,basis)=>{const current=Number(state.filters.year)||embeddedActualCutoff.year;
+  const querySales=(rows,basis)=>{const current=pastLedgerYearLimit();
     return rows.reduce((total,row)=>total+actualKrw(row,basis==='plan'&&row.year<current?'actual':basis||'actual'),0);};
   function monthRunsText(list){
     const ms=[...new Set(list)].sort((a,b)=>a-b),parts=[];
@@ -4563,8 +4565,9 @@ window.fxBasisInfo=function(){
   const first=(document.querySelector('#rateReferenceList span')?.textContent||'').trim();
   const year=typeof referenceRateYear==='function'?referenceRateYear():state.filters.year;
   const label={actual:'실적환율',plan:'계획환율',direct:'직접입력 환율'}[mode]||'환율';
-  const source={actual:'하나은행 매매기준율 누적평균',plan:year+'년 사업계획 (지난해 이전은 원장 원화)',direct:'사용자 입력'}[mode]||'';
-  return {mode,label,detail:[source,first].filter(Boolean).join(' · ')};
+  const source={actual:'하나은행 매매기준율 누적평균',plan:year>=pastLedgerYearLimit()?year+'년 사업계획 (지난해 이전은 원장 원화)':year+'년은 지난해라 원장 원화로 표시',direct:'사용자 입력'}[mode]||'';
+  const pastPlan=mode==='plan'&&year<pastLedgerYearLimit();
+  return {mode,label,detail:[source,pastPlan?'':first].filter(Boolean).join(' · ')};
 };
 (function(){
   const row=document.querySelector('.static-filter-row'),setup=document.querySelector('.report-setup'),choices=document.querySelector('.report-choice-buttons'),choiceRow=document.querySelector('.report-choice-row');
