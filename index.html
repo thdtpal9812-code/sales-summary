@@ -4290,6 +4290,21 @@ window.SALES_APP_MANUAL = [
       output.push(difference?scope+'에서 '+first.label+'의 '+metric+'이 '+second.label+'보다 '+(plan.byQuantity?fmt(difference)+'대':formatMoney(difference))+' 많습니다.':scope+'에서 두 항목의 '+metric+'이 같습니다.');
     }
     if(!output.length&&!ranking&&!comparison)output.push(series.length?scope+'의 '+(targetOnly?'등록 목표액은 '+formatMoney(total.money)+'입니다.':'매출은 '+formatMoney(total.money)+', 원장에 기록된 판매 수량은 '+fmt(total.qty)+'대입니다.'):scope+' 조건에 해당하는 '+(targetOnly?'등록 목표가':'실적이')+' 없습니다.'+(()=>{if(targetOnly||!years.length||!months.length)return '';let last=0;for(const row of state.rows)if(row.market==='Domestic'||row.market==='Global')last=Math.max(last,row.year*100+row.month);const asked=Math.min(...years)*100+Math.min(...months);return last&&asked>last?' 아직 원장에 들어오지 않은 기간입니다(최근 집계월 '+Math.floor(last/100)+'년 '+last%100+'월).':''})());
+    // "달러로", "USD로"를 물으면 같은 기준의 원화를 달러로 바꿔 함께 보여 줍니다(진행 연도는 계획환율, 지난해 이전은 그 달 실적환율).
+    if(!targetOnly&&series.length&&/달러|USD|\$|(?:^|\s)불(?:로|은|이)?(?:\s|$)/i.test(String(plan.question||''))){
+      const current=pastLedgerYearLimit();
+      let usd=0,missing=0;
+      for(const row of series){
+        if(money(row.usd)){usd+=money(row.usd);continue;}
+        const mode=plan.basis==='plan'&&row.year<current?'actual':plan.basis||'actual';
+        const rate=mode==='plan'?planRateTable[row.year]?.USD:monthlyLocalRate(row,'USD');
+        const krw=actualKrw(row,mode);
+        if(rate)usd+=krw/rate;else if(krw)missing++;
+      }
+      const usdText=usd>=1e4?'약 '+Math.round(usd/1e4).toLocaleString('ko-KR')+'만 달러':Math.round(usd).toLocaleString('ko-KR')+'달러';
+      const rateNote=plan.basis==='plan'&&years.some(year=>year>=current)?'올해는 계획환율'+(planRateTable[current]?.USD?' '+fmt(planRateTable[current].USD)+'원':'')+(years.some(year=>year<current)?', 지난해 이전은 그 달 실적환율':'')+' 기준 환산':'그 달 하나은행 실적환율로 환산';
+      output.splice(1,0,'달러 환산 · '+usdText+' ($'+Math.round(usd).toLocaleString('en-US')+', '+rateNote+(missing?', 환율 없는 '+missing+'건 제외':'')+')');
+    }
     if(series.length&&['entity','country','customer','model','group'].includes(dimension))
       output.push('정렬 기준 · '+(plan.byQuantity?'판매 수량':'매출액')+' 내림차순');
     const shareValue=plan.byQuantity?'qty':'money';
