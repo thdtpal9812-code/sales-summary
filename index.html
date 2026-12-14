@@ -3043,6 +3043,10 @@ function overviewProductGroup(row){
   const group=reportProductGroup(row);
   return productGroupOrder.includes(group)?group:'기타';
 }
+// 챗봇 답변용 법인 이름: 화면과 같은 표기(LATAM M, 국내 C-arm, TS+기타)
+function chatCorpLabel(row){const n=overviewCorporation(row);return n==='기타'?'TS+기타':n}
+// 목표는 법인 단위로만 등록돼 있어 달성률을 볼 때는 지역(US·LATAM·Europe·Russia)을 법인으로 묶습니다.
+function chatCorpGoalLabel(row){return chatCorpLabel(row).replace(/^(?:US|LATAM) ([MD])$/,'GAI-$1').replace(/^(?:Europe|Russia) ([MD])$/,'GEG-$1')}
 function overviewCorporation(row){
   const name=shortRegionLabel(reportingCorp(row));
   return /^(?:기타|Other|미확인)$/i.test(name)?'기타':name;
@@ -4147,13 +4151,14 @@ window.SALES_APP_MANUAL = [
         else years.splice(0,years.length,base-1,base);
       }
       if(years.length!==2)return '비교할 두 연도를 알려주시면 같은 기간의 실적 차이를 계산할 수 있습니다.';
-      const dimensionKeys={entity:reportingCorp,country:row=>displayCountry(row.country)||'미확인',customer:displayCustomer,model:modelLabel,group:businessSegment};
+      const dimensionKeys={entity:chatCorpLabel,country:row=>displayCountry(row.country)||'미확인',customer:displayCustomer,model:modelLabel,group:businessSegment};
       const scope=[...plan.entities,...plan.countries,...plan.customers,...plan.models,...plan.groups].filter(value=>value!=='ALL').join(' · ')||'전사';
+      const inherited=plan.inheritedNote?'\n\n이어묻기 · 앞 질문의 조건('+plan.inheritedNote+')을 이어서 적용했습니다. 새로 물으려면 연도·법인·제품군을 함께 적어 주세요.':'';
       return explainYearComparison([...years].sort((a,b)=>a-b),plan.question||'',{
         scopeMatches,months,scope,byQuantity:plan.byQuantity,basis:plan.basis,
         breakdown:dimensionKeys[dimension],
         dimension:({entity:'법인별',country:'국가별',customer:'거래처별',model:'모델별',group:'사업군별'})[dimension]
-      });
+      })+inherited;
     }
     const windowMatches=(row,shift=0)=>{
       const y=row.year+shift;
@@ -4165,9 +4170,11 @@ window.SALES_APP_MANUAL = [
     const series=(targetOnly?targetRows:state.rows).filter(row=>windowMatches(row)&&scopeMatches(row));
     const formatMoney=n=>(n/1e8).toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2})+' 억원';
     const totals=rows=>({money:targetOnly?sum(rows,'krw'):querySales(rows,plan.basis),qty:sum(rows,'qty')});
+    // 법인별 목표를 물으면 목표와 같은 법인 단위(GAI-M·GEG-D …)로 묶어야 달성률을 함께 보여 줄 수 있습니다.
+    const goalByEntity=plan.goal&&dimension==='entity'&&!targetOnly;
     const labels={
       total:()=>'합계',year:r=>r.year+'년',month:r=>r.year+'년 '+r.month+'월',
-      entity:reportingCorp,country:r=>displayCountry(r.country)||'미확인',customer:displayCustomer,model:modelLabel,group:r=>modelSegment(r)
+      entity:goalByEntity?chatCorpGoalLabel:chatCorpLabel,country:r=>displayCountry(r.country)||'미확인',customer:displayCustomer,model:modelLabel,group:r=>modelSegment(r)
     };
     const by=labels[dimension]||labels.total;
     const buckets=[...Map.groupBy(series,by)].map(([label,rows])=>({label,...totals(rows)})).filter(bucket=>dimension!=='entity'||!hiddenCorporationRows.has(bucket.label));
@@ -4217,7 +4224,14 @@ window.SALES_APP_MANUAL = [
     const shareValue=plan.byQuantity?'qty':'money';
     if(dimension!=='total'&&(!ranking||count>1))for(const r of buckets.slice(0,count)){
       const share=plan.operation==='share'&&total[shareValue]>0?' · 비중 '+(100*r[shareValue]/total[shareValue]).toFixed(1)+'%':'';
-      output.push(r.label+'  '+formatMoney(r.money)+' · '+fmt(r.qty)+'대'+share);
+      let goalText='';
+      if(goalByEntity){
+        const covered=new Set(series.map(row=>row.year*100+row.month));
+        const goalRows=targetRows.filter(row=>windowMatches(row)&&scopeMatches(row)&&chatCorpGoalLabel(row)===r.label);
+        const g=sum(goalRows.filter(row=>covered.has(row.year*100+row.month)),'krw')||sum(goalRows,'krw');
+        goalText=g?' · 목표 '+formatMoney(g)+' · 달성률 '+(r.money/g*100).toFixed(1)+'%':' · 목표 없음';
+      }
+      output.push(r.label+'  '+formatMoney(r.money)+(r.qty?' · '+fmt(r.qty)+'대':'')+share+goalText);
     }
     if(plan.goal){
       const targets=targetRows.filter(row=>windowMatches(row)&&scopeMatches(row));
@@ -4325,9 +4339,10 @@ window.SALES_APP_MANUAL = [
           ' → '+later+'년 '+(group.currentRows?amount(group.current):'기록 없음')+')').join('\n'));
       }
     }
-    addContributors(options.dimension||'법인별',options.breakdown||reportingCorp);
-    if(!options.breakdown&&!/법인중|법인\s*중|법인만|법인별로만/.test(question))
-      addContributors('법인·제품군별',row=>reportingCorp(row)+' · '+businessSegment(row));
+    addContributors(options.dimension||'법인별',options.breakdown||chatCorpLabel);
+    // 제품군이 하나뿐이면(예: 덴탈만) 법인·제품군별 목록이 법인별과 똑같아 생략합니다.
+    if(!options.breakdown&&!/법인중|법인\s*중|법인만|법인별로만/.test(question)&&new Set(selected.map(businessSegment)).size>1)
+      addContributors('법인·제품군별',row=>chatCorpLabel(row)+' · '+businessSegment(row));
     return list.join('\n\n')+'\n\n출처 · 매출원장'+(options.byQuantity?'':' · '+salesBasis(options.basis));
   }
   function comparableYears(question){
