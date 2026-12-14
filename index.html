@@ -4289,7 +4289,7 @@ window.SALES_APP_MANUAL = [
       const difference=plan.byQuantity?first.qty-second.qty:first.money-second.money;
       output.push(difference?scope+'에서 '+first.label+'의 '+metric+'이 '+second.label+'보다 '+(plan.byQuantity?fmt(difference)+'대':formatMoney(difference))+' 많습니다.':scope+'에서 두 항목의 '+metric+'이 같습니다.');
     }
-    if(!output.length&&!ranking&&!comparison)output.push(series.length?scope+'의 '+(targetOnly?'등록 목표액은 '+formatMoney(total.money)+'입니다.':'매출은 '+formatMoney(total.money)+', 원장에 기록된 판매 수량은 '+fmt(total.qty)+'대입니다.'):scope+' 조건에 해당하는 '+(targetOnly?'등록 목표가':'실적이')+' 없습니다.');
+    if(!output.length&&!ranking&&!comparison)output.push(series.length?scope+'의 '+(targetOnly?'등록 목표액은 '+formatMoney(total.money)+'입니다.':'매출은 '+formatMoney(total.money)+', 원장에 기록된 판매 수량은 '+fmt(total.qty)+'대입니다.'):scope+' 조건에 해당하는 '+(targetOnly?'등록 목표가':'실적이')+' 없습니다.'+(()=>{if(targetOnly||!years.length||!months.length)return '';let last=0;for(const row of state.rows)if(row.market==='Domestic'||row.market==='Global')last=Math.max(last,row.year*100+row.month);const asked=Math.min(...years)*100+Math.min(...months);return last&&asked>last?' 아직 원장에 들어오지 않은 기간입니다(최근 집계월 '+Math.floor(last/100)+'년 '+last%100+'월).':''})());
     if(series.length&&['entity','country','customer','model','group'].includes(dimension))
       output.push('정렬 기준 · '+(plan.byQuantity?'판매 수량':'매출액')+' 내림차순');
     const shareValue=plan.byQuantity?'qty':'money';
@@ -4451,6 +4451,22 @@ window.SALES_APP_MANUAL = [
   const targetWords=/목표|계획치|사업계획/;
   const ledgerWords=/매출|실적|원장/;
   const localYear=()=>Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Seoul',year:'numeric'}).format(new Date()));
+  // '이번 달·지난달·최근 N개월'을 실제 연·월로 바꿉니다. 월이 이미 적혀 있으면 그대로 둡니다.
+  function resolveRelativeMonths(question){
+    if(/(?:1[0-2]|[1-9])\s*월/.test(question))return question;
+    const now=new Date(),y=now.getFullYear(),m=now.getMonth()+1;
+    const hasYear=/20\d{2}\s*년/.test(question);
+    const stamp=(year,month)=>(hasYear?'':year+'년 ')+month+'월';
+    question=question.replace(/이번\s*달|금월|당월/g,stamp(y,m));
+    question=question.replace(/지난\s*달|저번\s*달|전월/g,m===1?stamp(y-1,12):stamp(y,m-1));
+    const recent=question.match(/최근\s*(\d{1,2})\s*개월/);
+    if(recent){
+      let last=0;for(const row of state.rows)if(row.market==='Domestic'||row.market==='Global')last=Math.max(last,row.year*100+row.month);
+      const n=Number(recent[1]),ey=Math.floor(last/100),em=last%100;
+      if(last&&n>=1&&n<=em)question=question.replace(recent[0],(hasYear?'':ey+'년 ')+(n===1?em+'월':(em-n+1)+'~'+em+'월'));
+    }
+    return question;
+  }
   function resolveRelativeYears(question,year=localYear()){
     // "작년 대비 …"는 비교 대상이 올해이므로 두 해를 함께 적어 줍니다.
     if(!/20\d{2}|올해|금년|이번\s*해/.test(question))
@@ -4542,7 +4558,7 @@ window.SALES_APP_MANUAL = [
   }
   function isCoverageQuestion(question,prior) {
     const asksBoundary=/몇\s*년도?\s*(?:거\s*|꺼\s*|치\s*|기록\s*|자료\s*|데이터\s*)?(?:부터|까지)|어느\s*해부터|언제\s*(?:부터|까지)|최초|가장\s*오래된|가장\s*이른|최신|(?:조회|데이터|자료|기록)\s*(?:가능\s*)?(?:기간|범위)/i.test(question);
-    const asksMetric=/매출액|얼마|몇\s*대|달성률|비중|순위|합계|상위|가장\s*높|가장\s*많|비교/i.test(question);
+    const asksMetric=/매출액|얼마|몇\s*대|달성률|진척\s*률|남은|남았|잔여|비중|순위|합계|상위|가장\s*높|가장\s*많|비교/i.test(question);
     const asksPeriod=/^(?:그럼\s*)?(?:조회\s*)?기간(?:을|은|이)?(?:\s*(?:좀\s*)?(?:알려\s*(?:주세요|줘|줘요)|어떻게\s*돼|뭐야))?[?.!\s]*$/.test(question);
     const targetAvailability=targetWords.test(question)&&/몇\s*년도?|언제|등록|있(?:어|나요|습니까)|부(?:터|족)|까지/.test(question)&&!/부족/.test(question);
     const sources=/국내|글로벌|해외/.test(question)&&/까지.*(?:자료|있|집계)|(?:자료|집계|마감).*까지|통합\s*매출자료/.test(question);
@@ -4600,7 +4616,7 @@ window.SALES_APP_MANUAL = [
     const originalQuestion=input.value.trim();
     if(!originalQuestion||send.disabled)return;
     append('나 · '+originalQuestion);
-    const question=resolveRelativeYears(originalQuestion);
+    const question=resolveRelativeMonths(resolveRelativeYears(originalQuestion));
     input.value='';
     send.disabled=true;
     const reply=append('조회 중…');
