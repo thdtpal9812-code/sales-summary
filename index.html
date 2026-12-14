@@ -4901,8 +4901,12 @@ body.report-open{overflow:hidden}
         const m=row=>contributionBusinessMatches(row,name);
         return {name,mA:sum(mPlain.filter(m)),mG:sum(mGoals.filter(m)),mP:sum(mPrior.filter(m)),cA:sum(cPlain.filter(m)),cG:sum(cGoals.filter(m)),cP:sum(cPrior.filter(m))};
       });
-      const maps=[mPlain,mGoals,mPrior,cPlain,cGoals,cPrior].map(rows=>priorAmounts(rows,overviewCorporation));
-      const names=[...new Set([...maps[3].keys(),...maps[4].keys(),...maps[0].keys()])].filter(n=>!isOtherLabel(n)).sort(compareCorporations);
+      // 기본 보기에서는 목표가 법인(GAI-M·GEG-D …) 단위라서, 실적의 지역 이름(US M·Europe D …)을 법인 이름으로 묶어 목표와 맞춥니다.
+      const regional=state.reportPerspective==='product'||state.reportPerspective==='corp';
+      const leafName=row=>{const n=overviewCorporation(row);return regional?n:n.replace(/^(?:US|LATAM) ([MD])$/,'GAI-$1').replace(/^(?:Europe|Russia) ([MD])$/,'GEG-$1')};
+      const rankName=n=>({'GAI-M':'US M','GAI-D':'US D','GEG-M':'Europe M','GEG-D':'Europe D'})[n]||n;
+      const maps=[mPlain,mGoals,mPrior,cPlain,cGoals,cPrior].map(rows=>priorAmounts(rows,leafName));
+      const names=[...new Set([...maps[3].keys(),...maps[4].keys(),...maps[0].keys()])].filter(n=>!isOtherLabel(n)).sort((a,b)=>compareCorporations(rankName(a),rankName(b)));
       const pick=keys=>{const t=i=>keys.reduce((n,k)=>n+(maps[i].get(k)||0),0);return {mA:t(0),mG:t(1),mP:t(2),cA:t(3),cG:t(4),cP:t(5)}};
       const corps=[],leaves=[];
       for(const market of ['국내','글로벌']){
