@@ -386,7 +386,8 @@ body .headline.three .metric-sub { font-size: 15px; line-height: 1.65; }
 .report-mode-switch{align-items:stretch}.report-mode-switch>button{min-height:64px;border-width:1px!important}
 .report-case-selector{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0;padding:12px;border:1px solid #cbd2dc;background:#f8f9fb}.report-case{min-height:76px;padding:12px 16px;border:1px solid #b2bdcc;background:#fff;color:#3f464f;cursor:pointer;text-align:left}.report-case strong,.report-case span{display:block}.report-case strong{font-size:16px}.report-case span{margin-top:6px;font-size:13px;color:#677281}.report-case:hover{border-color:#173f86}.report-case.active{border-color:#143978;background:#143978;color:#fff;box-shadow:inset 0 0 0 1px #143978}.report-case.active span{color:#eef1f6}.headline.three{grid-template-columns:repeat(3,1fr)}.headline .metric-sub{display:block;margin:7px 0 0;color:#606976;font-size:11px;font-weight:500}.composition-button{margin-left:auto;padding:6px 12px;border:1px solid #173f86;background:#fff;color:#173f86;font-weight:700;cursor:pointer}.composition-button:hover{background:#f3f6f9}
 .report-setup{display:grid;gap:10px;margin:12px 0;padding:12px;border:1px solid #bec8d4;background:#f7f9fb}.report-choice-row{display:grid;grid-template-columns:260px 1fr;gap:14px;align-items:center;padding:12px;background:#fff;border:1px solid #d1ddf2}.report-choice-row>div:first-child strong,.report-choice-row>div:first-child span{display:block}.report-choice-row>div:first-child strong{font-size:15px;color:#102e61}.report-choice-row>div:first-child span{margin-top:5px;color:#687382;font-size:12px}.report-choice-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}.report-choice{min-height:48px;border:1px solid #a4b1c3;background:#fff;color:#3c424b;font-size:14px;font-weight:700;cursor:pointer}.report-choice:hover{border-color:#173f86;background:#f7f9fb}.report-choice.active{border-color:#143978;background:#143978;color:#fff;box-shadow:inset 0 0 0 1px #143978}.headline.three{grid-template-columns:repeat(3,1fr)!important}.headline.three>div:last-child{display:none!important}.headline .metric-sub{display:block;margin:7px 0 0;color:#606976;font-size:11px;font-weight:500}.composition-button{margin-left:auto;padding:6px 12px;border:1px solid #173f86;background:#fff;color:#173f86;font-weight:700;cursor:pointer}.composition-button:hover{background:#f3f6f9}
-.target-corp-grid{display:grid;grid-template-columns:minmax(520px,1.1fr) minmax(420px,.9fr);gap:12px;margin-top:12px}.target-progress-panel{border:1px solid var(--line)}.target-progress-row{display:grid;grid-template-columns:80px minmax(140px,1fr) 64px 210px;gap:12px;align-items:center;width:100%;padding:13px 15px;border:0;border-top:1px solid #e8edf3;background:#fff;text-align:left;cursor:pointer}.target-progress-row:hover{background:#f8fafc}.target-progress-row>span{font-weight:700}.target-progress-row>div{height:14px;background:#edf0f5;overflow:hidden}.target-progress-row i{display:block;height:100%;background:#18448e}.target-progress-row strong{text-align:right;color:#102e61}.target-progress-row small{color:#697482;text-align:right}
+.target-corp-grid{display:grid;grid-template-columns:minmax(520px,1.1fr) minmax(420px,.9fr);gap:12px;margin-top:12px}.target-progress-panel{border:1px solid var(--line)}.target-progress-row{display:grid;grid-template-columns:80px minmax(140px,1fr) 64px 210px;gap:12px;align-items:center;width:100%;padding:13px 15px;border:0;border-top:1px solid #e8edf3;background:#fff;text-align:left;cursor:pointer}
+@media(min-width:761px){html body #targetContribution .target-corp-grid .corporation-progress-panel .target-progress-row{grid-template-columns:108px minmax(0,1fr) 64px minmax(0,210px)}html body #targetContribution .corporation-progress-panel .target-progress-row>span:first-child{white-space:nowrap}}.target-progress-row:hover{background:#f8fafc}.target-progress-row>span{font-weight:700}.target-progress-row>div{height:14px;background:#edf0f5;overflow:hidden}.target-progress-row i{display:block;height:100%;background:#18448e}.target-progress-row strong{text-align:right;color:#102e61}.target-progress-row small{color:#697482;text-align:right}
 .year-goal-summary{margin:0 0 16px;border:1px solid #cfd6df;background:#fff}.year-goal-title{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid #dfe5ee;background:#f7f9fb}.year-goal-title h2{font-size:15px}.year-goal-title p{color:#667180;font-size:12px}.year-goal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.year-goal-card{display:grid;grid-template-columns:90px repeat(3,1fr);align-items:center;min-height:88px;padding:15px 18px;border-right:1px solid #e3e9f0}.year-goal-card:last-child{border-right:0}.year-goal-card h3{font-size:19px;color:#102e61}.year-goal-card div{padding-left:15px;border-left:1px solid #e8edf3}.year-goal-card span,.year-goal-card small{display:block;color:#6f7c8c;font-size:11px;font-weight:400}.year-goal-card strong{display:block;margin-top:5px;font-size:18px;white-space:nowrap}.year-goal-card strong.positive{color:#173f86}
 .headline,.dashboard-section-title{width:100%;margin-left:0;margin-right:0}
 .headline.three{min-height:0!important}
@@ -1091,11 +1092,6 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
 /* 목표 달성 막대: 달성(100% 이상)=파랑, 미달=빨강 */
 .goal-track>i,.pc-track>i,.kpi-meter>b,#reportView .track>i{background:#c23b47!important}
 .goal-track>i.goal-hit,.pc-track>i.goal-hit,.kpi-meter>b.kpi-meter--hit,#reportView .track>i.hit{background:#18448e!important}
-/* 목표 근접(90~100%)=주황 */
-.goal-track>i.goal-near,.pc-track>i.goal-near,.kpi-meter>b.kpi-meter--near,#reportView .track>i.near{background:#e0962a!important}
-html body .performance-negative.performance-near,html body #annualProgress.performance-negative.performance-near{color:#a35f08!important}
-html body .metric-percent.performance-negative.performance-near,html body .headline .metric-percent.performance-negative.performance-near{background:#fbecd3!important;color:#99580a!important}
-html body .kpi-pill--neg.kpi-pill--near{background:#fbecd3!important;color:#99580a!important}
 /* 달성률 숫자: 달성=파랑 (전년 대비 증감은 기존 초록 유지) */
 .goal-rate.performance-positive,#reportView .rate-hit{color:#18448e!important}
 .headline.three .metric-item .metric-percent.goal-rate.performance-positive{background:#18448e!important;color:#fff!important}
@@ -2246,7 +2242,7 @@ function productContributionPanels(rows, names) {
     return `<section class="pc-card" data-period="cum">
       <header class="pc-head"><strong>${title}</strong><span class="pc-rate ${performanceTone(rate,100)}">${rate===null?'목표 미등록':rate.toFixed(1)+'%'}</span></header>
       <p class="pc-caption">${cumLabel} 달성률 · 누계 목표 ${cumulativeGoal?eok(cumulativeGoal)+' '+unit:'미등록'}</p>
-      <div class="pc-track" data-tip="${esc(title+' '+cumLabel)}\n실적 ${eok(cumulative)} ${unit}\n${cumulativeGoal?'목표 '+eok(cumulativeGoal)+' '+unit+'\n차이 '+(cumulative-cumulativeGoal>=0?'+':'−')+eok(Math.abs(cumulative-cumulativeGoal))+' '+unit:'목표 미등록'}"><i class="${rate!==null&&rate>=100?'goal-hit':rate!==null&&rate>=90?'goal-near':''}" style="width:${rate===null?0:Math.max(0,Math.min(rate,120))/120*100}%"></i><b class="goal-mark"></b></div>
+      <div class="pc-track" data-tip="${esc(title+' '+cumLabel)}\n실적 ${eok(cumulative)} ${unit}\n${cumulativeGoal?'목표 '+eok(cumulativeGoal)+' '+unit+'\n차이 '+(cumulative-cumulativeGoal>=0?'+':'−')+eok(Math.abs(cumulative-cumulativeGoal))+' '+unit:'목표 미등록'}"><i class="${rate!==null&&rate>=100?'goal-hit':''}" style="width:${rate===null?0:Math.max(0,Math.min(rate,120))/120*100}%"></i><b class="goal-mark"></b></div>
       <div class="pc-figures">${figures}</div>
       <div class="pc-contrib"><div class="pc-contrib-head"><span>법인별 실적 기여</span>${toggle}</div>${split(segCum,segPriorCum,'cum',segment,title,false)}${point.same?'':split(segSelected,segPriorMonth,'month',segment,title,true)}</div>
       <button type="button" class="pc-more" onclick="showBusinessGoalInsight('${segment}',this.closest('.pc-card').dataset.period)">목표·실적 상세 보기 ›</button>
@@ -2435,13 +2431,12 @@ function targetMonthlyBuckets(year, endMonth) {
 }
 function kpiMeter(actual,goal,pace){
   const max=Math.max(actual,goal,1),w=Math.max(0,actual)/max*100,tick=goal/max*100;
-  // pace: 지금까지의 누계 목표(연간 진척률 카드의 '목표선'). 있으면 색은 목표선 기준으로 정합니다.
-  const ref=pace>0&&pace<goal?pace:goal;
-  const tone=actual>=ref?'kpi-meter--hit':ref>0&&actual>=ref*0.9?'kpi-meter--near':'';
+  // pace: 지금까지의 누계 목표(연간 진척률 카드의 '목표선' 점선).
+  const tone=actual>=goal?'kpi-meter--hit':'';
   const paceMark=pace>0&&pace<goal?`<u class="kpi-pace" style="left:calc(${pace/max*100}% - 1px)"></u>`:'';
   return `<span class="kpi-meter" aria-hidden="true"><b style="width:${w}%" class="${tone}"></b>${paceMark}<i style="left:calc(${tick}% - 1px)"></i></span>`;
 }
-function kpiTone(rate,base){return rate===null?'':(rate>=base?'kpi-pill--pos':'kpi-pill--neg'+(base===100&&rate>=90?' kpi-pill--near':''))+(base===100?' goal-rate':'')}
+function kpiTone(rate,base){return rate===null?'':(rate>=base?'kpi-pill--pos':'kpi-pill--neg')+(base===100?' goal-rate':'')}
 function kpiYoyPill(rate){return rate===null?'<span class="kpi-pill kpi-pill--plain" title="전년 실적이 없어 비교할 수 없습니다">—</span>':`<span class="kpi-pill ${kpiTone(rate,0)}">${rate>=0?'+':''}${rate.toFixed(1)}%</span>`}
 function estimatedPeriod(){const m=String(state.fileName||'').match(/(\d{4})년[^·]*?(\d{1,2})월판\s*추정/);return m?{year:Number(m[1]),month:Number(m[2])}:null}
 function isEstimatedMonth(year,month){const e=estimatedPeriod();return !!e&&e.year===Number(year)&&e.month===Number(month)}
@@ -2598,9 +2593,7 @@ function regionalCorporationName(row) {if(row.publicAggregate)return row.region|
 }
 function performanceTone(value, threshold) {
   if (!Number.isFinite(value)) return 'performance-neutral';
-  const rounded=Number(value.toFixed(1));
-  // 목표 달성률은 3단계: 100% 이상 파랑, 90~100% 주황(근접), 90% 미만 빨강
-  const tone=rounded >= threshold ? 'performance-positive' : threshold===100&&rounded>=90 ? 'performance-negative performance-near' : 'performance-negative';
+  const tone=Number(value.toFixed(1)) >= threshold ? 'performance-positive' : 'performance-negative';
   return threshold===100?tone+' goal-rate':tone;
 }
 function wholeCorpSalesBreakdown(rows, total) {
@@ -3239,7 +3232,7 @@ function achievementBar(name,actual,goal,detailAction,prior,{expandable=false,le
   const tag=expandable?'summary':detailAction?'button':'div';
   const action=detailAction?` type="button" onclick="${esc(detailAction)}"`:'';
   const tip=[`목표 ${goal?eok(goal)+' '+amountUnit():'미등록'}`,`실적 ${eok(actual)} ${amountUnit()}`,goal?`차이 ${actual-goal>=0?'+':'−'}${eok(Math.abs(actual-goal))} ${amountUnit()}`:'',Number.isFinite(prior)&&prior?`전년 ${eok(prior)} ${amountUnit()}`:'전년 실적 없음'].filter(Boolean).join('\n');
-  return `<${tag} class="target-progress-row" data-tip="${esc(name)}\n${esc(tip)}"${action}><span style="padding-inline-start:${level*12}px">${expandable?`<span class="corp-tree-caret" aria-hidden="true">▸ </span>`: ''}${esc(name)}</span><div aria-hidden="true" class="goal-track"><i class="${rate!==null&&rate>=100?'goal-hit':rate!==null&&rate>=90?'goal-near':''}" style="width:${width}%"></i><b class="goal-mark"></b></div><strong class="${performanceTone(rate,100)}">${rate===null?'목표 미등록':rate.toFixed(1)+'%'}</strong><small>목표 ${goal?eok(goal):'미등록'} · 실적 ${eok(actual)} ${amountUnit()}<br>전년 대비 ${growthMarkup(actual,prior)}</small></${tag}>`;
+  return `<${tag} class="target-progress-row" data-tip="${esc(name)}\n${esc(tip)}"${action}><span style="padding-inline-start:${level*12}px">${expandable?`<span class="corp-tree-caret" aria-hidden="true">▸ </span>`: ''}${esc(name)}</span><div aria-hidden="true" class="goal-track"><i class="${rate!==null&&rate>=100?'goal-hit':''}" style="width:${width}%"></i><b class="goal-mark"></b></div><strong class="${performanceTone(rate,100)}">${rate===null?'목표 미등록':rate.toFixed(1)+'%'}</strong><small>목표 ${goal?eok(goal):'미등록'} · 실적 ${eok(actual)} ${amountUnit()}<br>전년 대비 ${growthMarkup(actual,prior)}</small></${tag}>`;
 }
 function targetProgressSection(actualRows,goalRows,period){
   const prior=priorExecutiveRows(period);
@@ -3884,7 +3877,7 @@ window.SALES_APP_MANUAL = [
     "목표 대비 얼마나 했는지 보는 기본 화면입니다.",
     [
       "맨 위 카드 세 개는 연간 목표 진척률(누계 실적 ÷ 연간 목표), 선택한 달의 실적과 달성률, 누계 실적과 달성률입니다. 카드마다 전년 대비가 함께 나옵니다.",
-      "달성률 색: 100% 이상 파랑, 90~100% 주황(근접), 90% 미만 빨강. 연간 목표 진척 카드의 점선은 ‘그 달까지의 누계 목표’ 위치로, 막대가 점선을 넘으면 계획보다 앞서 있다는 뜻입니다.",
+      "달성률 색: 100% 이상 파랑, 미달 빨강. 연간 목표 진척 카드의 점선은 ‘그 달까지의 누계 목표’ 위치로, 막대가 점선을 넘으면 계획보다 앞서 있다는 뜻입니다.",
       "월을 ‘1~11월’처럼 전체로 두면 두 번째 카드는 가장 최근 달(최근월)을 보여 줍니다.",
       "사업군별·법인별 달성 현황에서 막대나 숫자를 누르면 그 기간의 구성을 팝업으로 볼 수 있습니다.",
       "제품군 기준에서 1월부터 이어진 기간(예: 1~11월)을 고르면 ‘당월’과 ‘누계’가 같아져 누계 한 줄만 보입니다. 특정 달 하나를 고르면 당월과 누계가 함께 나옵니다."
@@ -5053,7 +5046,7 @@ body.report-open{overflow:hidden}
   const pctText=v=>{if(v===null||!Number.isFinite(v))return'—';const r=Math.round(v*10)/10;return (r>0?'+':r<0?'−':'')+Math.abs(r).toFixed(1)+'%'};
   const rateOf=(a,g)=>g>0?a/g*100:null;
   const yoyOf=(a,p)=>growthRate(a,p);
-  const rateCell=r=>r===null?'<span class="rate"><em>—</em></span>':`<span class="rate"><span class="track"><i class="${r>=100?'hit':r>=90?'near':''}" style="width:${Math.min(Math.max(r,0),120)/120*100}%"></i><b></b></span><em class="${r>=100?'pos rate-hit':'neg'}">${r.toFixed(1)}%</em></span>`;
+  const rateCell=r=>r===null?'<span class="rate"><em>—</em></span>':`<span class="rate"><span class="track"><i class="${r>=100?'hit':''}" style="width:${Math.min(Math.max(r,0),120)/120*100}%"></i><b></b></span><em class="${r>=100?'pos rate-hit':'neg'}">${r.toFixed(1)}%</em></span>`;
   const yoyCell=v=>v===null?'<span>—</span>':`<span class="${v>=0?'pos':'neg'}">${pctText(v)}</span>`;
   let reportMonth=null;
 
