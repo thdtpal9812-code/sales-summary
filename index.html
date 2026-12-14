@@ -1798,7 +1798,9 @@ function reportBusinessSegment(row){
   if(modelSegment(row)==='ENT'||/-ENT$/i.test(row.corp||'')||/^ENT$/i.test(String(row.productGroup||'').trim()))return 'ENT';
   return group;
 }
-const europeCountries=['독일','프랑스','영국','이탈리아','스페인','폴란드','네덜란드','벨기에','오스트리아','스위스','체코','루마니아','헝가리','포르투갈','그리스','스웨덴','노르웨이','핀란드','덴마크','아일랜드','우크라이나','튀르키예'],latamCountries=['멕시코','브라질','아르헨티나','칠레','콜롬비아','페루','에콰도르','볼리비아','파라과이','우루과이','베네수엘라','코스타리카','파나마','도미니카공화국','푸에르토리코','과테말라','온두라스','엘살바도르','니카라과'];
+const europeCountries=['독일','프랑스','영국','이탈리아','스페인','폴란드','네덜란드','벨기에','오스트리아','스위스','체코','루마니아','헝가리','포르투갈','그리스','스웨덴','노르웨이','핀란드','덴마크','아일랜드','우크라이나','튀르키예'],latamCountries=['멕시코','브라질','아르헨티나','칠레','콜롬비아','페루','에콰도르','볼리비아','파라과이','우루과이','베네수엘라','코스타리카','파나마','도미니카공화국','푸에르토리코','과테말라','온두라스','엘살바도르','니카라과',
+  // 원장·목표에 지역 이름으로 적힌 중남미 거래(사업계획의 '중남미' 목표 포함)와 카리브해 국가도 LATAM으로 봅니다.
+  '중남미','남미','도미니카','케이맨 제도','쿠바','자메이카','아이티','트리니다드토바고','바하마','바베이도스','벨리즈','가이아나','수리남'];
 function territoryMatches(r){const ts=state.filters.territories,corp=corporationCode(r),country=r.country||'',domestic=r.market==='Domestic'||country==='대한민국'||country==='한국',medical=/-M$/.test(corp),dental=/-D$/.test(corp),latam=latamCountries.includes(country),matches=t=>{if(r.publicAggregate&&r.region){const region=r.region.toUpperCase();if(t===region||region.startsWith(t+'-'))return true;if(/^GAI-(US|LATAM)(?:-|$)/.test(t)&&/^GAI-(US|LATAM)-/.test(region))return false;if(/^GEG-(EUROPE|RUSSIA)-/.test(t)&&!country)return false;}if(t.startsWith('COUNTRY:'))return country===t.slice(8);if(t.startsWith('CORP:'))return r.corp===t.slice(5)&&(!/^GK(?:-|$)/.test(corp)||!domestic);if(t==='DOMESTIC')return domestic;if(t==='DOMESTIC-M')return domestic&&medical;if(t==='DOMESTIC-D')return domestic&&dental;if(t==='DOMESTIC-ENT')return domestic&&modelSegment(r)==='ENT';if(t==='GK')return /^GK(?:-|$)/.test(corp)&&!domestic;if(t==='GK-M')return /^GK-M$/.test(corp)&&!domestic;if(t==='GK-D')return /^GK-D$/.test(corp)&&!domestic;if(t==='GAI')return /^GAI(?:-|$)/.test(corp);if(t==='GAI-US')return /^GAI(?:-|$)/.test(corp)&&!latam;if(t==='GAI-LATAM')return /^GAI(?:-|$)/.test(corp)&&latam;if(t==='GAI-US-M')return /^GAI-M$/.test(corp)&&!latam;if(t==='GAI-US-D')return /^GAI-D$/.test(corp)&&!latam;if(t==='GAI-LATAM-M')return /^GAI-M$/.test(corp)&&latam;if(t==='GAI-LATAM-D')return /^GAI-D$/.test(corp)&&latam;const gegRegion=t.match(/^GEG-(EUROPE|RUSSIA)-([MD])$/);if(gegRegion){const russia=/^(러시아|RUSSIA|RUS|RU)$/i.test(country.trim());return corp===`GEG-${gegRegion[2]}`&&(gegRegion[1]==='RUSSIA'?russia:!russia)}const pair=t.match(/^(GEG|GJ|GC|MORITA|GT|GS)(?:-([MD]))?$/);if(pair)return new RegExp(`^${pair[1]}${pair[2]?'-'+pair[2]:'(?:-|$)'}`).test(corp);return false};return ts.includes('ALL')||ts.some(matches)}
 function cephaloType(r){const p=String(r.product||'').toUpperCase().replace(/\s+/g,'');if(/^GT-?300-?C$/.test(p)||/^PAPAYA3DPREMIUM.*대면적/.test(p)||/^P3D\(P\).*(?:대면적|\(대\))/.test(p))return'WITH';if(/^GT-?300$/.test(p)||/^PAPAYA3DPREMIUM/.test(p)||/^P3D\(P\)/.test(p))return'WITHOUT';return'NA'}
 function modelMatches(r){const ms=state.filters.models,cs=state.filters.cephalo||['ALL'],modelOk=ms.includes('ALL')||ms.includes(reportingProduct(r)),cephaloOk=cs.includes('ALL')||cs.includes(cephaloType(r));return modelOk&&cephaloOk}
@@ -2561,6 +2563,9 @@ function wholeCorpSalesBreakdown(rows, total) {
   }
   const regions = entity === 'GAI' ? ['US','LATAM'] : entity === 'GEG' ? ['Europe','Russia'] : ['직판','GC','Morita'];
   const regionOf = row => {
+    // 원장에 지역(GAI-US-M 등)이 적혀 있으면 그것을 따릅니다(레포트·법인 보기와 같은 기준).
+    const ledgerRegion = row.publicAggregate && String(row.region||'').match(/^(?:GAI|GEG)-(US|LATAM|EUROPE|RUSSIA)-/i)?.[1];
+    if (ledgerRegion) return ({US:'US',LATAM:'LATAM',EUROPE:'Europe',RUSSIA:'Russia'})[ledgerRegion.toUpperCase()];
     if (entity === 'GAI') return latamCountries.includes(row.country) ? 'LATAM' : 'US';
     if (entity === 'GEG') return /^(러시아|RUSSIA|RUS|RU)$/i.test(String(row.country || '').trim()) ? 'Russia' : 'Europe';
     return salesRegion(row);
