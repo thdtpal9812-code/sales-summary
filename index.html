@@ -2090,18 +2090,21 @@ function modelSegment(r){
   if(area==='VET'){if(/VETERA\s*(?:PX|PE)|PORTABLE|HANDHELD|PORT-X|\bPORT\b|\bP\d+E?\s*VET\b|\bP\d+E?-V\b/.test(text))return'VET-PORTABLE';if(/VETERA\s*D[MW]|STANDARD|\bVD-[MW]\b/.test(text))return'VET-STANDARD';return'VET-CARM'}
   if(area==='C-ARM'||area==='MAMMO')return area;
   if(area!=='Dental')return'기타';
+  // 해외 D-기타매출·D-추가매출(회의자료 '기타(D)')은 내장 데이터의 '보고서 조정액'과 같습니다.
+  if(/^(?:D-?(?:기타|추가)매출|기타\(D\))$/i.test(String(r.product||'').trim()))return'보고서 조정액';
   if(/\bENT\b/.test(text))return'ENT';
   if(/SENSOR|GIX/.test(text))return'Sensor';
+  if(/^(?:P3D|PAPAYA\s*3D)/.test(String(r.product||'').trim().toUpperCase()))return'CBCT';
   if(/\bCR\b|GEN-X\s*CR|SCANX/.test(text))return'CR';
   if(/STANDARD|\bDVAS\b/.test(text))return'Standard';
-  if(/\bP[23]\b|\bPORT\b|PORT-?X|PORTABLE|INTRAORAL\s+X-RAY/.test(text))return'Portable';
+  if(/\bP[234]E?\b|\bPORT\b|PORT-?X|PORTABLE|INTRAORAL\s+X-RAY/.test(text))return'Portable';
   
   if(/3D|CBCT|\bCT\b|GT[- ]?300/.test(text))return'CBCT';
   return'PANO';
 }
 const officialModelGroupOrder=['Medical Imaging / C-arm / BELLIGER SERIES','Medical Imaging / C-arm / OSCAR SERIES','Medical Imaging / C-arm / ZEN SERIES','Medical Imaging / C-arm / 과거 및 기타','Medical Imaging / Mammography / HESTIA','Medical Imaging / Mammography / DMX/MX SERIES','Medical Imaging / Mammography / 과거 및 기타','Medical Imaging / ENT','Dental Imaging / GT SERIES','Dental Imaging / PAPAYA SERIES','Dental Imaging / CR SCANNER','Dental Imaging / INTRAORAL X-RAY','Dental Imaging / INTRAORAL SENSOR','Dental Imaging / 과거 및 기타','Veterinary Imaging / VETERA SERIES','기타 제품 및 서비스'];
-function officialModelGroup(r){const p=reportingProduct(r).toUpperCase(),s=`${r.productGroup||''} ${r.productSub||''} ${r.product||''} ${p}`.toUpperCase(),area=businessSegment(r);if(/BELLIGER/.test(s))return officialModelGroupOrder[0];if(/OSCAR/.test(s))return officialModelGroupOrder[1];if(/ZEN[- ]?2090|ZEN SERIES/.test(s))return officialModelGroupOrder[2];if(/HESTIA/.test(s))return officialModelGroupOrder[4];if(/DMX[- ]?600|MX[- ]?600/.test(s))return officialModelGroupOrder[5];if(/PAPAYA.*ENT|\bENT\b/.test(s))return officialModelGroupOrder[7];if(/GT[- ]?300|GT SERIES/.test(s))return officialModelGroupOrder[8];if(/PAPAYA/.test(s))return officialModelGroupOrder[9];if(/GEN[- ]?X.*CR|CR SCANNER/.test(s))return officialModelGroupOrder[10];if(/PORT[- ]?X|DVAS|STANDARD X[- ]?RAY|INTRAORAL X[- ]?RAY/.test(s))return officialModelGroupOrder[11];if(/GIX[- ]?1|INTRAORAL SENSOR|E2V SENSOR/.test(s))return officialModelGroupOrder[12];if(/VETERA/.test(s))return officialModelGroupOrder[14];if(area==='C-ARM')return officialModelGroupOrder[3];if(area==='MAMMO')return officialModelGroupOrder[6];if(area==='Dental')return officialModelGroupOrder[13];return officialModelGroupOrder[15]}
-function isEquipmentModel(r){const p=reportingProduct(r),s=`${r.product||''} ${p}`;if(nonModelProductNames.has(p))return false;if(revenueType(r)!=='상품매출')return false;if(p!=='MX-600 RETROFIT'&&/RETROFIT/i.test(s))return false;if(/\[|SPARE|PARTS?|OPTION|ASS(?:Y)?\b|INVERTER|INVETER|UPGRADE|수출운임|추가매출|부품|서비스|수리|임대료|비용|기타\s*\(|에이프런|납장갑|방호판|전동테이블|디텍터|프린터/i.test(s))return false;return businessSegment(r)!=='기타'&&businessSegment(r)!=='공통·확인필요'}
+function officialModelGroup(r){const p=reportingProduct(r).toUpperCase(),s=`${r.productGroup||''} ${r.productSub||''} ${r.product||''} ${p}`.toUpperCase(),area=businessSegment(r);if(area==='VET'&&/VETERA/.test(p))return officialModelGroupOrder[14];if(/BELLIGER/.test(s))return officialModelGroupOrder[0];if(/OSCAR/.test(s))return officialModelGroupOrder[1];if(/ZEN[- ]?2090|ZEN SERIES/.test(s))return officialModelGroupOrder[2];if(/HESTIA/.test(s))return officialModelGroupOrder[4];if(/DMX[- ]?600|MX[- ]?600/.test(s))return officialModelGroupOrder[5];if(/PAPAYA.*ENT|\bENT\b/.test(s))return officialModelGroupOrder[7];if(/GT[- ]?300|GT SERIES/.test(s))return officialModelGroupOrder[8];if(/PAPAYA/.test(s))return officialModelGroupOrder[9];if(/GEN[- ]?X.*CR|CR SCANNER/.test(s))return officialModelGroupOrder[10];if(/PORT[- ]?X|DVAS|STANDARD X[- ]?RAY|INTRAORAL X[- ]?RAY/.test(s))return officialModelGroupOrder[11];if(/GIX[- ]?1|INTRAORAL SENSOR|E2V SENSOR/.test(s))return officialModelGroupOrder[12];if(/VETERA/.test(s))return officialModelGroupOrder[14];if(area==='C-ARM')return officialModelGroupOrder[3];if(area==='MAMMO')return officialModelGroupOrder[6];if(area==='Dental')return officialModelGroupOrder[13];return officialModelGroupOrder[15]}
+function isEquipmentModel(r){const p=reportingProduct(r),s=`${r.product||''} ${p}`;if(nonModelProductNames.has(p))return false;if(revenueType(r)!=='상품매출')return false;if(p!=='MX-600 RETROFIT'&&/RETROFIT/i.test(s))return false;if(/\[|SPARE|PARTS?|OPTION|ASS(?:Y)?\b|INVERTER|INVETER|UPGRADE|수출운임|추가매출|기타매출|부품|서비스|수리|임대료|비용|기타\s*\(|에이프런|납장갑|방호판|전동테이블|디텍터|프린터/i.test(s))return false;return businessSegment(r)!=='기타'&&businessSegment(r)!=='공통·확인필요'}
 function officialModelGroups(rows){const groups=new Map;rows.forEach(r=>{const model=reportingProduct(r),group=officialModelGroup(r);if(!model||!isEquipmentModel(r)||group===officialModelGroupOrder.at(-1))return;if(!groups.has(group))groups.set(group,new Set);groups.get(group).add(model)});return officialModelGroupOrder.filter(label=>groups.has(label)).map(label=>({label,models:[...groups.get(label)].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}))}))}
 const officialModelNames = new Set(Object.values(officialModelsBySegment).flat());
 function popupProductName(row) {
@@ -2123,7 +2126,7 @@ function canonicalModelName(name){
   if(/^P3D-?ENT$/.test(c))return'PAPAYA 3D ENT';
   if(/^P3D\+-?ENT$/.test(c))return'PAPAYA 3D+ ENT';
   if(/^P\(P\)$/.test(c))return'PAPAYA PREMIUM';
-  if(/^P\(P\)\+$/.test(c))return'PAPAYA PREMIUM+';
+  if(/^P\(P\)\+$/.test(c))return'PAPAYA+';
   return name;
 }
 const nonModelProductNames=new Set(['12월 추정 차액','신사업 12월 추정','보고서 조정액','ENT','CBCT','MAMMO','C-ARM']);
@@ -2140,6 +2143,9 @@ function reportingProductBase(r){
   if(vetDvas)return vetDvas[1]==='M'?'VETERA DM':'VETERA DW';
   if(/^DVAS-?[MW]$/.test(compact)&&businessSegment(r)==='VET')return 'VETERA D'+compact.at(-1);
   if(r.publicAggregate)return p;
+  // 회의자료 원장의 줄임 모델명 → 정식 모델명(내장 데이터와 같은 이름)
+  const shortCode={'VA':'VETERA ACE','VD-M':'VETERA DM','VD-W':'VETERA DW','P4-V':'VETERA PX','P4E-V':'VETERA PE','H(L)':'HESTIA L','H(S)':'HESTIA S','H(T)':'HESTIA T','M6+':'MX-600 RETROFIT','GT3':'GT300','GT3C':'GT300-C','OSCAR15I':'OSCAR 15i','OSCAR15IL':'OSCAR 15i','O15IL':'OSCAR 15i','GX-CR':'GEN-X CR','DV-C':'DVAS','DV-M':'DVAS','DV-W':'DVAS','OVELLO':'OVELLO'}[compact];
+  if(shortCode)return shortCode;
   if(/^(?:Z2090T|Z29T|ZEN-?2090T(?:URBO)?|ZEN-2090TURBO)$/.test(compact))return'ZEN-2090 TURBO';
   if(/^(?:ACE|BELLIGERACE)$/.test(compact))return'BELLIGER ACE';
   if(/^O15(?:\(9"?\))?$/.test(compact))return'OSCAR 15';
@@ -2160,8 +2166,8 @@ function reportingProductBase(r){
   if(/^P3D\+$/.test(compact))return'PAPAYA 3D+';
   if(/^P3D$/.test(compact))return'PAPAYA 3D';
   if(/^(?:P\(P\)\+|P\(S\)|P\+)$/.test(compact))return'PAPAYA+';
-  if(/^(?:P2|PORT-?X(?:2|II))$/.test(compact))return'PORT-X Ⅱ';
-  if(/^(?:P3|PORT-?X(?:3|III))$/.test(compact))return'PORT-X Ⅲ';
+  if(/^(?:P2|PORT-?X(?:2|II))$/.test(compact))return'PORT-X II';
+  if(/^(?:P3|PORT-?X(?:3|III))$/.test(compact))return'PORT-X III';
   if(/^(?:P4|PORT-X4)$/.test(compact))return'PORT-X IV';
   if(/^(?:P4E|PORT-X4E)$/.test(compact))return'PORT-X IVe';
   if(/^DVAS(?:-[CMW])?$/.test(compact))return'DVAS';
