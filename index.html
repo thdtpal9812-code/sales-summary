@@ -2656,8 +2656,16 @@ function priorExecutiveRows(period,source=state.rows){
   const rows=source.filter(predicate);
   return source===state.rows?withAnnualDart(rows,row=>predicate({...row,market:'Company'})):rows;
 }
+// 국가별 표: 해외는 국가별 원장, 국내는 대시보드와 같은 매출원장 기준(국가별 자료의 국내 2020~2025년은 계약 기준이라 약 10% 큼)
+let countrySourceCache=null;
+function publicCountrySource(){
+  const domestic=state.rows.filter(row=>row.publicAggregate&&row.market==='Domestic');
+  if(countrySourceCache&&countrySourceCache.rows===state.rows&&countrySourceCache.size===publicCountryRows.length)return countrySourceCache.list;
+  const list=[...publicCountryRows.filter(row=>row.market!=='Domestic'),...domestic];
+  countrySourceCache={rows:state.rows,size:publicCountryRows.length,list};return list;
+}
 function countryReportSource(){
-  return state.rows.some(row=>row.publicAggregate)?publicCountryRows:state.rows.filter(row=>!row.companyOtherSales);
+  return state.rows.some(row=>row.publicAggregate)?publicCountrySource():state.rows.filter(row=>!row.companyOtherSales);
 }
 function insightList(title, items, total, limit=15, quantity=true, prior=null, comparisonLabel='전년 동일기간 대비') {
   quantity=quantity&&showReportQuantity();
@@ -3319,7 +3327,7 @@ function showCorporationSalesDetail(name,period,cArmContribution=false) {
   const periodMatches=point?(period==='cum'?point.cumulative:point.selected):row=>rowInPeriod(row,period)&&executiveRowMatch(row);
   const belongs=row=>shortRegionLabel(reportingCorp(row))===name&&(!cArmContribution||reportProductGroup(row)==='C-ARM');
   const rows=state.rows.filter(row=>periodMatches(row)&&belongs(row));
-  const source=state.rows.some(row=>row.publicAggregate)?publicCountryRows:state.rows;
+  const source=state.rows.some(row=>row.publicAggregate)?publicCountrySource():state.rows;
   const countryScope=source.filter(belongs);
   const known=new Set(countryScope.map(row=>displayCountry(row.country)).filter(country=>country&&country!=='미확인'));
   const multiCountry=!name.startsWith('국내')&&(/^(?:GK-|Europe |LATAM )/i.test(name)||known.size>1);
