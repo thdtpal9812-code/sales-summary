@@ -1086,12 +1086,22 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
 .headline.three .metric-item .metric-percent.goal-rate.performance-positive{background:#18448e!important;color:#fff!important}
 .kpi-pill--pos.goal-rate,#reportView .tag.rate-hit{background:#e3ebf7!important;color:#18448e!important}
 </style>
+<style id="manual-cta-style">
+.topbar .title-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+.topbar .title-row h1{margin:0}
+.manual-cta{display:inline-flex;align-items:center;gap:7px;padding:7px 16px 7px 8px;border:1.5px solid #18448e;border-radius:999px;background:#eaf1ff;color:#18448e;font-size:15px;font-weight:800;text-decoration:none;white-space:nowrap;box-shadow:0 2px 8px rgba(24,68,142,.15)}
+.manual-cta .q{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#18448e;color:#fff;font-size:13px;font-weight:900}
+.manual-cta:hover,.manual-cta:focus-visible{background:#18448e;color:#fff}
+.manual-cta:hover .q,.manual-cta:focus-visible .q{background:#fff;color:#18448e}
+@media(max-width:640px){.manual-cta{font-size:14px;padding:5px 13px 5px 6px}}
+@media print{.manual-cta{display:none}}
+</style>
 </head>
 <body>
   <header class="topbar">
     <div>
       <p class="eyebrow">GENORAY · SALES REPORT</p>
-      <h1><button id="reportHome" type="button">매출보고</button></h1>
+      <div class="title-row"><h1><button id="reportHome" type="button">매출보고</button></h1><a href="manual.html" target="_blank" rel="noopener" class="manual-cta" title="새 창에서 사용 매뉴얼을 엽니다"><span class="q" aria-hidden="true">?</span>사용 매뉴얼</a></div>
     </div>
     <div class="top-actions">
       <span id="fxBasisBadge" class="fx-basis-badge" title="금액에 적용 중인 환율 기준 · 필터 줄의 환율 버튼에서 바꿀 수 있습니다"></span>
@@ -1100,7 +1110,6 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
       <button id="uploadOpen" class="button primary">매출원장 불러오기</button>
     </div>
   <div id="assistantActions">
-    <a href="manual.html" target="_blank" rel="noopener" class="assistant-manual-link">웹앱 매뉴얼 보기 <span aria-hidden="true">↗</span></a>
     <button id="assistantLauncher" type="button" aria-expanded="false" aria-controls="assistantPanel">챗봇</button>
   </div>
   </header>
@@ -3767,7 +3776,7 @@ window.SALES_APP_MANUAL = [
     [
       "‘법인선택’은 GK·GAI·GEG처럼 판매 법인 단위로, ‘제품군 선택’은 C-arm·Mammo·Dental·VET처럼 제품군 단위로 목표와 실적을 보여 줍니다.",
       "위쪽 탭 네 개로 화면을 바꿉니다. 목표달성현황(목표 대비 실적), Historical Data(과거 추이), 레포트 보기(월간 보고서), 실적회의 보기(회의 자료 양식)입니다.",
-      "오른쪽 위에는 ‘ⓘ 데이터 출처’, ‘☆ 화면 저장·공유’, ‘집계 내려받기’, ‘매출원장 불러오기’와 ⋮ 메뉴(기준정보 관리 · 기타매출 입력 · 매뉴얼)가 있습니다.",
+      "오른쪽 위에는 ‘ⓘ 데이터 출처’, ‘☆ 화면 저장·공유’, ‘집계 내려받기’, ‘매출원장 불러오기’와 ⋮ 메뉴(기준정보 관리 · 기타매출 입력)가 있습니다. 이 매뉴얼은 제목 ‘매출보고’ 옆 ‘? 사용 매뉴얼’로 언제든 다시 열 수 있습니다.",
       "왼쪽 위 ‘매출보고’를 누르면 언제든 첫 화면으로 돌아갑니다."
     ],
     "시작하기",
