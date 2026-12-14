@@ -1931,9 +1931,11 @@ function val(r){
   }
   // 계획환율 화면에서도 선택 연도보다 앞선 해(전년 비교 등)는 원장에 찍힌 실제 원화로 봅니다(실적회의·연도별 피벗과 같은 기준).
   // 지난해(진행 중인 해 이전)는 어떤 연도를 선택해도 원장 원화로 봅니다.
-  if (code === 'KRW' && state.fxMode==='plan' && r.year < pastLedgerYearLimit()) return actualKrw(r,'actual');
-  if (code === 'KRW') return state.fxMode==='direct'?directActualKrw(r):actualKrw(r,state.fxMode);
-  return convertKrw(r.krw);
+  // 원화든 외화 환산이든 같은 원화 기준(계획환율이면 계획환율 원화)에서 출발해야 목표·실적이 같은 환율로 맞습니다.
+  const krw = state.fxMode==='plan' && r.year < pastLedgerYearLimit() ? actualKrw(r,'actual')
+    : state.fxMode==='direct' ? directActualKrw(r) : actualKrw(r,state.fxMode);
+  if (code === 'KRW') return krw;
+  return convertKrw(krw);
 }
 function sum(rows,key){return rows.reduce((a,r)=>a+(key?money(r[key]):val(r)),0)}
 function summary(rows){return{sales:sum(rows),qty:sum(rows,'qty'),global:sum(rows.filter(r=>r.market==='Global')),domestic:sum(rows.filter(r=>r.market==='Domestic')),other:sum(rows.filter(r=>r.companyOtherSales))}}
