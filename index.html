@@ -3737,10 +3737,15 @@ function targetPeriodTable(year,month) {
     :'<p class="period-table-empty">해당 기간에 표시할 내역이 없습니다.</p>';
   return `<section class="corporation-period-panel insight-list"><h3>${label}별 구성</h3><section class="corporation-period-table" role="table" aria-label="${label}별 당월 및 누계 실적"><div class="corporation-period-row" role="row"><span></span><b class="corporation-period-band" role="columnheader" aria-colspan="4">당월 (${month}월)</b><b class="corporation-period-band" role="columnheader" aria-colspan="4">누계 (${monthRange(month)})</b></div><div class="corporation-period-row" role="row"><b role="columnheader">${label}</b>${headers}${headers}</div>${body}</section></section>`;
 }
-function showChartCorporations(rows,goals,prior,caption,annualGoal=null){
+function showChartCorporations(rows,goals,prior,caption,annualGoal=null,selectedRange=false){
   const allocated=row=>!row.companyOtherSales;
   const showGoals=state.reportMode==='target'||annualGoal!==null;
   const breakdown=()=>{
+    if(state.reportMode==='target'&&selectedRange){
+      if(state.reportPerspective==='product')return productGroupPerformance(rows,goals,prior);
+      return performanceTable('법인별','법인',rows.filter(allocated),goals.filter(allocated),
+        overviewCorporation,compareCorporations,Infinity,[],null,prior.filter(allocated));
+    }
     if(state.reportMode==='target'){
       const {year,monthNo}=executiveTargetPeriod();
       return targetPeriodTable(year,monthNo);
@@ -3751,6 +3756,11 @@ function showChartCorporations(rows,goals,prior,caption,annualGoal=null){
   showCorpPerformance(rows,goals,caption,showGoals,breakdown,rows,prior,showGoals,annualGoal);
 }
 function showChartPeriodCorporations(period,annual=false){
+  if(state.reportMode==='target'&&state.filters.periodMode==='CUSTOM'){
+    const point=executiveTargetPeriod();
+    return showChartCorporations(executiveSelectedActualRows(point),targetRows.filter(point.selected),
+      priorExecutiveRows('month'),selectedPeriodLabel(),null,true);
+  }
   if(!annual)return showChartCorporations(filtered(period),targetTransactions(period),priorExecutiveRows(period),selectedPeriodLabel());
   const {year,monthNo,goals,rows,prior}=annualProgressContext();
   const actual=withAnnualDart(rows,row=>row.year===year&&row.month<=monthNo);
