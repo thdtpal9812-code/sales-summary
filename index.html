@@ -1688,7 +1688,7 @@ const importedOtherSalesActuals={
   7:474032950,8:466594373,9:497360485,10:260354886,11:424759598
 };
 // 2024·2025년 TS+기타: 같은 시트 11·12행(월별 확정치, 원 단위, 2024년 48.88억 · 2025년 54.27억). 연간 DART 차액 대신 이 월별 값을 씁니다.
-// retrofit은 매출원장에 국내 Mammo 매출(비고 RETROFIT)로 이미 들어 있어 기타매출에서 뺀 값입니다.
+// retrofit은 매출원장에 국내 MAMMO 매출(비고 RETROFIT)로 이미 들어 있어 기타매출에서 뺀 값입니다.
 const priorOtherSalesActuals={2024:{1:277510790,2:534965616,3:308649096,4:199261764,5:106441504,6:829065450,
   7:410309726,8:499618114,9:503578094,10:317376809,11:474905134,12:426612062},2025:{1:324596714,2:453221869,3:705883502,4:396105892,5:501241573,6:423544482,
   7:518434390,8:546808069,9:606718960,10:434664651,11:243116395,12:272348940}};
@@ -2124,7 +2124,7 @@ function formatSelectedMonths(values) {
   return months.map(month=>month+'월').join(', ');
 }
 function selectedPeriodLabel(){const f=state.filters;if(f.periodMode==='CUSTOM')return`${f.periodStart.replace('-','년 ')}월~${f.periodEnd.replace('-','년 ')}월`;const ys=[...f.years].sort((a,b)=>a-b),yearText=ys.length===1?`${ys[0]}년`:ys.every((y,i)=>!i||y===ys[i-1]+1)?`${ys[0]}~${ys.at(-1)}년`:ys.map(y=>`${y}년`).join(', '),ms=f.months?.length?f.months:[f.month],monthText=formatSelectedMonths(ms);return`${yearText} ${monthText}`}
-const productSegmentLabels={'M-TOTAL':'Medical 전체','D-TOTAL':'Dental 전체','V-TOTAL':'VET 전체','C-ARM':'C-arm 전체','MAMMO':'Mammography 전체',ENT:'ENT 전체',CBCT:'CBCT 전체',PANO:'PANO 전체',Portable:'Portable X-ray 전체',Standard:'Standard X-ray 전체',Sensor:'Intraoral Sensor 전체',CR:'CR Scanner 전체','VET-CARM':'VET C-arm 전체','VET-PORTABLE':'VET Portable X-ray 전체','VET-STANDARD':'VET Standard X-ray 전체'};
+const productSegmentLabels={'M-TOTAL':'Medical 전체','D-TOTAL':'Dental 전체','V-TOTAL':'VET 전체','C-ARM':'C-ARM 전체','MAMMO':'MAMMO 전체',ENT:'ENT 전체',CBCT:'CBCT 전체',PANO:'PANO 전체',Portable:'Portable X-ray 전체',Standard:'Standard X-ray 전체',Sensor:'Intraoral Sensor 전체',CR:'CR Scanner 전체','VET-CARM':'VET C-ARM 전체','VET-PORTABLE':'VET Portable X-ray 전체','VET-STANDARD':'VET Standard X-ray 전체'};
 const officialModelsBySegment={
   'C-ARM':['BELLIGER ACE','OSCAR 15','OSCAR 15FD','OSCAR 15i','OSCAR PRIME','OSCAR CLASSIC','ZEN 2090 TURBO'],
   MAMMO:['HESTIA L','HESTIA S','HESTIA T','DMX-600','MX-600','MX-600 RETROFIT'],
@@ -2328,7 +2328,7 @@ function productContributionPanels(names) {
   const selectedRows = state.rows.filter(point.selected), cumulativeRows = state.rows.filter(point.cumulative);
   const goals = targetRows.filter(point.cumulative), annual = annualGoalRows(point.year);
   const priorMonth = priorExecutiveRows('month'), priorCum = priorExecutiveRows('cum');
-  const label = {'C-ARM':'C-ARM', MAMMO:'Mammo'}, cumLabel = monthRange(point.monthNo)+' 누계';
+  const label = {'C-ARM':'C-ARM', MAMMO:'MAMMO'}, cumLabel = monthRange(point.monthNo)+' 누계';
   const domestic = row => String(reportingCorp(row)).startsWith('국내');
   const pct = (v,t) => t ? (v/t*100).toFixed(1)+'%' : '0.0%';
   const split = (segRows,segPrior,kind,segment,title,hidden) => {
@@ -2686,7 +2686,7 @@ function groupRank(name){
   const index=productGroupOrder.indexOf(name);
   return index<0?productGroupOrder.length:index;
 }
-const corporationOrder=['국내 C-arm','국내 Mammo','국내 ENT','국내 Dental','GK-M','GK-D','US M','US D','LATAM M','LATAM D','Europe M','Europe D','Russia M','GJ-M','GJ-D','GC-D','MORITA-D','GT-M','GS-D'];
+const corporationOrder=['국내 C-ARM','국내 MAMMO','국내 ENT','국내 Dental','GK-M','GK-D','US M','US D','LATAM M','LATAM D','Europe M','Europe D','Russia M','GJ-M','GJ-D','GC-D','MORITA-D','GT-M','GS-D'];
 function compareCorporations(a,b){
   const rank=name=>{
     const index=corporationOrder.indexOf(shortRegionLabel(name));
@@ -2709,7 +2709,7 @@ function reportingCorpBase(row) {
     if(row.business==='사업군 미확인')return '국내 사업군 미확인';
     if(row.productGroup==='신사업')return '국내 신사업';
     if(modelSegment(row)==='ENT')return '국내 ENT';
-    return ({'C-ARM':'국내 M',MAMMO:'국내 Mammo',Dental:'국내 Dental',VET:'국내 VET'})[businessSegment(row)]||'국내 기타';
+    return ({'C-ARM':'국내 M',MAMMO:'국내 MAMMO',Dental:'국내 Dental',VET:'국내 VET'})[businessSegment(row)]||'국내 기타';
   }
   const code=corporationCode(row);
   if(code==='MORITA-D')return 'MORITA-D';
@@ -2722,7 +2722,7 @@ function reportingCorpBase(row) {
 }
 function shortRegionLabel(value) {
   if(/^MORITA-D$/i.test(value))return 'MORITA-D';
-  if (/^국내 M$/i.test(value)) return '국내 C-arm';
+  if (/^국내 M$/i.test(value)) return '국내 C-ARM';
   return String(value).replace(/^(?:GAI|GEG)-(US|LATAM|Europe|Russia)-([MD])$/i, (_,region,division)=>{
     const labels = {US:'US',LATAM:'LATAM',EUROPE:'Europe',RUSSIA:'Russia'};
     return labels[region.toUpperCase()]+' '+division.toUpperCase();
@@ -2866,7 +2866,7 @@ function salesQuantityCards(rows) {
   const medicalOnly = rows.every(row=>groups.includes(businessSegment(row)));
   const medicalTotal = state.filters.segments.includes('M-TOTAL') || groups.every(group=>rows.some(row=>businessSegment(row)===group));
   if (medicalOnly && medicalTotal) {
-    return groups.map((group,index)=>[index===0?'C-arm 판매수량':'Mammo 판매수량',fmt(sum(rows.filter(row=>businessSegment(row)===group),'qty'))+'대']);
+    return groups.map((group,index)=>[index===0?'C-ARM 판매수량':'MAMMO 판매수량',fmt(sum(rows.filter(row=>businessSegment(row)===group),'qty'))+'대']);
   }
   return [['판매수량',fmt(sum(rows,'qty'))+'대']];
 }
@@ -3125,7 +3125,7 @@ function resetDirectRates(){
 }
 document.getElementById('resetDirectRatesButton').onclick=resetDirectRates;
 applyRate.onclick=saveRate;exchangeRateInput.onkeydown=e=>{if(e.key==='Enter')saveRate()};
-const businessChoices=[['ALL','전사'],['M-TOTAL','M 전체'],['C-ARM','C-arm'],['MAMMO','Mammo'],['D-TOTAL','D 전체'],['CBCT','CBCT'],['PANO','Pano'],['ENT','ENT'],['CR','CR'],['Sensor','Sensor'],['Standard','Standard'],['Portable','Portable'],['V-TOTAL','VET 전체'],['VET-CARM','VET C-arm'],['VET-PORTABLE','VET Portable X-ray'],['VET-STANDARD','VET Standard X-ray']];
+const businessChoices=[['ALL','전사'],['M-TOTAL','M 전체'],['C-ARM','C-ARM'],['MAMMO','MAMMO'],['D-TOTAL','D 전체'],['CBCT','CBCT'],['PANO','Pano'],['ENT','ENT'],['CR','CR'],['Sensor','Sensor'],['Standard','Standard'],['Portable','Portable'],['V-TOTAL','VET 전체'],['VET-CARM','VET C-ARM'],['VET-PORTABLE','VET Portable X-ray'],['VET-STANDARD','VET Standard X-ray']];
 function renderSelectedScope() {
   const {territories, segments, models} = state.filters;
   let names;
@@ -3181,11 +3181,11 @@ function cancelFilterSelection() {
   pendingPerspective = null;
   closeFilters();
 }
-function renderFilterModal(){const seg=draftFilters.segments,territ=draftFilters.territories,tenders=draftFilters.tenders,corps=[...new Set(state.rows.map(r=>r.corp).filter(Boolean))].sort(compareCorporations),branch=(title,subtitle,total,children)=>`<section class="business-branch"><div class="business-branch-head"><span>${esc(subtitle)}</span>${choiceButton(total,title,(draftFilters.models||['ALL']).includes('ALL')&&seg.includes(total),'business')}</div><div class="business-children">${children.map(([v,l])=>choiceButton(v,l,seg.includes(v),'business')).join('')}</div></section>`;businessCards.innerHTML=`<div class="business-all">${choiceButton('ALL','전사',(draftFilters.models||['ALL']).includes('ALL')&&seg.includes('ALL'),'business')}</div><div class="business-branches">${branch('M 전체','Medical','M-TOTAL',[['C-ARM','C-arm'],['MAMMO','Mammography']])}${branch('D 전체','Dental','D-TOTAL',[['CBCT','CBCT'],['PANO','PANO'],['Portable','PORT'],['Sensor','SENSOR'],['Standard','Standard X-ray'],['CR','CR'],['ENT','ENT']])}${branch('VET 전체','Veterinary','V-TOTAL',[['VET-CARM','VET C-arm'],['VET-PORTABLE','VET Portable X-ray'],['VET-STANDARD','VET Standard X-ray']])}</div>`;corpCards.innerHTML=choiceButton('ALL','전체 법인',territ.includes('ALL'),'corp')+corps.map(c=>choiceButton(`CORP:${c}`,c,territ.includes(`CORP:${c}`),'corp')).join('');tenderCards.innerHTML=choiceButton('ALL','전체',tenders.length===2,'tender')+['Private','Tender'].map(v=>choiceButton(v,tenderLabel(v),tenders.length!==2&&tenders.includes(v),'tender')).join('');document.querySelectorAll('[data-choice-group]').forEach(b=>b.onclick=()=>toggleDraftChoice(b.dataset.choiceGroup,b.dataset.choiceValue))}
+function renderFilterModal(){const seg=draftFilters.segments,territ=draftFilters.territories,tenders=draftFilters.tenders,corps=[...new Set(state.rows.map(r=>r.corp).filter(Boolean))].sort(compareCorporations),branch=(title,subtitle,total,children)=>`<section class="business-branch"><div class="business-branch-head"><span>${esc(subtitle)}</span>${choiceButton(total,title,(draftFilters.models||['ALL']).includes('ALL')&&seg.includes(total),'business')}</div><div class="business-children">${children.map(([v,l])=>choiceButton(v,l,seg.includes(v),'business')).join('')}</div></section>`;businessCards.innerHTML=`<div class="business-all">${choiceButton('ALL','전사',(draftFilters.models||['ALL']).includes('ALL')&&seg.includes('ALL'),'business')}</div><div class="business-branches">${branch('M 전체','Medical','M-TOTAL',[['C-ARM','C-ARM'],['MAMMO','MAMMO']])}${branch('D 전체','Dental','D-TOTAL',[['CBCT','CBCT'],['PANO','PANO'],['Portable','PORT'],['Sensor','SENSOR'],['Standard','Standard X-ray'],['CR','CR'],['ENT','ENT']])}${branch('VET 전체','Veterinary','V-TOTAL',[['VET-CARM','VET C-ARM'],['VET-PORTABLE','VET Portable X-ray'],['VET-STANDARD','VET Standard X-ray']])}</div>`;corpCards.innerHTML=choiceButton('ALL','전체 법인',territ.includes('ALL'),'corp')+corps.map(c=>choiceButton(`CORP:${c}`,c,territ.includes(`CORP:${c}`),'corp')).join('');tenderCards.innerHTML=choiceButton('ALL','전체',tenders.length===2,'tender')+['Private','Tender'].map(v=>choiceButton(v,tenderLabel(v),tenders.length!==2&&tenders.includes(v),'tender')).join('');document.querySelectorAll('[data-choice-group]').forEach(b=>b.onclick=()=>toggleDraftChoice(b.dataset.choiceGroup,b.dataset.choiceValue))}
 function toggleDraftChoice(group,value){if(group==='tender'){const all=['Private','Tender'],current=draftFilters.tenders;const next=value==='ALL'?all:current.length===all.length?[value]:current.includes(value)?current.filter(item=>item!==value):[...current,value];draftFilters.tenders=next.length?next:all;renderFilterModal();return}const key=group==='business'?'segments':group==='corp'?'territories':'tenders',m=['C-ARM','MAMMO'],d=['CBCT','PANO','ENT','CR','Sensor','Standard','Portable'],v=['VET-CARM','VET-PORTABLE','VET-STANDARD'],groups={'M-TOTAL':m,'D-TOTAL':d,'V-TOTAL':v};if(group==='business'&&groups[value]){const children=groups[value],current=draftFilters.segments.filter(x=>x!=='ALL'),on=current.includes(value);draftFilters.segments=on?current.filter(x=>x!==value&&!children.includes(x)):[...new Set([...current,value,...children])];if(!draftFilters.segments.length)draftFilters.segments=['ALL'];renderFilterModal();return}const list=draftFilters[key];if(group!=='tender'&&value==='ALL'){draftFilters[key]=['ALL']}else{let next=list.filter(x=>x!=='ALL');if(group==='business'){if(m.includes(value))next=next.filter(x=>x!=='M-TOTAL');if(d.includes(value))next=next.filter(x=>x!=='D-TOTAL');if(v.includes(value))next=next.filter(x=>x!=='V-TOTAL')}const i=next.indexOf(value);if(i>=0)next.splice(i,1);else next.push(value);if(group==='business'&&m.every(x=>next.includes(x)))next.push('M-TOTAL');if(group==='business'&&d.every(x=>next.includes(x)))next.push('D-TOTAL');if(group==='business'&&v.every(x=>next.includes(x)))next.push('V-TOTAL');draftFilters[key]=[...new Set(next.length?next:(group==='tender'?['Private']:['ALL']))];if(group==='corp'&&i<0&&value.startsWith('CORP:')){const corp=value.slice(5),seg=draftFilters.segments.filter(x=>x!=='ALL');if(/-M$/i.test(corp))draftFilters.segments=[...new Set([...seg,'M-TOTAL',...m])];if(/-D$/i.test(corp))draftFilters.segments=[...new Set([...seg,'D-TOTAL',...d])]}}renderFilterModal()}
 function renderFilterSummary(){renderSelectedScope();const raw=state.filters.segments,parts=raw.includes('ALL')?['전사']:[...(raw.includes('M-TOTAL')?['M-TOTAL']:raw.filter(x=>['C-ARM','MAMMO'].includes(x))),...(raw.includes('D-TOTAL')?['D-TOTAL']:raw.filter(x=>['CBCT','PANO','ENT','CR','Sensor','Standard','Portable'].includes(x))),...(raw.includes('V-TOTAL')?['V-TOTAL']:raw.filter(x=>['VET-CARM','VET-PORTABLE','VET-STANDARD'].includes(x)))],seg=parts.join(', '),corp=state.filters.territories.includes('ALL')?'전체 법인':state.filters.territories.map(x=>x.replace('CORP:','')).join(', '),sales=state.filters.tenders.map(tenderLabel).join(' + ');filterSummary.textContent=`${seg} · ${corp} · ${sales}`}
 const renderFilterModalHierarchyBase=renderFilterModal;
-renderFilterModal=function(){renderFilterModalHierarchyBase();const seg=draftFilters.segments,selectedModels=draftFilters.models||['ALL'],modelsFor=segment=>officialModelsBySegment[segment]||[],child=(value,label)=>{const open=expandedBusinessSegments.has(value),models=modelsFor(value);return`<div class="business-node">${choiceButton(value,label,(draftFilters.models||['ALL']).includes('ALL')&&seg.includes(value),'business')}<button type="button" class="model-expander${open?' open':''}" data-expand-segment="${value}" aria-expanded="${open}">${open?'모델 접기':'모델 보기'}</button>${open?`<div class="business-models"><span>${selectedModels.includes('ALL')?'모델을 누르면 해당 모델만 선택됩니다':(models.filter(model=>selectedModels.includes(model)).length+'개 선택')}</span>${models.map(model=>choiceButton(model,model,selectedModels.includes(model),'model')).join('')||'<em>현재 홈페이지에 등록된 모델이 없습니다.</em>'}</div>`:''}</div>`},branch=(title,subtitle,total,children)=>`<section class="business-branch"><div class="business-branch-head"><span>${subtitle}</span>${choiceButton(total,title,seg.includes(total),'business')}</div><div class="business-children">${children.map(([v,l])=>child(v,l)).join('')}</div></section>`;businessCards.innerHTML=`<div class="business-all">${choiceButton('ALL','전사',seg.includes('ALL'),'business')}</div><div class="business-branches">${branch('M 전체','Medical','M-TOTAL',[['C-ARM','C-arm'],['MAMMO','Mammography']])}${branch('D 전체','Dental','D-TOTAL',[['CBCT','CBCT'],['PANO','PANO'],['Portable','PORT'],['Sensor','SENSOR'],['Standard','Standard X-ray'],['CR','CR'],['ENT','ENT']])}${branch('VET 전체','Veterinary','V-TOTAL',[['VET-CARM','VET C-arm'],['VET-PORTABLE','VET Portable X-ray'],['VET-STANDARD','VET Standard X-ray']])}</div>`;businessCards.querySelectorAll('[data-choice-group]').forEach(b=>b.onclick=()=>toggleDraftChoice(b.dataset.choiceGroup,b.dataset.choiceValue,b.closest('.business-node')?.querySelector('[data-expand-segment]')?.dataset.expandSegment));businessCards.querySelectorAll('[data-expand-segment]').forEach(b=>b.onclick=()=>{const segment=b.dataset.expandSegment;if(expandedBusinessSegments.has(segment))expandedBusinessSegments.delete(segment);else expandedBusinessSegments.add(segment);renderFilterModal()})}
+renderFilterModal=function(){renderFilterModalHierarchyBase();const seg=draftFilters.segments,selectedModels=draftFilters.models||['ALL'],modelsFor=segment=>officialModelsBySegment[segment]||[],child=(value,label)=>{const open=expandedBusinessSegments.has(value),models=modelsFor(value);return`<div class="business-node">${choiceButton(value,label,(draftFilters.models||['ALL']).includes('ALL')&&seg.includes(value),'business')}<button type="button" class="model-expander${open?' open':''}" data-expand-segment="${value}" aria-expanded="${open}">${open?'모델 접기':'모델 보기'}</button>${open?`<div class="business-models"><span>${selectedModels.includes('ALL')?'모델을 누르면 해당 모델만 선택됩니다':(models.filter(model=>selectedModels.includes(model)).length+'개 선택')}</span>${models.map(model=>choiceButton(model,model,selectedModels.includes(model),'model')).join('')||'<em>현재 홈페이지에 등록된 모델이 없습니다.</em>'}</div>`:''}</div>`},branch=(title,subtitle,total,children)=>`<section class="business-branch"><div class="business-branch-head"><span>${subtitle}</span>${choiceButton(total,title,seg.includes(total),'business')}</div><div class="business-children">${children.map(([v,l])=>child(v,l)).join('')}</div></section>`;businessCards.innerHTML=`<div class="business-all">${choiceButton('ALL','전사',seg.includes('ALL'),'business')}</div><div class="business-branches">${branch('M 전체','Medical','M-TOTAL',[['C-ARM','C-ARM'],['MAMMO','MAMMO']])}${branch('D 전체','Dental','D-TOTAL',[['CBCT','CBCT'],['PANO','PANO'],['Portable','PORT'],['Sensor','SENSOR'],['Standard','Standard X-ray'],['CR','CR'],['ENT','ENT']])}${branch('VET 전체','Veterinary','V-TOTAL',[['VET-CARM','VET C-ARM'],['VET-PORTABLE','VET Portable X-ray'],['VET-STANDARD','VET Standard X-ray']])}</div>`;businessCards.querySelectorAll('[data-choice-group]').forEach(b=>b.onclick=()=>toggleDraftChoice(b.dataset.choiceGroup,b.dataset.choiceValue,b.closest('.business-node')?.querySelector('[data-expand-segment]')?.dataset.expandSegment));businessCards.querySelectorAll('[data-expand-segment]').forEach(b=>b.onclick=()=>{const segment=b.dataset.expandSegment;if(expandedBusinessSegments.has(segment))expandedBusinessSegments.delete(segment);else expandedBusinessSegments.add(segment);renderFilterModal()})}
 const toggleDraftChoiceHierarchyBase=toggleDraftChoice;
 const businessSelectionBranches={
   'M-TOTAL':['C-ARM','MAMMO'],
@@ -3261,7 +3261,7 @@ function overviewProductGroup(row){
   const group=reportProductGroup(row);
   return productGroupOrder.includes(group)?group:'기타';
 }
-// 챗봇 답변용 법인 이름: 화면과 같은 표기(LATAM M, 국내 C-arm, TS+기타)
+// 챗봇 답변용 법인 이름: 화면과 같은 표기(LATAM M, 국내 C-ARM, TS+기타)
 function chatCorpLabel(row){const n=overviewCorporation(row);return n==='기타'?'TS+기타':n}
 // 목표는 법인 단위로만 등록돼 있어 달성률을 볼 때는 지역(US·LATAM·Europe·Russia)을 법인으로 묶습니다.
 function chatCorpGoalLabel(row){return chatCorpLabel(row).replace(/^(?:US|LATAM) ([MD])$/,'GAI-$1').replace(/^(?:Europe|Russia) ([MD])$/,'GEG-$1')}
@@ -3582,7 +3582,7 @@ function showCorporationSalesDetail(name,period,cArmContribution=false) {
   const prevMatch=point?(period==='cum'?point.priorCumulative:point.priorSelected)
     :row=>rowInPeriod({...row,year:row.year+1},period)&&executiveRowMatch(row);
   const prior=state.rows.filter(row=>belongs(row)&&prevMatch(row));
-  insightTitle.textContent=name+(cArmContribution?' · C-arm':'')+' 실적 상세';
+  insightTitle.textContent=name+(cArmContribution?' · C-ARM':'')+' 실적 상세';
   const actual=sum(rows);
   const goal=sum(targetRows.filter(row=>periodMatches(row)&&belongs(row)));
   insightSummary.innerHTML=(point?`<div><span>목표</span><strong>${goal?eok(goal)+' '+amountUnit():'목표 미등록'}</strong></div><div><span>실적</span><strong>${eok(actual)} ${amountUnit()}</strong></div><div><span>진척률</span>${progressMarkup(actual,goal)}</div>`:'')
@@ -4104,8 +4104,8 @@ function historicalTrendPanel(period) {
     +'<div class="report-grid"><div class="chart-block">'+historyTrendColumns(period)+'</div></div></article>';
 }
 const historicalBusinessSeries = [
-  ['C-ARM','C-arm','#18448e'],
-  ['MAMMO','Mammo','#0097dd'],
+  ['C-ARM','C-ARM','#18448e'],
+  ['MAMMO','MAMMO','#0097dd'],
   ['ENT','ENT','#9a7fbf'],
   ['Dental','Dental','#76a841'],
   ['VET','VET','#c05a7e'],
@@ -4331,7 +4331,7 @@ window.SALES_APP_MANUAL = [
     "처음 열었을 때",
     "처음 열면 전사 기준 대시보드(올해 1월~최근월)가 바로 보입니다. 필터 줄의 ‘법인선택’ 또는 ‘제품군 선택’으로 범위를 좁힙니다.",
     [
-      "‘법인선택’은 GK·GAI·GEG처럼 판매 법인 단위로, ‘제품군 선택’은 C-arm·Mammo·Dental·VET처럼 제품군 단위로 목표와 실적을 보여 줍니다.",
+      "‘법인선택’은 GK·GAI·GEG처럼 판매 법인 단위로, ‘제품군 선택’은 C-ARM·MAMMO·Dental·VET처럼 제품군 단위로 목표와 실적을 보여 줍니다.",
       "위쪽 탭 네 개로 화면을 바꿉니다. 목표달성현황(목표 대비 실적), Historical Data(과거 추이), 레포트 보기(월간 보고서), 실적회의 보기(회의 자료 양식)입니다.",
       "오른쪽 위에는 ‘ⓘ 데이터 출처’, ‘집계 내려받기’, ‘매출원장 불러오기’와 ⋮ 메뉴(기준정보 관리 · 기타매출 입력)가 있습니다. 이 매뉴얼은 제목 ‘매출보고’ 옆 ‘? 사용 매뉴얼’로 언제든 다시 열 수 있습니다.",
       "왼쪽 위 ‘매출보고’를 누르면 언제든 첫 화면(전사 기준)으로 돌아갑니다. 휴대폰에서는 데이터 출처·집계 내려받기·원장 불러오기가 ⋮ 메뉴 안에 있습니다."
@@ -4364,7 +4364,7 @@ window.SALES_APP_MANUAL = [
       "사업군별·법인별 달성 현황에서 막대나 숫자를 누르면 그 기간의 구성을 팝업으로 볼 수 있습니다.",
       "‘연간실적’ 왼쪽 아래 작은 카드 세 개는 월평균 실적, 남은 달에 필요한 실적(연간 목표까지), 지금 속도로 갔을 때의 연말 예상입니다. 이미 끝난 해를 고르면 연간 달성률과 부족액이 나옵니다.",
       "목표달성현황 아래쪽 ‘전년 대비 증감 원인’은 전년 같은 기간보다 늘거나 줄어든 매출이 어느 법인·제품군에서 왔는지 막대(워터폴)로 보여 줍니다. ‘법인별·제품군별’, ‘누계·당월’로 바꿔 볼 수 있고, 막대를 누르면 그 항목의 증감을 하위 법인·제품군·모델별로 나눠 보여 줍니다.",
-      "‘제품군 선택’의 목표달성현황 카드(C-ARM·Mammo·Dental·VET)는 ‘모델별 실적 기여’를 먼저 보여 줍니다. 모델을 누르면 그 모델의 국내·글로벌 비중과 어느 법인이 팔았는지가 펼쳐집니다.",
+      "‘제품군 선택’의 목표달성현황 카드(C-ARM·MAMMO·Dental·VET)는 ‘모델별 실적 기여’를 먼저 보여 줍니다. 모델을 누르면 그 모델의 국내·글로벌 비중과 어느 법인이 팔았는지가 펼쳐집니다.",
       "오른쪽 월별 그래프는 아래 목표·실적·달성률 표와 칸이 맞춰져 있습니다. 진한 파랑 막대는 목표 달성, 연한 파랑은 미달이며, 막대를 누르면 그 달의 당월·누계 상세가 열립니다.",
       "제품군 기준에서 1월부터 이어진 기간(예: 1~11월)을 고르면 ‘당월’과 ‘누계’가 같아져 누계 한 줄만 보입니다. 특정 달 하나를 고르면 당월과 누계가 함께 나옵니다."
     ],
@@ -4379,8 +4379,8 @@ window.SALES_APP_MANUAL = [
       "해를 넘기거나 원하는 구간을 정하려면 ‘직접 기간선택’에서 시작월과 종료월을 고르고 ‘기간 적용’을 누릅니다.",
       "Historical Data: 단위(연도별·분기별·월별)를 고르고 기준 시점을 정한 뒤 최근 기간 버튼(최근 10개년 · 최근 12개월 등)을 누릅니다.",
       "선택된 단위와 기간 버튼은 강조 표시됩니다. 막대를 누르면 그 시점의 구성을 볼 수 있습니다.",
-      "Historical Data 막대 색은 ‘법인선택’이면 글로벌·국내·기타매출, ‘제품군 선택’이면 C-arm·Mammo·Dental·VET·기타매출로 나뉩니다. 연도별에서는 그래프 아래에 해마다의 목표·실적·달성률 표가 붙습니다.",
-      "‘제품군 선택’일 때는 ‘제품군 및 모델별 추이’ 표가 더 나옵니다. 제품군별 추이와, 제품군 버튼(C-arm·Mammo·Dental·VET)을 눌러 고르는 모델별 추이를 기간별로 보여 주며, 끝 칸의 전년 동기 대비는 같은 기간끼리(예: 1~11월끼리) 비교합니다.",
+      "Historical Data 막대 색은 ‘법인선택’이면 글로벌·국내·기타매출, ‘제품군 선택’이면 C-ARM·MAMMO·Dental·VET·기타매출로 나뉩니다. 연도별에서는 그래프 아래에 해마다의 목표·실적·달성률 표가 붙습니다.",
+      "‘제품군 선택’일 때는 ‘제품군 및 모델별 추이’ 표가 더 나옵니다. 제품군별 추이와, 제품군 버튼(C-ARM·MAMMO·Dental·VET)을 눌러 고르는 모델별 추이를 기간별로 보여 주며, 끝 칸의 전년 동기 대비는 같은 기간끼리(예: 1~11월끼리) 비교합니다.",
       "‘제품군 선택’에서 막대를 누르면 팝업이 법인 대신 사업군 → 제품군 → 모델 순으로 펼쳐지는 표로 나옵니다."
     ],
     "화면별 사용법"
@@ -4426,7 +4426,7 @@ window.SALES_APP_MANUAL = [
       "맨 위 한 줄 요약 → 당월·누계 목표 대비 실적 → 3년 월별 추이 → 전사·영업·국내·글로벌·TS+기타 실적표 → 판매주체별 현지통화 표 순서입니다.",
       "위쪽 목록에서 월을 바꿀 수 있고, ‘인쇄 / PDF로 저장’으로 회의 자료처럼 출력할 수 있습니다. 다 보면 ‘← 기존 화면으로 돌아가기’를 누릅니다.",
       "올해 금액은 사업계획환율 기준이고, ‘달성률(실제환율)’ 열만 실적환율로 계산합니다. 전년 값은 당시 원장 원화 금액입니다.",
-      "메디컬은 C-arm·Mammo, 덴탈은 Dental·VET(VET C-arm은 메디컬)입니다. 신사업 목표는 메디컬 69% · 덴탈 31%로 나눠 넣습니다.",
+      "메디컬은 C-ARM·MAMMO, 덴탈은 Dental·VET(VET C-ARM은 메디컬)입니다. 신사업 목표는 메디컬 69% · 덴탈 31%로 나눠 넣습니다.",
       "GJ(￥)는 GJ·MORITA·GC를 합친 금액입니다."
     ],
     "화면별 사용법",
@@ -4473,7 +4473,7 @@ window.SALES_APP_MANUAL = [
     "영업 매출 외에 TS본부 매출과 임대료·수출운임 같은 기타 수익을 ‘기타매출’로 따로 더합니다.",
     [
       "2024~2026년은 실적회의 파일 ‘5.TS+기타매출’ 시트의 월별 값입니다. 2023년 이전은 DART 연결매출과 원장의 연간 차액 한 덩어리라 1~12월 전체를 볼 때만 붙습니다.",
-      "retrofit은 매출원장에 국내 Mammo 매출로 이미 들어 있어 기타매출에서 뺍니다(두 번 세지 않도록).",
+      "retrofit은 매출원장에 국내 MAMMO 매출로 이미 들어 있어 기타매출에서 뺍니다(두 번 세지 않도록).",
       "2026년 10·11월은 연결마감 전 잠정치입니다. 확정치가 나오면 ⋮ 메뉴의 ‘기타매출 입력’에서 월별로 바꾸거나 엑셀로 불러올 수 있습니다.",
       "기타매출은 전사 범위에서만 보입니다. 법인이나 제품군을 일부만 고르면 빠집니다."
     ],
@@ -4484,7 +4484,7 @@ window.SALES_APP_MANUAL = [
     "법인·제품 분류 기준",
     "원장의 제품명과 법인은 보고서 분류에 맞춰 묶어서 보여 줍니다.",
     [
-      "메디컬은 C-arm과 Mammo, 덴탈은 Dental과 VET입니다(VET C-arm은 메디컬).",
+      "메디컬은 C-ARM과 MAMMO, 덴탈은 Dental과 VET입니다(VET C-ARM은 메디컬).",
       "대한민국 실적은 국내로 분류합니다. GK를 따로 볼 때 국내 거래는 빠집니다.",
       "GAI는 US와 LATAM, GEG는 Europe과 Russia로 나뉩니다. 실적회의 보기의 GJ는 GJ·MORITA·GC를 합친 값입니다.",
       "원장에서 Tender로 표시된 거래만 Tender로, 나머지는 모두 일반매출로 집계합니다.",
@@ -5162,7 +5162,7 @@ window.SALES_APP_MANUAL = [
         return;
       }
       const comparisonYears=comparableYears(question);
-      if(comparisonYears&&!/(?:1[0-2]|[1-9])\s*(?:월|[~～–-]\s*\d{1,2}\s*월)|국내|글로벌|해외|GAI|GK|GEG|Dental|Medical|C-arm|Mammo/i.test(question)){
+      if(comparisonYears&&!/(?:1[0-2]|[1-9])\s*(?:월|[~～–-]\s*\d{1,2}\s*월)|국내|글로벌|해외|GAI|GK|GEG|Dental|Medical|C-ARM|MAMMO/i.test(question)){
         previousYearComparison=comparisonYears;
         pendingClarification=null;
         previousRanking=null;
@@ -6212,7 +6212,7 @@ body.meeting-open{overflow:hidden}
       <div class="mv-card mv-chart">${chart(year,m)}</div>
       <div class="mv-section"><h3>전사 실적표 <span class="mv-unit">단위: 억 원 · 사업계획환율 기준 (마지막 열은 실제환율)</span></h3><div class="mv-scroll"><table>${hdr(true)}${rows.map(tr).join('')}</table></div></div>
       <div class="mv-section"><h3>※ 글로벌 상세 (판매주체별) - 현지화폐 기준 <span class="mv-unit">단위: 천 ($, €, ￥, 元)</span></h3><div class="mv-scroll"><table>${hdr(false)}${loc.map(lr).join('')}</table></div></div>
-      <p class="mv-note">· 메디컬은 C-arm·Mammo, 덴탈은 Dental과 VET(VET C-arm은 메디컬)입니다. 신사업 목표는 메디컬 69% · 덴탈 31%로 나눠 넣었습니다.<br>· TS+기타는 실적회의 파일 ‘5.TS+기타매출’ 시트(전략팀 집계) 월별 값입니다. ${year}년 10·11월은 연결마감 전 잠정치입니다.<br>· 그래프는 영업 매출(TS+기타 제외)을 실적환율로 환산한 값입니다.</p></div>`;
+      <p class="mv-note">· 메디컬은 C-ARM·MAMMO, 덴탈은 Dental과 VET(VET C-ARM은 메디컬)입니다. 신사업 목표는 메디컬 69% · 덴탈 31%로 나눠 넣었습니다.<br>· TS+기타는 실적회의 파일 ‘5.TS+기타매출’ 시트(전략팀 집계) 월별 값입니다. ${year}년 10·11월은 연결마감 전 잠정치입니다.<br>· 그래프는 영업 매출(TS+기타 제외)을 실적환율로 환산한 값입니다.</p></div>`;
   }
   let chosen=null;
   function open(){
