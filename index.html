@@ -1109,6 +1109,9 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
 @media(max-width:640px){.manual-cta{font-size:14px;padding:5px 13px 5px 6px}}
 @media print{.manual-cta{display:none}}
 </style>
+<style id="history-bar-label-style">
+.hc-val{display:none}.ga-hchart .hc-val{display:block;flex:none;font-style:normal;font-size:13.5px;font-weight:700;color:#353c45;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1;padding-bottom:5px;text-align:center}.ga-hchart .history-column>strong{display:none}html body .ga-hchart .history-column{grid-template-rows:200px}html body .ga-hchart{padding-top:26px}.ga-hchart .history-column-plot,.ga-hchart .history-column-positive{overflow:visible}
+</style>
 <style id="yoy-bridge-style">
 #yoyBridge .yb-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;align-items:stretch}
 #yoyBridge .yb-main{min-width:0;padding-right:26px}
@@ -4074,7 +4077,7 @@ function historyTrendColumns() {
       return '<i style="height:'+size.toFixed(4)+'%;background:'+color+(key==='VET'?';box-shadow:inset 0 0 0 1px #6b7685':'')+'" title="'+name+' '+eok(value)+' '+amountUnit()+'"></i>';
     }).join('');
     return '<button type="button" class="history-column" onclick="showHistoryBucket('+i+','+(i+step-1)+')" aria-label="'+label+' '+eok(total)+' '+amountUnit()+' 구성 보기"><strong>'+eok(total)+'</strong>'
-      +'<span class="history-column-plot" style="--positive-grid:'+(maxNeg?maxPos/across*100:100)+'%;--negative-grid:'+(maxNeg/across*100)+'%"><span class="history-column-positive">'+getSegments(true)+'</span><span class="history-column-negative">'+getSegments(false)+'</span></span>'
+      +'<span class="history-column-plot" style="--positive-grid:'+(maxNeg?maxPos/across*100:100)+'%;--negative-grid:'+(maxNeg/across*100)+'%"><span class="history-column-positive"><em class="hc-val">'+eok(total)+'</em>'+getSegments(true)+'</span><span class="history-column-negative">'+getSegments(false)+'</span></span>'
       +'<span>'+label+'</span></button>';
   }).join('');
   // 연도별일 때 목표·실적·달성률을 그래프 아래 표 하나로 보여 줍니다.
