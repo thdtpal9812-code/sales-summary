@@ -1109,6 +1109,35 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
 @media(max-width:640px){.manual-cta{font-size:14px;padding:5px 13px 5px 6px}}
 @media print{.manual-cta{display:none}}
 </style>
+<style id="yoy-bridge-style">
+#yoyBridge .yb-card{background:#fff;border:1px solid #dfe6f0;border-radius:14px;padding:18px 20px 14px;box-shadow:0 1px 2px rgba(16,36,80,.04)}
+#yoyBridge .yb-head{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+#yoyBridge .yb-headline{margin:0;flex:1 1 420px;font-size:14px;line-height:1.6;color:#334155;word-break:keep-all}
+#yoyBridge .yb-headline b{color:#0f172a}#yoyBridge .yb-pos{color:#1f7a4d!important}#yoyBridge .yb-neg{color:#c0353f!important}
+#yoyBridge .yb-controls{display:flex;gap:8px;flex-wrap:wrap}
+#yoyBridge .yb-tabs{display:inline-flex;background:#eef2f7;border-radius:999px;padding:3px}
+#yoyBridge .yb-tabs button{border:0;background:transparent;border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:600;color:#64748b;cursor:pointer}
+#yoyBridge .yb-tabs button.on{background:#fff;color:#18448e;box-shadow:0 1px 3px rgba(16,36,80,.15)}
+#yoyBridge .yb-chart{display:grid;gap:4px}
+#yoyBridge .yb-row{display:grid;grid-template-columns:120px minmax(0,1fr) 112px;align-items:center;gap:12px;min-height:30px;border-radius:6px;padding:0 6px}
+#yoyBridge .yb-row:not(.yb-total):hover{background:#f5f8fc}
+#yoyBridge .yb-name{font-size:13px;font-weight:600;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#yoyBridge .yb-track{position:relative;height:20px;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#edf1f6 calc(25% - 1px) 25%)}
+#yoyBridge .yb-track i{position:absolute;top:2px;bottom:2px;border-radius:3px}
+#yoyBridge .yb-row.up i{background:linear-gradient(180deg,#3d9a6a,#2a7f53)}
+#yoyBridge .yb-row.down i{background:linear-gradient(180deg,#dd5a63,#c0353f)}
+#yoyBridge .yb-total i{background:#b9c8e2;top:0;bottom:0}
+#yoyBridge .yb-total.curr i{background:linear-gradient(180deg,#2556a6,#18448e)}
+#yoyBridge .yb-total .yb-name{font-weight:800;color:#0f172a}
+#yoyBridge .yb-total{border-top:1px dashed #d5dde9;padding-top:4px;margin-top:2px}#yoyBridge .yb-total.prev{border-top:0;border-bottom:1px dashed #d5dde9;padding:0 6px 4px;margin:0 0 2px}
+#yoyBridge .yb-break{position:absolute;left:-2px;top:50%;transform:translateY(-50%);z-index:1;background:#fff;color:#64748b;font-size:12px;font-weight:700;line-height:1;padding:1px 0}
+#yoyBridge .yb-val{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#yoyBridge .yb-val b{font-size:13.5px;color:#0f172a}#yoyBridge .yb-row.up .yb-val b{color:#1f7a4d}#yoyBridge .yb-row.down .yb-val b{color:#c0353f}
+#yoyBridge .yb-val small{font-size:11.5px;color:#64748b;min-width:44px;text-align:right}
+#yoyBridge .yb-note{margin:12px 0 0;font-size:12px;color:#64748b;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#yoyBridge .yb-key{display:inline-block;width:10px;height:10px;border-radius:2px}#yoyBridge .yb-key.up{background:#2a7f53}#yoyBridge .yb-key.down{background:#c0353f}#yoyBridge .yb-k{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+@media(max-width:640px){#yoyBridge .yb-card{padding:14px 12px 12px}#yoyBridge .yb-row{grid-template-columns:78px minmax(0,1fr) 84px;gap:8px;padding:0 2px}#yoyBridge .yb-name{font-size:12px}#yoyBridge .yb-val{flex-direction:column;align-items:flex-end;gap:0}#yoyBridge .yb-val small{min-width:0}#yoyBridge .yb-headline{flex-basis:100%;font-size:13px}}
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -2293,7 +2322,7 @@ function toggleProductSales(button){const expanded=button.getAttribute('aria-exp
 function unifiedDashboard(rows,month,cum,all){
   const total=sum(rows),segments=grouped(rows,reportBusinessSegment),names=reportBusinessGroups();
   const cards=names.map(n=>{const x=segments.find(v=>v.name===n)?.value||0;return`<button type="button" class="business-card" onclick="dimensionDrill('segment','${n}')"><span>${n}</span><strong>${eok(x)}</strong><small>${amountUnit()} · ${total?(x/total*100).toFixed(1):'0.0'}%</small></button>`}).join('');
-  if(state.reportMode==='target')return`${yearGoalSummary(rows)}<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>목표 대비 달성 현황</h2></div><p>목표, 실적, 달성률과 부족금액을 확인합니다.</p></div>${all?panel('선택 기간',month,'month'):panel('당월',month,'month')+panel('누계',cum,'cum')}</section><section id="targetContribution" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>사업군 및 법인별 달성 현황</h2></div><p>사업군별로 법인과 모델의 목표·실적을 확인합니다.</p></div>${state.reportPerspective==='product'&&names.some(name=>name==='C-ARM'||name==='MAMMO')?targetHistoryNotice()+productContributionPanels(rows,names):targetContributionPeriods((periodRows,goals,period)=>breakdownRows('법인별 실적 기여',grouped(periodRows,reportingCorp),'reportCorp',sum(periodRows),null,priorAmounts(priorExecutiveRows(period),reportingCorp)))}</section>`;
+  if(state.reportMode==='target')return`${yearGoalSummary(rows)}<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>목표 대비 달성 현황</h2></div><p>목표, 실적, 달성률과 부족금액을 확인합니다.</p></div>${all?panel('선택 기간',month,'month'):panel('당월',month,'month')+panel('누계',cum,'cum')}</section><section id="targetContribution" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>사업군 및 법인별 달성 현황</h2></div><p>사업군별로 법인과 모델의 목표·실적을 확인합니다.</p></div>${state.reportPerspective==='product'&&names.some(name=>name==='C-ARM'||name==='MAMMO')?targetHistoryNotice()+productContributionPanels(rows,names):targetContributionPeriods((periodRows,goals,period)=>breakdownRows('법인별 실적 기여',grouped(periodRows,reportingCorp),'reportCorp',sum(periodRows),null,priorAmounts(priorExecutiveRows(period),reportingCorp)))}</section>${yoyBridgeSection(3)}`;
   const equipmentRows=rows.filter(isEquipmentModel);
   return`<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>실제 매출 추이</h2></div><p>선택 기간의 실제 매출과 전년 흐름을 비교합니다.</p></div>${panel('선택 기간',all?month:cum,all?'month':'cum')}</section><section id="salesBreakdown" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>법인 및 국가별 매출구조</h2></div><p>실제 매출이 어디에서 발생했는지 확인합니다.</p></div><div class="overview-grid">${breakdownRows('법인별 매출',grouped(rows,reportingCorp),'reportCorp',total)}${breakdownRows('국가별 매출 상위 30개',countrySalesRows(rows).slice(0,30),'country',total)}</div></section><section id="productBreakdown" class="dashboard-section"><div class="dashboard-section-title"><div><span>03</span><h2>사업 및 모델별 매출구조</h2></div><p>홈페이지 기준 모델명으로 실제 매출 구성을 확인합니다.</p></div><div class="business-cards">${cards}</div>${breakdownRows('모델별 매출 상위 30개',grouped(equipmentRows,reportingProduct).slice(0,30),'reportProduct',sum(equipmentRows))}</section>`
 }
@@ -3259,7 +3288,50 @@ function targetProgressSection(actualRows,goalRows,period){
   }):'<p class="product-sales-empty">해당 목표·실적이 없습니다.</p>';
   return `<div class="target-corp-grid"><section class="target-progress-panel"><div class="breakdown-head"><h3>사업군별 목표 달성</h3><span>사업군을 누르면 목표·실적 상세를 볼 수 있습니다.</span></div>${businessItems}</section><section class="target-progress-panel corporation-progress-panel"><div class="breakdown-head"><h3>법인별 실적현황</h3><span>목표 대비 달성률 · 법인을 누르면 실적 상세를 볼 수 있습니다.</span></div>${corporationItems}</section></div>`;
 }
-function targetCorpDashboard(){const annual=annualProgressContext();return`<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>목표 대비 달성 현황</h2></div><p>연간 목표 대비 누계 실적과 월별 실적을 확인합니다.</p></div><div class="corp-overview-click" role="button" tabindex="0" title="구성 보기" onclick="showChartPeriodCorporations('cum',true)" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();showChartPeriodCorporations('cum',true)}">${panel('연간',summary(withAnnualDart(annual.rows,row=>row.year===annual.year&&row.month<=annual.monthNo)),'cum',annual)}</div></section><section id="targetContribution" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>사업군 및 법인별 달성 현황</h2></div><p>사업군별 목표 달성률과 법인별 실적을 확인합니다.</p></div>${targetContributionPeriods(targetProgressSection)}</section>`}
+let yoyBridgeView={period:'cum',by:null};
+function yoyBridgeKey(row,by){
+  if(by==='product'){const g=reportProductGroup(row);return !g||isOtherLabel(g)?'기타':g}
+  const name=overviewCorporation(row);return isOtherLabel(name)?'기타':parentCorporation(name);
+}
+function yoyBridgeSection(number){
+  const point=executiveTargetPeriod();
+  const by=yoyBridgeView.by||(state.reportPerspective==='product'?'product':'corp');
+  const period=point.same?'cum':yoyBridgeView.period;
+  const current=state.rows.filter(period==='cum'?point.cumulative:point.selected);
+  const prior=priorExecutiveRows(period);
+  const cur=priorAmounts(current,row=>yoyBridgeKey(row,by)),pre=priorAmounts(prior,row=>yoyBridgeKey(row,by));
+  const curTotal=sum(current),preTotal=sum(prior),delta=curTotal-preTotal;
+  let items=[...new Set([...cur.keys(),...pre.keys()])].map(name=>({name,cur:cur.get(name)||0,pre:pre.get(name)||0})).map(x=>({...x,d:x.cur-x.pre}));
+  const rest=items.filter(x=>x.name==='기타');items=items.filter(x=>x.name!=='기타').sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
+  const limit=9;if(items.length>limit){rest.push(...items.slice(limit));items=items.slice(0,limit)}
+  if(rest.length){const r={name:rest.length===1&&rest[0].name==='기타'?'기타':'기타 '+rest.length+'개',members:rest.map(x=>x.name).join(', '),cur:0,pre:0,d:0};rest.forEach(x=>{r.cur+=x.cur;r.pre+=x.pre;r.d+=x.d});if(Math.abs(r.d)>0||r.cur||r.pre)items.push(r)}
+  items.sort((a,b)=>b.d-a.d);
+  const periodLabel=period==='cum'?monthRange(point.monthNo)+' 누계':point.label;
+  const unit=amountUnit();
+  let run=preTotal;const steps=items.map(x=>{const from=run;run+=x.d;return{...x,from,to:run}});
+  const vals=[preTotal,curTotal,...steps.flatMap(x=>[x.from,x.to])];
+  const span=Math.max(...vals)-Math.min(...vals)||Math.abs(curTotal)||1;
+  let lo=Math.min(...vals)-span*0.6;if(lo<0||lo<Math.max(...vals)*0.15)lo=0;
+  const hi=Math.max(...vals)+span*0.08;
+  const pos=v=>((v-lo)/(hi-lo)*100).toFixed(2);
+  const fmt=v=>(v>0?'+':v<0?'−':'±')+eok(Math.abs(v));
+  const pct=(a,b)=>b>0?((a/b-1)*100):null;
+  const pctText=r=>r===null?'—':(r>0?'+':r<0?'−':'')+Math.abs(r).toFixed(1)+'%';
+  const broken=lo>0?'<span class="yb-break" title="막대 앞부분은 생략했습니다">≈</span>':'';
+  const totalRow=(label,v,cls)=>`<div class="yb-row yb-total ${cls}"><span class="yb-name">${label}</span><span class="yb-track">${broken}<i style="left:0;width:${pos(v)}%"></i></span><span class="yb-val"><b>${eok(v)}</b></span></div>`;
+  const rows=steps.map(x=>{const a=Math.min(x.from,x.to),b=Math.max(x.from,x.to),up=x.d>=0;const share=delta!==0?x.d/Math.abs(delta)*100:null;
+    return `<div class="yb-row ${up?'up':'down'}" title="${esc(x.members?x.name+' ('+x.members+')':x.name)} · 전년 ${eok(x.pre)} → 올해 ${eok(x.cur)} ${unit}"><span class="yb-name">${esc(x.name)}</span><span class="yb-track"><i style="left:${pos(a)}%;width:${Math.max(.4,pos(b)-pos(a)).toFixed(2)}%"></i></span><span class="yb-val"><b>${fmt(x.d)}</b><small>${pctText(pct(x.cur,x.pre))}</small></span></div>`}).join('');
+  const ups=steps.filter(x=>x.d>0).sort((a,b)=>b.d-a.d).slice(0,3),downs=steps.filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,3);
+  const list=arr=>arr.map(x=>`<b>${esc(x.name)}</b> ${fmt(x.d)}`).join(', ');
+  const headline=`${periodLabel} 매출 <b>${eok(curTotal)}</b> ${unit} · 전년 같은 기간(${eok(preTotal)}) 대비 <b class="${delta>=0?'yb-pos':'yb-neg'}">${fmt(delta)} ${unit} (${pctText(pct(curTotal,preTotal))})</b>.`
+    +(ups.length?`<br>늘어난 곳: ${list(ups)}`:'')+(downs.length?`${ups.length?' · ':'<br>'}줄어든 곳: ${list(downs)}`:'');
+  const seg=(key,val,label,on)=>`<button type="button" class="${on?'on':''}" aria-pressed="${on}" onclick="setYoyBridge('${key}','${val}')">${label}</button>`;
+  const toggles=`<div class="yb-tabs" role="group" aria-label="구분 기준">${seg('by','corp','법인별',by==='corp')}${seg('by','product','제품군별',by==='product')}</div>`
+    +(point.same?'':`<div class="yb-tabs" role="group" aria-label="기간">${seg('period','cum','누계',period==='cum')}${seg('period','month',point.multiple?'선택월':'당월',period==='month')}</div>`);
+  return `<section id="yoyBridge" class="dashboard-section"><div class="dashboard-section-title"><div><span>${String(number).padStart(2,'0')}</span><h2>전년 대비 증감 원인</h2></div><p>전년 같은 기간보다 늘거나 줄어든 매출이 어디에서 왔는지 보여 줍니다.</p></div><div class="yb-card"><div class="yb-head"><p class="yb-headline">${headline}</p><div class="yb-controls">${toggles}</div></div><div class="yb-chart" role="img" aria-label="전년 대비 증감 워터폴 차트">${totalRow(`${point.year-1}년`,preTotal,'prev')}${rows}${totalRow(`${point.year}년`,curTotal,'curr')}</div><p class="yb-note"><span class="yb-k"><span class="yb-key up"></span>증가</span><span class="yb-k"><span class="yb-key down"></span>감소</span><span>· 단위 ${unit} · 막대 위에 마우스를 올리면 전년·올해 금액${broken?' · ≈ 표시는 막대 앞부분 생략':''}</span></p></div></section>`;
+}
+function setYoyBridge(key,value){yoyBridgeView[key]=value;const el=document.getElementById('yoyBridge');if(!el)return;const num=el.querySelector('.dashboard-section-title span')?.textContent||'03';el.outerHTML=yoyBridgeSection(+num)}
+function targetCorpDashboard(){const annual=annualProgressContext();return`<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>목표 대비 달성 현황</h2></div><p>연간 목표 대비 누계 실적과 월별 실적을 확인합니다.</p></div><div class="corp-overview-click" role="button" tabindex="0" title="구성 보기" onclick="showChartPeriodCorporations('cum',true)" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();showChartPeriodCorporations('cum',true)}">${panel('연간',summary(withAnnualDart(annual.rows,row=>row.year===annual.year&&row.month<=annual.monthNo)),'cum',annual)}</div></section><section id="targetContribution" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>사업군 및 법인별 달성 현황</h2></div><p>사업군별 목표 달성률과 법인별 실적을 확인합니다.</p></div>${targetContributionPeriods(targetProgressSection)}</section>${yoyBridgeSection(3)}`}
 function annualProgressContext(year){
   const point=executiveTargetPeriod();
   year??=point.year;
@@ -4112,6 +4184,7 @@ window.SALES_APP_MANUAL = [
       "월을 ‘1~11월’처럼 전체로 두면 두 번째 카드는 가장 최근 달(최근월)을 보여 줍니다.",
       "사업군별·법인별 달성 현황에서 막대나 숫자를 누르면 그 기간의 구성을 팝업으로 볼 수 있습니다.",
       "‘연간실적’ 왼쪽 아래 작은 카드 세 개는 월평균 실적, 남은 달에 필요한 실적(연간 목표까지), 지금 속도로 갔을 때의 연말 예상입니다. 이미 끝난 해를 고르면 연간 달성률과 부족액이 나옵니다.",
+      "목표달성현황 아래쪽 ‘전년 대비 증감 원인’은 전년 같은 기간보다 늘거나 줄어든 매출이 어느 법인·제품군에서 왔는지 막대(워터폴)로 보여 줍니다. ‘법인별·제품군별’, ‘누계·당월’로 바꿔 볼 수 있고, 막대에 마우스를 올리면 전년·올해 금액이 나옵니다.",
       "오른쪽 월별 그래프는 아래 목표·실적·달성률 표와 칸이 맞춰져 있습니다. 진한 파랑 막대는 목표 달성, 연한 파랑은 미달이며, 막대를 누르면 그 달의 당월·누계 상세가 열립니다.",
       "제품군 기준에서 1월부터 이어진 기간(예: 1~11월)을 고르면 ‘당월’과 ‘누계’가 같아져 누계 한 줄만 보입니다. 특정 달 하나를 고르면 당월과 누계가 함께 나옵니다."
     ],
