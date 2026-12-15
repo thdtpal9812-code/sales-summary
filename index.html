@@ -1110,6 +1110,19 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
 @media print{.manual-cta{display:none}}
 </style>
 <style id="yoy-bridge-style">
+#insightBody .ybd-wrap{grid-column:1/-1;display:grid;gap:12px;min-width:0}#insightBody .ybd-panel{border:1px solid #e3e9f2;border-radius:12px;padding:12px 14px;background:#fff;min-width:0}
+#insightBody .ybd-panel h3{margin:0 0 8px;font-size:14px;color:#0f172a}
+#insightBody .ybd-tr{display:grid;grid-template-columns:minmax(120px,1.4fr) 72px 72px minmax(160px,2fr) 64px;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid #f0f3f8;font-size:12.5px;font-variant-numeric:tabular-nums}
+#insightBody .ybd-tr>span:nth-child(2),#insightBody .ybd-tr>span:nth-child(3),#insightBody .ybd-r{text-align:right;color:#475569}
+#insightBody .ybd-th{font-size:11.5px;color:#64748b;font-weight:700;border-bottom:1px solid #dfe6f0}#insightBody .ybd-th span:nth-child(4){text-align:center}
+#insightBody .ybd-n{font-weight:600;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#insightBody .ybd-d{display:grid;grid-template-columns:1fr 60px;gap:6px;align-items:center}#insightBody .ybd-d em{font-style:normal;font-weight:700;text-align:right}
+#insightBody .ybd-d.p em{color:#1f7a4d}#insightBody .ybd-d.n em{color:#c0353f}
+#insightBody .ybd-bar{position:relative;height:12px;border-left:0;background:linear-gradient(90deg,transparent calc(50% - .5px),#cbd5e1 calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px))}
+#insightBody .ybd-bar b{position:absolute;top:2px;bottom:2px;border-radius:2px}#insightBody .ybd-d.p b{background:#2a7f53}#insightBody .ybd-d.n b{background:#c0353f}
+#insightSummary .ybd-p{color:#1f7a4d}#insightSummary .ybd-n2{color:#c0353f}#insightBody .ybd-empty{margin:0;color:#64748b;font-size:13px}
+#yoyBridge .ybv-col[role=button],#yoyBridge .yb-row[role=button]{cursor:pointer}#yoyBridge .ybv-col[role=button]:focus-visible{outline:2px solid #2556a6;outline-offset:2px}
+@media(max-width:640px){#insightBody .ybd-tr{grid-template-columns:minmax(0,1fr) 50px 50px 78px;gap:6px;font-size:12px}#insightBody .ybd-tr>span:nth-child(5){display:none}#insightBody .ybd-d{grid-template-columns:1fr}#insightBody .ybd-bar{display:none}}
 #yoyBridge .yb-card{background:#fff;border:1px solid #dfe6f0;border-radius:14px;padding:18px 20px 14px;box-shadow:0 1px 2px rgba(16,36,80,.04)}
 #yoyBridge .yb-head{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
 #yoyBridge .yb-headline{margin:0;flex:1 1 420px;font-size:14px;line-height:1.6;color:#334155;word-break:keep-all}
@@ -3309,6 +3322,31 @@ function targetProgressSection(actualRows,goalRows,period){
   }):'<p class="product-sales-empty">해당 목표·실적이 없습니다.</p>';
   return `<div class="target-corp-grid"><section class="target-progress-panel"><div class="breakdown-head"><h3>사업군별 목표 달성</h3><span>사업군을 누르면 목표·실적 상세를 볼 수 있습니다.</span></div>${businessItems}</section><section class="target-progress-panel corporation-progress-panel"><div class="breakdown-head"><h3>법인별 실적현황</h3><span>목표 대비 달성률 · 법인을 누르면 실적 상세를 볼 수 있습니다.</span></div>${corporationItems}</section></div>`;
 }
+let yoyBridgeLast=null;
+function showYoyBridgeDetail(index){
+  const ctx=yoyBridgeLast,step=ctx?.steps?.[index];if(!step)return;
+  const point=executiveTargetPeriod(),by=ctx.by;
+  const names=new Set(step.members?step.members.split(', '):[step.name]);
+  const pick=rows=>rows.filter(row=>names.has(yoyBridgeKey(row,by)));
+  const cur=pick(state.rows.filter(ctx.period==='cum'?point.cumulative:point.selected)),pre=pick(priorExecutiveRows(ctx.period));
+  const unit=amountUnit(),fmt=v=>(v>0?'+':v<0?'−':'±')+eok(Math.abs(v));
+  const rate=(a,b)=>b>0?(a/b-1)*100:null,rt=r=>r===null?'—':(r>0?'+':r<0?'−':'')+Math.abs(r).toFixed(1)+'%';
+  const table=(title,getter)=>{const c=priorAmounts(cur,getter),p=priorAmounts(pre,getter);
+    let list=[...new Set([...c.keys(),...p.keys()])].map(n=>({n,c:c.get(n)||0,p:p.get(n)||0})).map(x=>({...x,d:x.c-x.p})).filter(x=>Math.abs(x.c)+Math.abs(x.p)>=5e6);
+    if(list.length<2)return '';
+    list.sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
+    if(list.length>12){const rest=list.slice(11),r={n:'그 외 '+rest.length+'개',c:0,p:0,d:0};rest.forEach(x=>{r.c+=x.c;r.p+=x.p;r.d+=x.d});list=[...list.slice(0,11),r]}
+    const max=Math.max(...list.map(x=>Math.abs(x.d)),1);
+    return `<section class="ybd-panel"><h3>${title}</h3><div class="ybd-table" role="table"><div class="ybd-tr ybd-th" role="row"><span>구분</span><span>${point.year-1}년</span><span>${point.year}년</span><span>증감</span><span>증감률</span></div>${list.map(x=>{const w=(Math.abs(x.d)/max*50).toFixed(1);return `<div class="ybd-tr" role="row"><span class="ybd-n" title="${esc(x.n)}">${esc(x.n)}</span><span>${eok(x.p)}</span><span>${eok(x.c)}</span><span class="ybd-d ${x.d>=0?'p':'n'}"><i class="ybd-bar"><b style="${x.d>=0?'left:50%':'right:50%'};width:${w}%"></b></i><em>${fmt(x.d)}</em></span><span class="ybd-r">${rt(rate(x.c,x.p))}</span></div>`}).join('')}</div></section>`};
+  const sub=by==='corp'?[table('법인별',row=>overviewCorporation(row)),table('제품군별',row=>reportProductGroup(row)||'기타'),table('모델별',row=>reportingProduct(row)||'기타')]
+    :[table('모델별',row=>reportingProduct(row)||'기타'),table('법인별',row=>(n=>isOtherLabel(n)?'기타':parentCorporation(n))(overviewCorporation(row)))];
+  const c=sum(cur),p=sum(pre),d=c-p;
+  insightTitle.textContent=`${step.name} · 전년 대비 증감 (${ctx.label})`;
+  insightSummary.innerHTML=[[`${point.year-1}년`,eok(p)+' '+unit],[`${point.year}년`,eok(c)+' '+unit],['증감액',`<b class="${d>=0?'ybd-p':'ybd-n2'}">${fmt(d)} ${unit}</b>`],['증감률',rt(rate(c,p))]].map(([l,v])=>`<div><span>${l}</span><strong>${v}</strong></div>`).join('');
+  const body=sub.filter(Boolean).join('');
+  insightBody.innerHTML=`<div class="ybd-wrap">${body||'<p class="ybd-empty">세부 구분이 하나뿐이라 위 합계가 전부입니다.</p>'}</div>`;
+  insightModal.classList.add('open');insightModal.setAttribute('aria-hidden','false');
+}
 let yoyBridgeView={period:'cum',by:null};
 function yoyBridgeKey(row,by){
   if(by==='product'){const g=reportProductGroup(row);return !g||isOtherLabel(g)?'기타':g}
@@ -3341,14 +3379,16 @@ function yoyBridgeSection(number){
   const broken=lo>0?'<span class="yb-break" title="막대 앞부분은 생략했습니다">≈</span>':'';
   const totalRow=(label,v,cls)=>`<div class="yb-row yb-total ${cls}"><span class="yb-name">${label}</span><span class="yb-track">${broken}<i style="left:0;width:${pos(v)}%"></i></span><span class="yb-val"><b>${eok(v)}</b></span></div>`;
   const rows=steps.map(x=>{const a=Math.min(x.from,x.to),b=Math.max(x.from,x.to),up=x.d>=0;const share=delta!==0?x.d/Math.abs(delta)*100:null;
-    return `<div class="yb-row ${up?'up':'down'}" title="${esc(x.members?x.name+' ('+x.members+')':x.name)} · 전년 ${eok(x.pre)} → 올해 ${eok(x.cur)} ${unit}"><span class="yb-name">${esc(x.name)}</span><span class="yb-track"><i style="left:${pos(a)}%;width:${Math.max(.4,pos(b)-pos(a)).toFixed(2)}%"></i></span><span class="yb-val"><b>${fmt(x.d)}</b><small>${pctText(pct(x.cur,x.pre))}</small></span></div>`}).join('');
+    return `<div class="yb-row ${up?'up':'down'}" role="button" tabindex="0" onclick="showYoyBridgeDetail(${steps.indexOf(x)})" title="${esc(x.members?x.name+' ('+x.members+')':x.name)} · 전년 ${eok(x.pre)} → 올해 ${eok(x.cur)} ${unit}"><span class="yb-name">${esc(x.name)}</span><span class="yb-track"><i style="left:${pos(a)}%;width:${Math.max(.4,pos(b)-pos(a)).toFixed(2)}%"></i></span><span class="yb-val"><b>${fmt(x.d)}</b><small>${pctText(pct(x.cur,x.pre))}</small></span></div>`}).join('');
+  yoyBridgeLast={by,period,steps,label:periodLabel,year:point.year};
   const vcols=[{name:`${point.year-1}년`,total:true,cls:'prev',a:lo,b:preTotal,v:preTotal},...steps.map(x=>({name:x.name,members:x.members,a:Math.min(x.from,x.to),b:Math.max(x.from,x.to),d:x.d,to:x.to,pre:x.pre,cur:x.cur})),{name:`${point.year}년`,total:true,cls:'curr',a:lo,b:curTotal,v:curTotal}];
   const links=[preTotal,...steps.map(x=>x.to)];
   const vchart=`<div class="ybv" role="img" aria-label="전년 대비 증감 워터폴 차트" style="--n:${vcols.length}"><div class="ybv-plot">${[0,1,2,3].map(i=>`<span class="ybv-grid" style="bottom:${(i*25+12.5).toFixed(1)}%"></span>`).join('')}${vcols.map((c,i)=>{const bottom=pos(c.a),h=Math.max(.6,pos(c.b)-pos(c.a));
     const tip=c.total?`${c.name} ${eok(c.v)} ${unit}`:`${c.members?c.name+' ('+c.members+')':c.name} · 전년 ${eok(c.pre)} → 올해 ${eok(c.cur)} ${unit}`;
     const label=c.total?`<b class="ybv-tv">${eok(c.v)}</b>`:`<b class="${c.d>=0?'p':'n'}">${fmt(c.d)}</b>`;
     const link=i<vcols.length-1?`<s class="ybv-link" style="bottom:${pos(links[i])}%"></s>`:'';
-    return `<div class="ybv-col ${c.total?'total '+c.cls:c.d>=0?'up':'down'}" title="${esc(tip)}"><i style="bottom:${bottom}%;height:${h.toFixed(2)}%"></i><em style="bottom:calc(${pos(c.b)}% + 4px)">${label}</em>${link}${c.total&&lo>0?'<span class="ybv-break">≈</span>':''}</div>`}).join('')}</div><div class="ybv-axis">${vcols.map(c=>`<div class="ybv-name${c.total?' total':''}"><span>${esc(c.name)}</span>${c.total?'':`<small>${pctText(pct(c.cur,c.pre))}</small>`}</div>`).join('')}</div></div>`;
+    const act=c.total?'':` role="button" tabindex="0" onclick="showYoyBridgeDetail(${i-1})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showYoyBridgeDetail(${i-1})}"`;
+    return `<div class="ybv-col ${c.total?'total '+c.cls:c.d>=0?'up':'down'}" title="${esc(tip)} · 눌러서 내역 보기"${act}><i style="bottom:${bottom}%;height:${h.toFixed(2)}%"></i><em style="bottom:calc(${pos(c.b)}% + 4px)">${label}</em>${link}${c.total&&lo>0?'<span class="ybv-break">≈</span>':''}</div>`}).join('')}</div><div class="ybv-axis">${vcols.map(c=>`<div class="ybv-name${c.total?' total':''}"><span>${esc(c.name).replace(/-/g,'\u2011')}</span>${c.total?'':`<small>${pctText(pct(c.cur,c.pre))}</small>`}</div>`).join('')}</div></div>`;
   const ups=steps.filter(x=>x.d>0).sort((a,b)=>b.d-a.d).slice(0,3),downs=steps.filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,3);
   const list=arr=>arr.map(x=>`<b>${esc(x.name)}</b> ${fmt(x.d)}`).join(', ');
   const headline=`${periodLabel} 매출 <b>${eok(curTotal)}</b> ${unit} · 전년 같은 기간(${eok(preTotal)}) 대비 <b class="${delta>=0?'yb-pos':'yb-neg'}">${fmt(delta)} ${unit} (${pctText(pct(curTotal,preTotal))})</b>.`
@@ -3356,7 +3396,7 @@ function yoyBridgeSection(number){
   const seg=(key,val,label,on)=>`<button type="button" class="${on?'on':''}" aria-pressed="${on}" onclick="setYoyBridge('${key}','${val}')">${label}</button>`;
   const toggles=`<div class="yb-tabs" role="group" aria-label="구분 기준">${seg('by','corp','법인별',by==='corp')}${seg('by','product','제품군별',by==='product')}</div>`
     +(point.same?'':`<div class="yb-tabs" role="group" aria-label="기간">${seg('period','cum','누계',period==='cum')}${seg('period','month',point.multiple?'선택월':'당월',period==='month')}</div>`);
-  return `<section id="yoyBridge" class="dashboard-section"><div class="dashboard-section-title"><div><span>${String(number).padStart(2,'0')}</span><h2>전년 대비 증감 원인</h2></div><p>전년 같은 기간보다 늘거나 줄어든 매출이 어디에서 왔는지 보여 줍니다.</p></div><div class="yb-card"><div class="yb-head"><p class="yb-headline">${headline}</p><div class="yb-controls">${toggles}</div></div>${vchart}<div class="yb-chart" role="img" aria-label="전년 대비 증감 워터폴 차트">${totalRow(`${point.year-1}년`,preTotal,'prev')}${rows}${totalRow(`${point.year}년`,curTotal,'curr')}</div><p class="yb-note"><span class="yb-k"><span class="yb-key up"></span>증가</span><span class="yb-k"><span class="yb-key down"></span>감소</span><span>· 단위 ${unit} · 막대 위에 마우스를 올리면 전년·올해 금액${broken?' · ≈ 표시는 막대 앞부분 생략':''}</span></p></div></section>`;
+  return `<section id="yoyBridge" class="dashboard-section"><div class="dashboard-section-title"><div><span>${String(number).padStart(2,'0')}</span><h2>전년 대비 증감 원인</h2></div><p>전년 같은 기간보다 늘거나 줄어든 매출이 어디에서 왔는지 보여 줍니다.</p></div><div class="yb-card"><div class="yb-head"><p class="yb-headline">${headline}</p><div class="yb-controls">${toggles}</div></div>${vchart}<div class="yb-chart" role="img" aria-label="전년 대비 증감 워터폴 차트">${totalRow(`${point.year-1}년`,preTotal,'prev')}${rows}${totalRow(`${point.year}년`,curTotal,'curr')}</div><p class="yb-note"><span class="yb-k"><span class="yb-key up"></span>증가</span><span class="yb-k"><span class="yb-key down"></span>감소</span><span>· 단위 ${unit} · 막대를 누르면 세부 내역${broken?' · ≈ 표시는 막대 앞부분 생략':''}</span></p></div></section>`;
 }
 function setYoyBridge(key,value){yoyBridgeView[key]=value;const el=document.getElementById('yoyBridge');if(!el)return;const num=el.querySelector('.dashboard-section-title span')?.textContent||'03';el.outerHTML=yoyBridgeSection(+num)}
 function targetCorpDashboard(){const annual=annualProgressContext();return`<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>목표 대비 달성 현황</h2></div><p>연간 목표 대비 누계 실적과 월별 실적을 확인합니다.</p></div><div class="corp-overview-click" role="button" tabindex="0" title="구성 보기" onclick="showChartPeriodCorporations('cum',true)" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();showChartPeriodCorporations('cum',true)}">${panel('연간',summary(withAnnualDart(annual.rows,row=>row.year===annual.year&&row.month<=annual.monthNo)),'cum',annual)}</div></section><section id="targetContribution" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>사업군 및 법인별 달성 현황</h2></div><p>사업군별 목표 달성률과 법인별 실적을 확인합니다.</p></div>${targetContributionPeriods(targetProgressSection)}</section>${yoyBridgeSection(3)}`}
@@ -4212,7 +4252,7 @@ window.SALES_APP_MANUAL = [
       "월을 ‘1~11월’처럼 전체로 두면 두 번째 카드는 가장 최근 달(최근월)을 보여 줍니다.",
       "사업군별·법인별 달성 현황에서 막대나 숫자를 누르면 그 기간의 구성을 팝업으로 볼 수 있습니다.",
       "‘연간실적’ 왼쪽 아래 작은 카드 세 개는 월평균 실적, 남은 달에 필요한 실적(연간 목표까지), 지금 속도로 갔을 때의 연말 예상입니다. 이미 끝난 해를 고르면 연간 달성률과 부족액이 나옵니다.",
-      "목표달성현황 아래쪽 ‘전년 대비 증감 원인’은 전년 같은 기간보다 늘거나 줄어든 매출이 어느 법인·제품군에서 왔는지 막대(워터폴)로 보여 줍니다. ‘법인별·제품군별’, ‘누계·당월’로 바꿔 볼 수 있고, 막대에 마우스를 올리면 전년·올해 금액이 나옵니다.",
+      "목표달성현황 아래쪽 ‘전년 대비 증감 원인’은 전년 같은 기간보다 늘거나 줄어든 매출이 어느 법인·제품군에서 왔는지 막대(워터폴)로 보여 줍니다. ‘법인별·제품군별’, ‘누계·당월’로 바꿔 볼 수 있고, 막대를 누르면 그 항목의 증감을 하위 법인·제품군·모델별로 나눠 보여 줍니다.",
       "오른쪽 월별 그래프는 아래 목표·실적·달성률 표와 칸이 맞춰져 있습니다. 진한 파랑 막대는 목표 달성, 연한 파랑은 미달이며, 막대를 누르면 그 달의 당월·누계 상세가 열립니다.",
       "제품군 기준에서 1월부터 이어진 기간(예: 1~11월)을 고르면 ‘당월’과 ‘누계’가 같아져 누계 한 줄만 보입니다. 특정 달 하나를 고르면 당월과 누계가 함께 나옵니다."
     ],
