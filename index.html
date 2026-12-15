@@ -2062,7 +2062,7 @@ function val(r){
   return convertKrw(krw);
 }
 function sum(rows,key){return rows.reduce((a,r)=>a+(key?money(r[key]):val(r)),0)}
-function summary(rows){return{sales:sum(rows),qty:sum(rows,'qty'),global:sum(rows.filter(r=>r.market==='Global')),domestic:sum(rows.filter(r=>r.market==='Domestic')),other:sum(rows.filter(r=>r.companyOtherSales))}}
+function summary(rows){return{sales:sum(rows),qty:sum(rows,'qty'),global:sum(rows.filter(r=>r.market==='Global')),domestic:sum(rows.filter(r=>r.market==='Domestic')),other:sum(rows.filter(r=>r.companyOtherSales)),productSegments:state.reportMode==='target'&&state.reportPerspective==='product'?targetProductSegments(rows):null}}
 function target(period) {
   const selectedYears = state.filters.periodMode === 'CUSTOM'
     ? targetRows.filter(row => rowInPeriod(row, period)).map(row => row.year)
@@ -2388,10 +2388,29 @@ function unifiedDashboard(rows,month,cum,all){
   return`<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>실제 매출 추이</h2></div><p>선택 기간의 실제 매출과 전년 흐름을 비교합니다.</p></div>${panel('선택 기간',all?month:cum,all?'month':'cum')}</section><section id="salesBreakdown" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>법인 및 국가별 매출구조</h2></div><p>실제 매출이 어디에서 발생했는지 확인합니다.</p></div><div class="overview-grid">${breakdownRows('법인별 매출',grouped(rows,reportingCorp),'reportCorp',total)}${breakdownRows('국가별 매출 상위 30개',countrySalesRows(rows).slice(0,30),'country',total)}</div></section><section id="productBreakdown" class="dashboard-section"><div class="dashboard-section-title"><div><span>03</span><h2>사업 및 모델별 매출구조</h2></div><p>홈페이지 기준 모델명으로 실제 매출 구성을 확인합니다.</p></div><div class="business-cards">${cards}</div>${breakdownRows('모델별 매출 상위 30개',grouped(equipmentRows,reportingProduct).slice(0,30),'reportProduct',sum(equipmentRows))}</section>`
 }
 function yearGoalSummary(rows){const years=[...(state.filters.years||[state.filters.year])].map(Number).sort((a,b)=>a-b);if(years.length<2)return'';const cards=years.map(year=>{const actual=sum(rows.filter(r=>+r.year===year)),goal=sum(targetRows.filter(r=>+r.year===year&&rowInPeriod(r,'month')&&segmentMatches(r)&&territoryMatches(r)&&modelMatches(r)&&state.filters.tenders.includes(tenderType(r)))),rate=goal?actual/goal*100:null;return`<article class="year-goal-card"><h3>${year}년</h3><div><span>목표</span><strong>${goal?eok(goal):'미등록'}${goal?` <small>${amountUnit()}</small>`:''}</strong></div><div><span>실적</span><strong>${eok(actual)} <small>${amountUnit()}</small></strong></div><div><span>달성률</span><strong class="${rate!==null&&rate>=100?'positive':''}">${rate===null?'—':rate.toFixed(1)+'%'}</strong></div></article>`}).join('');return`<section class="year-goal-summary"><div class="year-goal-title"><h2>연도별 목표 달성 현황</h2><p>선택한 연도의 목표와 실적을 각각 비교합니다.</p></div><div class="year-goal-grid">${cards}</div></section>`}
+function targetProductSegments(rows){
+  const productRows=rows.filter(row=>!row.companyOtherSales&&!row.annualReconciliation);
+  const dentalOnly=dentalSalesScope(productRows);
+  const groupOrder=productGroupOrder.filter(group=>!['C-ARM','MAMMO','VET'].includes(group));
+  const palette=['#18448e','#008dab','#76a841','#7851a9','#b26831','#387c75','#c05a7e'];
+  const series=dentalOnly?groupOrder.map((group,i)=>[group,group,palette[i]])
+    :historicalBusinessSeries.filter(([key])=>!['Other','CompanyOther'].includes(key));
+  const amounts=new Map(series.map(([key])=>[key,0]));
+  let other=0,unclassified=0;
+  for(const row of rows){
+    const value=val(row);
+    if(row.companyOtherSales||row.annualReconciliation){other+=value;continue;}
+    const key=dentalOnly?reportProductGroup(row):reportBusinessSegment(row);
+    if(amounts.has(key))amounts.set(key,amounts.get(key)+value);
+    else unclassified+=value;
+  }
+  return [...series.map(([key,label,color])=>[label,amounts.get(key),color]),
+    ['미분류 실적',unclassified,'#697586'],['별도 기타매출',other,'#95a3b5']].filter(([,value])=>value);
+}
 function annualSingleBar(sm,planned,period,isAnnual=true){
   const total=sm.sales,max=Math.max(planned,total,1),pct=v=>Math.max(0,v)/max*100,unit=amountUnit();
   const action=`showChartPeriodCorporations('${period}',${isAnnual})`;
-  const segs=[['글로벌',sm.global,'#18448e'],['국내',sm.domestic,'#76a841'],['기타매출',sm.other,'#95a3b5']].filter(([,v])=>v);
+  const segs=sm.productSegments??[['글로벌',sm.global,'#18448e'],['국내',sm.domestic,'#76a841'],['기타매출',sm.other,'#95a3b5']].filter(([,v])=>v);
   const gap=planned?total-planned:null;
   return `<div class="annual-single" role="button" tabindex="0" aria-label="${isAnnual?'연간 누계':'선택 기간'} 실적 상세 보기" onclick="event.stopPropagation();${action}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();${action}}">
     <div class="annual-single-head"><span>${isAnnual?'누계 실적':'선택 기간 실적'}</span><strong>${eok(total)} <small>/ ${planned?eok(planned)+' '+unit:'목표 미등록'}</small></strong></div>
