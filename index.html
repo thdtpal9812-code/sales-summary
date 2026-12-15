@@ -1109,6 +1109,34 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
 @media(max-width:640px){.manual-cta{font-size:14px;padding:5px 13px 5px 6px}}
 @media print{.manual-cta{display:none}}
 </style>
+<style id="fx-effect-style">
+#fxEffect .fx-card{background:#fff;border:1px solid #dfe6f0;border-radius:14px;padding:18px 20px 14px;box-shadow:0 1px 2px rgba(16,36,80,.04)}
+#fxEffect .fx-head{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+#fxEffect .fx-headline{margin:0;flex:1 1 420px;font-size:14px;line-height:1.6;color:#334155;word-break:keep-all}#fxEffect .fx-headline b{color:#0f172a}
+#fxEffect .fx-p{color:#1f7a4d!important}#fxEffect .fx-n{color:#c0353f!important}
+#fxEffect .yb-tabs{display:inline-flex;background:#eef2f7;border-radius:999px;padding:3px}
+#fxEffect .yb-tabs button{border:0;background:transparent;border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:600;color:#64748b;cursor:pointer}
+#fxEffect .yb-tabs button.on{background:#fff;color:#18448e;box-shadow:0 1px 3px rgba(16,36,80,.15)}
+#fxEffect .fx-kps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+#fxEffect .fx-kp{border:1px solid #e3e9f2;border-radius:12px;padding:12px 14px}#fxEffect .fx-kp small{color:#64748b;font-size:12.5px;font-weight:600}
+#fxEffect .fx-kp b{display:block;font-size:24px;margin:4px 0 2px;font-variant-numeric:tabular-nums;color:#0f172a}#fxEffect .fx-kp b span{font-size:13px;color:#64748b;font-weight:600}
+#fxEffect .fx-kp em{font-style:normal;font-size:12.5px;color:#475569}
+#fxEffect .fx-kp.up{background:linear-gradient(180deg,#f1f8f4,#fff);border-color:#cfe6d8}#fxEffect .fx-kp.up b{color:#1f7a4d}
+#fxEffect .fx-kp.down{background:linear-gradient(180deg,#fdf2f3,#fff);border-color:#f0d0d3}#fxEffect .fx-kp.down b{color:#c0353f}
+#fxEffect .fx-chart{display:grid;gap:4px}
+#fxEffect .fx-row{display:grid;grid-template-columns:130px minmax(0,1fr) minmax(0,1fr) 140px;align-items:center;min-height:28px;border-radius:6px;padding:0 6px}
+#fxEffect .fx-row:not(.fx-axis):hover{background:#f5f8fc}
+#fxEffect .fx-axis{min-height:20px;font-size:11.5px;color:#94a3b8;text-align:center}#fxEffect .fx-axis .fx-val{font-size:11.5px;color:#94a3b8}
+#fxEffect .fx-name{font-size:13px;font-weight:600;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fxEffect .fx-name small{margin-left:5px;font-size:11px;color:#94a3b8;font-weight:600}
+#fxEffect .fx-neg,#fxEffect .fx-pos{position:relative;height:20px}#fxEffect .fx-neg{border-right:1.5px solid #94a3b8}#fxEffect .fx-axis .fx-neg,#fxEffect .fx-axis span:nth-child(2){border-right:1.5px solid #cbd5e1}
+#fxEffect .fx-neg i,#fxEffect .fx-pos i{position:absolute;top:3px;bottom:3px;border-radius:3px;min-width:2px}
+#fxEffect .fx-neg i{right:0;background:linear-gradient(180deg,#dd5a63,#c0353f)}#fxEffect .fx-pos i{left:0;background:linear-gradient(180deg,#3d9a6a,#2a7f53)}
+#fxEffect .fx-val{display:flex;justify-content:flex-end;align-items:baseline;gap:6px;font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
+#fxEffect .fx-val b{font-size:13.5px}#fxEffect .fx-val b.p{color:#1f7a4d}#fxEffect .fx-val b.n{color:#c0353f}#fxEffect .fx-val small{color:#64748b;font-size:11.5px;min-width:44px;text-align:right}
+#fxEffect .fx-row.muted .fx-name,#fxEffect .fx-row.muted .fx-val{color:#94a3b8}
+#fxEffect .fx-note{margin:12px 0 0;font-size:12px;color:#64748b;line-height:1.6;word-break:keep-all}#fxEffect .fx-empty{margin:0;color:#64748b;font-size:13.5px}
+@media(max-width:640px){#fxEffect .fx-card{padding:14px 12px 12px}#fxEffect .fx-kps{grid-template-columns:1fr;gap:8px}#fxEffect .fx-kp b{font-size:21px}#fxEffect .fx-row{grid-template-columns:76px minmax(0,1fr) minmax(0,1fr) 70px;padding:0 2px}#fxEffect .fx-name{font-size:12px}#fxEffect .fx-name small{display:block;margin:0;font-size:10.5px}#fxEffect .fx-val{flex-direction:column;align-items:flex-end;gap:0}#fxEffect .fx-val small{min-width:0}#fxEffect .fx-axis .fx-val{display:none}#fxEffect .fx-headline{flex-basis:100%;font-size:13px}}
+</style>
 <style id="yoy-bridge-style">
 #yoyBridge .yb-card{background:#fff;border:1px solid #dfe6f0;border-radius:14px;padding:18px 20px 14px;box-shadow:0 1px 2px rgba(16,36,80,.04)}
 #yoyBridge .yb-head{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
@@ -2322,7 +2350,7 @@ function toggleProductSales(button){const expanded=button.getAttribute('aria-exp
 function unifiedDashboard(rows,month,cum,all){
   const total=sum(rows),segments=grouped(rows,reportBusinessSegment),names=reportBusinessGroups();
   const cards=names.map(n=>{const x=segments.find(v=>v.name===n)?.value||0;return`<button type="button" class="business-card" onclick="dimensionDrill('segment','${n}')"><span>${n}</span><strong>${eok(x)}</strong><small>${amountUnit()} · ${total?(x/total*100).toFixed(1):'0.0'}%</small></button>`}).join('');
-  if(state.reportMode==='target')return`${yearGoalSummary(rows)}<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>목표 대비 달성 현황</h2></div><p>목표, 실적, 달성률과 부족금액을 확인합니다.</p></div>${all?panel('선택 기간',month,'month'):panel('당월',month,'month')+panel('누계',cum,'cum')}</section><section id="targetContribution" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>사업군 및 법인별 달성 현황</h2></div><p>사업군별로 법인과 모델의 목표·실적을 확인합니다.</p></div>${state.reportPerspective==='product'&&names.some(name=>name==='C-ARM'||name==='MAMMO')?targetHistoryNotice()+productContributionPanels(rows,names):targetContributionPeriods((periodRows,goals,period)=>breakdownRows('법인별 실적 기여',grouped(periodRows,reportingCorp),'reportCorp',sum(periodRows),null,priorAmounts(priorExecutiveRows(period),reportingCorp)))}</section>${yoyBridgeSection(3)}`;
+  if(state.reportMode==='target')return`${yearGoalSummary(rows)}<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>목표 대비 달성 현황</h2></div><p>목표, 실적, 달성률과 부족금액을 확인합니다.</p></div>${all?panel('선택 기간',month,'month'):panel('당월',month,'month')+panel('누계',cum,'cum')}</section><section id="targetContribution" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>사업군 및 법인별 달성 현황</h2></div><p>사업군별로 법인과 모델의 목표·실적을 확인합니다.</p></div>${state.reportPerspective==='product'&&names.some(name=>name==='C-ARM'||name==='MAMMO')?targetHistoryNotice()+productContributionPanels(rows,names):targetContributionPeriods((periodRows,goals,period)=>breakdownRows('법인별 실적 기여',grouped(periodRows,reportingCorp),'reportCorp',sum(periodRows),null,priorAmounts(priorExecutiveRows(period),reportingCorp)))}</section>${yoyBridgeSection(3)}${fxEffectSection(4)}`;
   const equipmentRows=rows.filter(isEquipmentModel);
   return`<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>실제 매출 추이</h2></div><p>선택 기간의 실제 매출과 전년 흐름을 비교합니다.</p></div>${panel('선택 기간',all?month:cum,all?'month':'cum')}</section><section id="salesBreakdown" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>법인 및 국가별 매출구조</h2></div><p>실제 매출이 어디에서 발생했는지 확인합니다.</p></div><div class="overview-grid">${breakdownRows('법인별 매출',grouped(rows,reportingCorp),'reportCorp',total)}${breakdownRows('국가별 매출 상위 30개',countrySalesRows(rows).slice(0,30),'country',total)}</div></section><section id="productBreakdown" class="dashboard-section"><div class="dashboard-section-title"><div><span>03</span><h2>사업 및 모델별 매출구조</h2></div><p>홈페이지 기준 모델명으로 실제 매출 구성을 확인합니다.</p></div><div class="business-cards">${cards}</div>${breakdownRows('모델별 매출 상위 30개',grouped(equipmentRows,reportingProduct).slice(0,30),'reportProduct',sum(equipmentRows))}</section>`
 }
@@ -3288,6 +3316,44 @@ function targetProgressSection(actualRows,goalRows,period){
   }):'<p class="product-sales-empty">해당 목표·실적이 없습니다.</p>';
   return `<div class="target-corp-grid"><section class="target-progress-panel"><div class="breakdown-head"><h3>사업군별 목표 달성</h3><span>사업군을 누르면 목표·실적 상세를 볼 수 있습니다.</span></div>${businessItems}</section><section class="target-progress-panel corporation-progress-panel"><div class="breakdown-head"><h3>법인별 실적현황</h3><span>목표 대비 달성률 · 법인을 누르면 실적 상세를 볼 수 있습니다.</span></div>${corporationItems}</section></div>`;
 }
+let fxEffectView={period:'cum'};
+function fxEffectSection(number){
+  const point=executiveTargetPeriod();
+  const head=`<div class="dashboard-section-title"><div><span>${String(number).padStart(2,'0')}</span><h2>환율 효과</h2></div><p>계획환율과 실제 환율 차이로 원화 매출이 얼마나 달라졌는지 보여 줍니다.</p></div>`;
+  if(state.filters.currency!=='KRW'||localCurrencyView)return `<section id="fxEffect" class="dashboard-section">${head}<div class="fx-card"><p class="fx-empty">환율 효과는 ‘원화로 보기’에서 계산합니다.</p></div></section>`;
+  const period=point.same?'cum':fxEffectView.period;
+  const pred=period==='cum'?point.cumulative:point.selected;
+  const rows=state.rows.filter(pred);
+  const goal=sum(targetRows.filter(pred));
+  const groups=new Map();let P=0,A=0;
+  rows.forEach(r=>{const pl=actualKrw(r,'plan'),ac=actualKrw(r,'actual');if(!Number.isFinite(pl)||!Number.isFinite(ac))return;P+=pl;A+=ac;
+    const name=r.companyOtherSales||r.annualReconciliation?'기타':(n=>isOtherLabel(n)?'기타':parentCorporation(n))(overviewCorporation(r));
+    const g=groups.get(name)||{name,p:0,a:0,cur:new Map()};g.p+=pl;g.a+=ac;const c=ledgerCurrencyCode(r)||'KRW';g.cur.set(c,(g.cur.get(c)||0)+Math.abs(pl));groups.set(name,g)});
+  const D=A-P,tiny=5e6;
+  let items=[...groups.values()].map(g=>({...g,d:g.a-g.p}));
+  const flat=items.filter(x=>Math.abs(x.d)<tiny);items=items.filter(x=>Math.abs(x.d)>=tiny).sort((a,b)=>b.d-a.d);
+  const curLabel=g=>{const tot=[...g.cur.values()].reduce((a,b)=>a+b,0)||1;return [...g.cur].filter(([c,v])=>c!=='KRW'&&v/tot>=.15).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([c])=>c).join('·')};
+  const maxAbs=Math.max(...items.map(x=>Math.abs(x.d)),1);
+  const sign=v=>(v>0?'+':v<0?'−':'±')+eok(Math.abs(v));
+  const pc=(a,b)=>b?((a/b)*100):null;const pcs=v=>v===null?'—':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+'%';
+  const rP=goal>0?P/goal*100:null,rA=goal>0?A/goal*100:null;
+  const label=period==='cum'?monthRange(point.monthNo)+' 누계':point.label;
+  const bars=items.map(x=>{const w=(Math.abs(x.d)/maxAbs*100).toFixed(1),up=x.d>0;const cl=curLabel(x);
+    return `<div class="fx-row" title="${esc(x.name)} · 계획환율 ${eok(x.p)} → 실제 환율 ${eok(x.a)} 억원"><span class="fx-name">${esc(x.name)}${cl?`<small>${cl}</small>`:''}</span><span class="fx-neg">${up?'':`<i style="width:${w}%"></i>`}</span><span class="fx-pos">${up?`<i style="width:${w}%"></i>`:''}</span><span class="fx-val"><b class="${up?'p':'n'}">${sign(x.d)}</b><small>${pcs(pc(x.d,x.p))}</small></span></div>`}).join('')
+    +(flat.length?`<div class="fx-row muted" title="${esc(flat.map(x=>x.name).join(', '))}"><span class="fx-name">${flat.some(x=>/^국내/.test(x.name))?'국내·기타':'기타'}</span><span class="fx-neg"></span><span class="fx-pos"></span><span class="fx-val">0.0<small>원화 매출</small></span></div>`:'');
+  const top=items.filter(x=>Math.sign(x.d)===Math.sign(D)).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,2);
+  const topShare=top.reduce((a,x)=>a+x.d,0)/(D||1);
+  const why=top.length&&topShare>=.5?` 대부분 ${top.map(x=>`<b>${esc(x.name)}(${sign(x.d)})</b>`).join('·')} 매출에서 생겼습니다.`:'';
+  const more=D>=0;
+  const headline=Math.abs(D)<tiny?`${label} 매출은 계획환율과 실제 환율 기준이 거의 같습니다.`
+    :`실제 환율로 환산하면 ${label} 매출이 <b>${eok(A)}억</b>으로, 계획환율 기준(${eok(P)}억)보다 <b class="${more?'fx-p':'fx-n'}">${sign(D)}억</b> ${more?'많습니다':'적습니다'}.`
+    +(rP!==null?`<br>목표 달성률도 <b>${rP.toFixed(1)}% → ${rA.toFixed(1)}%</b>로 ${Math.abs(rA-rP).toFixed(1)}%p ${rA>=rP?'올라갑니다':'내려갑니다'}.`:'')+why;
+  const kp=(t,v,sub,cls='')=>`<div class="fx-kp ${cls}"><small>${t}</small><b>${v}<span> 억원</span></b><em>${sub}</em></div>`;
+  const goalTxt=r=>goal>0?`목표 ${eok(goal)}억 · 달성률 ${r.toFixed(1)}%`:'목표 미등록';
+  const tabs=point.same?'':`<div class="yb-tabs fx-tabs" role="group" aria-label="기간"><button type="button" class="${period==='cum'?'on':''}" aria-pressed="${period==='cum'}" onclick="setFxEffect('cum')">누계</button><button type="button" class="${period==='month'?'on':''}" aria-pressed="${period==='month'}" onclick="setFxEffect('month')">${point.multiple?'선택월':'당월'}</button></div>`;
+  return `<section id="fxEffect" class="dashboard-section">${head}<div class="fx-card"><div class="fx-head"><p class="fx-headline">${headline}</p>${tabs}</div><div class="fx-kps">${kp('계획환율 기준 실적',eok(P),goalTxt(rP))}${kp('실제 환율 기준 실적',eok(A),goalTxt(rA))}${kp('환율 효과',sign(D),`매출의 ${pcs(pc(D,P))}${rP!==null?` · 달성률 ${rA>=rP?'+':'−'}${Math.abs(rA-rP).toFixed(1)}%p`:''}`,more?'up':'down')}</div>${items.length?`<div class="fx-chart" role="img" aria-label="법인별 환율 효과"><div class="fx-row fx-axis"><span></span><span>환율 불리 ◀</span><span>▶ 환율 유리</span><span class="fx-val">환율 효과 · 실적 대비</span></div>${bars}</div>`:''}<p class="fx-note">환율 효과 = 실제 환율로 환산한 원화 − 계획환율로 환산한 원화 (단위 억원). 플러스면 실제 환율이 계획보다 유리해(원화 약세) 원화 매출이 늘어난 것입니다. 법인 옆 통화는 주요 판매 통화이고, 막대에 마우스를 올리면 두 금액이 나옵니다.</p></div></section>`;
+}
+function setFxEffect(value){fxEffectView.period=value;const el=document.getElementById('fxEffect');if(!el)return;const num=el.querySelector('.dashboard-section-title span')?.textContent||'04';el.outerHTML=fxEffectSection(+num)}
 let yoyBridgeView={period:'cum',by:null};
 function yoyBridgeKey(row,by){
   if(by==='product'){const g=reportProductGroup(row);return !g||isOtherLabel(g)?'기타':g}
@@ -3331,7 +3397,7 @@ function yoyBridgeSection(number){
   return `<section id="yoyBridge" class="dashboard-section"><div class="dashboard-section-title"><div><span>${String(number).padStart(2,'0')}</span><h2>전년 대비 증감 원인</h2></div><p>전년 같은 기간보다 늘거나 줄어든 매출이 어디에서 왔는지 보여 줍니다.</p></div><div class="yb-card"><div class="yb-head"><p class="yb-headline">${headline}</p><div class="yb-controls">${toggles}</div></div><div class="yb-chart" role="img" aria-label="전년 대비 증감 워터폴 차트">${totalRow(`${point.year-1}년`,preTotal,'prev')}${rows}${totalRow(`${point.year}년`,curTotal,'curr')}</div><p class="yb-note"><span class="yb-k"><span class="yb-key up"></span>증가</span><span class="yb-k"><span class="yb-key down"></span>감소</span><span>· 단위 ${unit} · 막대 위에 마우스를 올리면 전년·올해 금액${broken?' · ≈ 표시는 막대 앞부분 생략':''}</span></p></div></section>`;
 }
 function setYoyBridge(key,value){yoyBridgeView[key]=value;const el=document.getElementById('yoyBridge');if(!el)return;const num=el.querySelector('.dashboard-section-title span')?.textContent||'03';el.outerHTML=yoyBridgeSection(+num)}
-function targetCorpDashboard(){const annual=annualProgressContext();return`<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>목표 대비 달성 현황</h2></div><p>연간 목표 대비 누계 실적과 월별 실적을 확인합니다.</p></div><div class="corp-overview-click" role="button" tabindex="0" title="구성 보기" onclick="showChartPeriodCorporations('cum',true)" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();showChartPeriodCorporations('cum',true)}">${panel('연간',summary(withAnnualDart(annual.rows,row=>row.year===annual.year&&row.month<=annual.monthNo)),'cum',annual)}</div></section><section id="targetContribution" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>사업군 및 법인별 달성 현황</h2></div><p>사업군별 목표 달성률과 법인별 실적을 확인합니다.</p></div>${targetContributionPeriods(targetProgressSection)}</section>${yoyBridgeSection(3)}`}
+function targetCorpDashboard(){const annual=annualProgressContext();return`<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>목표 대비 달성 현황</h2></div><p>연간 목표 대비 누계 실적과 월별 실적을 확인합니다.</p></div><div class="corp-overview-click" role="button" tabindex="0" title="구성 보기" onclick="showChartPeriodCorporations('cum',true)" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();showChartPeriodCorporations('cum',true)}">${panel('연간',summary(withAnnualDart(annual.rows,row=>row.year===annual.year&&row.month<=annual.monthNo)),'cum',annual)}</div></section><section id="targetContribution" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>사업군 및 법인별 달성 현황</h2></div><p>사업군별 목표 달성률과 법인별 실적을 확인합니다.</p></div>${targetContributionPeriods(targetProgressSection)}</section>${yoyBridgeSection(3)}${fxEffectSection(4)}`}
 function annualProgressContext(year){
   const point=executiveTargetPeriod();
   year??=point.year;
@@ -4185,6 +4251,7 @@ window.SALES_APP_MANUAL = [
       "사업군별·법인별 달성 현황에서 막대나 숫자를 누르면 그 기간의 구성을 팝업으로 볼 수 있습니다.",
       "‘연간실적’ 왼쪽 아래 작은 카드 세 개는 월평균 실적, 남은 달에 필요한 실적(연간 목표까지), 지금 속도로 갔을 때의 연말 예상입니다. 이미 끝난 해를 고르면 연간 달성률과 부족액이 나옵니다.",
       "목표달성현황 아래쪽 ‘전년 대비 증감 원인’은 전년 같은 기간보다 늘거나 줄어든 매출이 어느 법인·제품군에서 왔는지 막대(워터폴)로 보여 줍니다. ‘법인별·제품군별’, ‘누계·당월’로 바꿔 볼 수 있고, 막대에 마우스를 올리면 전년·올해 금액이 나옵니다.",
+      "그 아래 ‘환율 효과’는 같은 실적을 계획환율과 실제 환율로 각각 환산해 차이를 보여 줍니다. 플러스면 실제 환율이 계획보다 유리해 원화 매출과 달성률이 올라간 것이고, 법인별로 어디서 생겼는지 막대로 나옵니다. 원화로 볼 때만 계산합니다.",
       "오른쪽 월별 그래프는 아래 목표·실적·달성률 표와 칸이 맞춰져 있습니다. 진한 파랑 막대는 목표 달성, 연한 파랑은 미달이며, 막대를 누르면 그 달의 당월·누계 상세가 열립니다.",
       "제품군 기준에서 1월부터 이어진 기간(예: 1~11월)을 고르면 ‘당월’과 ‘누계’가 같아져 누계 한 줄만 보입니다. 특정 달 하나를 고르면 당월과 누계가 함께 나옵니다."
     ],
