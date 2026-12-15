@@ -3540,7 +3540,7 @@ function showChartCorporations(rows,goals,prior,caption,annualGoal=null){
     return performanceTable('법인별','법인',rows.filter(allocated),goals.filter(allocated),
     overviewCorporation,compareCorporations,Infinity,[],null,prior.filter(allocated),false,showGoals);
   };
-  showCorpPerformance(rows,goals,caption,showGoals,breakdown,[],prior,showGoals,annualGoal);
+  showCorpPerformance(rows,goals,caption,showGoals,breakdown,rows,prior,showGoals,annualGoal);
 }
 function showChartPeriodCorporations(period,annual=false){
   if(!annual)return showChartCorporations(filtered(period),targetTransactions(period),priorExecutiveRows(period),selectedPeriodLabel());
@@ -3709,8 +3709,57 @@ function showHistoryBucket(first,last){
   const previous=fullYear?withAnnualDart(prior,row=>inBucket(row,1)):prior;
   const annualGoal=fullYear&&Array.from({length:12},(_,i)=>i+1).every(month=>inBucket({year,month}))
     ?historicalAnnualTarget(year):null;
+  if(state.reportPerspective==='product'){
+    const showGoals=annualGoal!==null;
+    return showCorpPerformance(rows,[],historyBucketName(first),showGoals,()=>productDrillTable(rows,previous),rows,previous,showGoals,annualGoal);
+  }
   showChartCorporations(rows,[],previous,historyBucketName(first),annualGoal);
 }
+// Historical · 제품군 선택: 팝업에서 사업군 → 제품군 → 모델 순으로 펼쳐 봅니다.
+function productDrillTable(rows,prior){
+  const segName=row=>row.companyOtherSales||row.annualReconciliation?'기타매출':reportBusinessSegment(row);
+  const groupName=row=>{const g=reportProductGroup(row);return g&&g!=='미확인'?g:'기타'};
+  const modelName=row=>isEquipmentModel(row)?reportingProduct(row):'부품·옵션·서비스 등';
+  const path=row=>{const seg=segName(row);return seg==='기타매출'?[seg]:[seg,groupName(row),modelName(row)]};
+  const build=list=>{const root=new Map();for(const row of list){let node=root;for(const key of path(row)){if(!node.has(key))node.set(key,{v:0,kids:new Map()});const n=node.get(key);n.v+=val(row);node=n.kids;}}return root;};
+  const cur=build(rows),prev=build(prior),total=sum(rows),unit=amountUnit();
+  const order=historicalBusinessSeries.map(([k])=>k);
+  const label=k=>(historicalBusinessSeries.find(([key])=>key===k)||[])[1]||k;
+  const color=k=>(historicalBusinessSeries.find(([key])=>key===k)||[])[2];
+  const cols='minmax(0,1.6fr) repeat(3,minmax(0,1fr))';
+  const line=(name,node,pnode,level,open,top)=>{
+    const share=total?node.v/total*100:0;
+    const dot=level===0&&color(top)?`<i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:${color(top)}"></i>`:'';
+    return `<div style="grid-template-columns:${cols}${open?';cursor:pointer':''}" class="corporation-tree-row pd-row pd-l${level}" role="row"><span role="cell" style="padding-inline-start:${level*14}px">${open?'<span aria-hidden="true" class="pd-caret"></span>':level?'<span aria-hidden="true" class="pd-caret pd-none"></span>':''}${dot}${esc(name)}</span><b role="cell">${eok(node.v)}</b><span role="cell" class="pd-share"><i style="width:${Math.max(0,Math.min(100,share)).toFixed(1)}%"></i><em>${share.toFixed(1)}%</em></span>${growthMarkup(node.v,pnode?.v||0)}</div>`;
+  };
+  const sortKids=(map,level)=>[...map].filter(([,n])=>Math.abs(n.v)>=1e5).sort((a,b)=>level===0?(order.indexOf(a[0])<0?99:order.indexOf(a[0]))-(order.indexOf(b[0])<0?99:order.indexOf(b[0])):Number(a[0]==='부품·옵션·서비스 등'||a[0]==='기타')-Number(b[0]==='부품·옵션·서비스 등'||b[0]==='기타')||b[1].v-a[1].v);
+  const tree=(map,pmap,level,top)=>sortKids(map,level).map(([key,node])=>{
+    const t=level===0?key:top,pnode=pmap?.get(key);
+    let kids=node.kids;
+    // 제품군이 하나뿐이면 그 단계를 건너뛰고 바로 모델을 보여 줍니다.
+    let pk=pnode?.kids;
+    if(level===0&&kids.size===1){const [[only,n]]=[...kids];kids=n.kids;pk=pk?.get(only)?.kids;}
+    const name=level===0?label(key):key;
+    if(!kids.size||(kids.size===1&&[...kids.keys()][0]===key))return line(name,node,pnode,level,false,t);
+    return `<details class="corporation-tree"><summary style="list-style:none">${line(name,node,pnode,level,true,t)}</summary>${tree(kids,pk,level+1,t)}</details>`;
+  }).join('');
+  return `<section class="insight-list product-drill" style="grid-column:1/-1"><h3><span>제품군 · 모델 <small style="font-weight:500;color:#6b7685">(행을 누르면 펼쳐집니다)</small></span></h3><section role="table" aria-label="제품군·모델 실적"><div style="grid-template-columns:${cols};font-weight:700" role="row"><span role="columnheader">제품군 / 모델</span><b role="columnheader">실적 (${unit})</b><b role="columnheader">비중</b><b role="columnheader">전년 대비</b></div>${tree(cur,prev,0,null)}<div style="grid-template-columns:${cols};font-weight:700" class="pd-total" role="row"><span role="cell">합계</span><b role="cell">${eok(total)}</b><span role="cell"></span>${growthMarkup(total,sum(prior))}</div></section></section>`;
+}
+(()=>{const st=document.createElement('style');st.id='product-drill-style';st.textContent=`
+.product-drill .pd-share{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.product-drill .pd-share i{display:block;height:6px;border-radius:3px;background:#b4c8ea;max-width:56px;flex:none}
+.product-drill .pd-share em{font-style:normal;font-variant-numeric:tabular-nums;color:#5b6573;min-width:42px;text-align:right}
+.product-drill .pd-l0{font-weight:700}
+.product-drill .pd-l1 span[role=cell]:first-child{color:#33404f}
+.product-drill .pd-l2{color:#4a5563;font-size:.96em}
+.product-drill .pd-caret::before{content:'';display:inline-block;width:6px;height:6px;border-right:1.6px solid #6b7685;border-bottom:1.6px solid #6b7685;transform:rotate(-45deg);transition:transform .15s;margin-bottom:1px}
+.product-drill .corporation-tree[open]>summary [role=cell]>span.pd-caret{transform:none;display:inline-flex}
+.product-drill details[open]>summary .pd-caret::before{transform:rotate(45deg);margin-bottom:3px}
+.product-drill .pd-none::before{display:none}
+.product-drill .pd-caret{display:inline-flex;align-items:center;width:14px;margin-right:4px}
+@media(max-width:640px){.product-drill .pd-share i{display:none}.product-drill .pd-share em{min-width:0}.product-drill [role=row]{grid-template-columns:minmax(0,1.5fr) minmax(0,.9fr) minmax(0,.8fr) minmax(0,1fr)!important}}
+.product-drill .pd-total{border-top:1px solid #dfe5ee;background:#f8fafc}
+`;document.head.append(st)})();
 const historySeries = [
   ['Global','Global','var(--blue)'],
   ['Domestic','국내','var(--green)'],
