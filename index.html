@@ -3632,7 +3632,7 @@ const historyModes={
   quarter:['분기별','기준분기 선택',3,[['10','최근 10분기'],['4','최근 4분기'],['current','당년 분기별']]],
   month:['월별','기준월 선택',1,[['24','최근 24개월'],['12','최근 12개월'],['6','최근 6개월']]]
 };
-const historyView={unit:'year',anchor:null,preset:'10',targetPeriod:null};
+const historyView={unit:'year',anchor:null,preset:'10',targetPeriod:null,productTab:null};
 const historyIndex=(year,month)=>year*12+month-1;
 const historyStamp=i=>Math.floor(i/12)+'-'+String(i%12+1).padStart(2,'0');
 const historyParse=value=>historyIndex(...value.split('-').map(Number));
@@ -3742,7 +3742,8 @@ function goalActualTable(cols,note){
 .ga-table thead th{background:#f4f6fa;color:#5b6573;font-weight:600;font-size:12px;letter-spacing:-.01em}
 .ga-table tbody tr:last-child th,.ga-table tbody tr:last-child td{border-bottom:0}
 .ga-table th[scope=row],.ga-table thead th:first-child{position:sticky;left:0;z-index:1;text-align:left;background:#f8fafc;color:#1b1e21;font-weight:700;min-width:64px;border-right:1px solid #eef1f5}
-.ga-table thead th:first-child{background:#eef2f8}
+.ga-table thead th:first-child{background:#eef2f8;z-index:3}
+.ga-table th[scope=row]{z-index:2}
 .ga-goal td{color:#5b6573}
 .ga-actual td{color:#1b1e21;font-weight:700}
 .ga-table tbody tr:hover td{background:#f9fbfe}
@@ -3821,6 +3822,82 @@ function historyTrendColumns() {
   }
   return legend+'<div class="history-chart-scroll"><div class="history-columns">'+columns+'</div></div>'+goalTable;
 }
+// 제품군 선택일 때: 제품군별·모델별 기간 추이 표
+function historyProductBuckets(){
+  const start=historyParse(state.filters.periodStart),end=historyParse(state.filters.periodEnd),step=historyModes[historyView.unit][2];
+  const keys=[];for(let i=Math.floor(start/step)*step;i<=end;i+=step)keys.push(i);
+  return {keys,step,end,bucketOf:(year,month)=>Math.floor(historyIndex(year,month||1)/step)*step};
+}
+function historySpark(values){
+  const nums=values.map(v=>v||0),max=Math.max(...nums,0),min=Math.min(...nums,0),w=72,h=22,span=max-min||1;
+  if(nums.length<2||!max)return '';
+  const pts=nums.map((v,i)=>(i/(nums.length-1)*(w-4)+2).toFixed(1)+','+(h-2-(v-min)/span*(h-4)).toFixed(1));
+  return '<svg class="hp-spark" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" aria-hidden="true"><polyline points="'+pts.join(' ')+'"/><circle cx="'+pts[pts.length-1].split(',')[0]+'" cy="'+pts[pts.length-1].split(',')[1]+'" r="2.2"/></svg>';
+}
+function historyTrendTable(rows,keys,opts){
+  const cell=v=>v?eok(v):'<span class="ga-empty">—</span>';
+  const growth=(cur,prev)=>{if(!prev||prev<=0||cur===null)return '<span class="ga-empty">—</span>';const g=(cur/prev-1)*100;return '<span class="hp-growth '+(g>=0?'up':'dn')+'">'+(g>=0?'+':'−')+Math.abs(g).toFixed(1)+'%</span>'};
+  const head='<thead><tr><th scope="col">'+opts.first+'</th>'+keys.map(i=>'<th scope="col">'+esc(historyBucketName(i))+'</th>').join('')+'<th scope="col">추이</th><th scope="col">'+opts.growthLabel+'</th></tr></thead>';
+  const body=rows.map((r,idx)=>'<tr'+(opts.limit&&idx>=opts.limit?' hidden data-hp-more':'')+(r.total?' class="hp-total"':'')+'><th scope="row">'+(r.color?'<i class="hp-dot" style="background:'+r.color+'"></i>':'')+esc(r.name)+'</th>'+r.values.map(v=>'<td>'+cell(v)+'</td>').join('')+'<td>'+historySpark(r.values)+'</td><td>'+(r.noGrowth?'<span class="ga-empty">—</span>':growth(r.values[r.values.length-1],r.prev))+'</td></tr>').join('');
+  const more=opts.limit&&rows.length>opts.limit?'<div class="product-sales-footer"><button type="button" aria-expanded="false" onclick="const t=this.closest(\'.ga-card\');const open=this.getAttribute(\'aria-expanded\')!==\'true\';t.querySelectorAll(\'[data-hp-more]\').forEach(r=>r.hidden=!open);this.setAttribute(\'aria-expanded\',String(open));this.textContent=open?\'상위 '+opts.limit+'개만 보기\':\'전체 '+rows.length+'개 보기\'">전체 '+rows.length+'개 보기</button></div>':'';
+  return '<div class="ga-card hp-card'+(keys.length>10?' ga-compact':'')+'"><div class="ga-scroll"><table class="ga-table hp-table">'+head+'<tbody>'+body+'</tbody></table></div>'+more+(opts.note?'<p class="ga-note">'+opts.note+'</p>':'')+'</div>';
+}
+function setHistoryProductTab(name){historyView.productTab=name;render();const el=document.getElementById('historyProductModels');if(el)el.scrollIntoView({block:'nearest'});}
+function historyProductSection(){
+  const {keys,step,end,bucketOf}=historyProductBuckets();
+  const lastKey=keys[keys.length-1],lastEnd=Math.min(lastKey+step-1,end);
+  const ledgerRows=historicalRows('month'),priorRows=historicalRows('month',1);
+  const chartRows=historyView.unit==='year'?withAnnualDart(ledgerRows,row=>rowInPeriod(row,'month')):ledgerRows;
+  const seriesKey=row=>row.companyOtherSales||row.annualReconciliation?'CompanyOther':reportBusinessSegment(row);
+  const inPrevLast=row=>{const i=historyIndex(row.year+1,row.month||1);return i>=lastKey&&i<=lastEnd};
+  const groupVals=new Map(),groupPrev=new Map();
+  for(const row of chartRows){const k=seriesKey(row),i=keys.indexOf(bucketOf(row.year,row.month));if(i<0)continue;if(!groupVals.has(k))groupVals.set(k,keys.map(()=>0));groupVals.get(k)[i]+=val(row)}
+  for(const row of priorRows){if(!inPrevLast(row))continue;const k=seriesKey(row);groupPrev.set(k,(groupPrev.get(k)||0)+val(row))}
+  const known=new Set(historicalBusinessSeries.map(([k])=>k));
+  const groupRows=historicalBusinessSeries.filter(([key,name])=>name&&groupVals.has(key)&&groupVals.get(key).some(v=>v)).map(([key,name,color])=>({key,name,color,values:groupVals.get(key),prev:groupPrev.get(key),noGrowth:key==='CompanyOther'}));
+  const etc=[...groupVals].filter(([k])=>!known.has(k)||k==='Other');
+  if(etc.length){const values=keys.map((_,i)=>etc.reduce((a,[,v])=>a+v[i],0));if(values.some(v=>v))groupRows.push({key:'etc',name:'기타·미분류',color:'#c3cad5',values,noGrowth:true});}
+  if(!groupRows.length)return '';
+  const totalVals=keys.map((_,i)=>groupRows.reduce((a,r)=>a+r.values[i],0));
+  groupRows.push({name:'합계',total:true,values:totalVals,noGrowth:true});
+  const unitName=historyView.unit==='year'?'연도':historyView.unit==='quarter'?'분기':'월';
+  const growthLabel='전년 동기 대비';
+  const partialNote=(()=>{const em=end%12+1;if(historyView.unit==='year'&&em<12&&Math.floor(end/12)===Math.floor(lastKey/12))return ' · '+Math.floor(lastKey/12)+'년은 1~'+em+'월 누계, 전년 동기 대비도 같은 1~'+em+'월끼리 비교';if(historyView.unit==='quarter'&&lastEnd<lastKey+2)return ' · 마지막 분기는 '+(lastEnd%12+1)+'월까지, 전년 동기도 같은 기간끼리 비교';return ''})();
+  const groupTable=historyTrendTable(groupRows,keys,{first:'제품군',growthLabel,note:'단위 '+amountUnit()+' · '+growthLabel+'는 마지막 '+unitName+'('+esc(historyBucketName(lastKey))+') 기준'+partialNote});
+  // 모델별
+  const equip=ledgerRows.filter(isEquipmentModel),equipPrior=priorRows.filter(row=>inPrevLast(row)&&isEquipmentModel(row));
+  const tabs=historicalBusinessSeries.map(([k])=>k).filter(k=>equip.some(row=>reportBusinessSegment(row)===k));
+  if(!tabs.includes(historyView.productTab))historyView.productTab=tabs[0];
+  const tab=historyView.productTab;
+  let modelTable='';
+  if(tab){
+    const mv=new Map(),mp=new Map();
+    for(const row of equip){if(reportBusinessSegment(row)!==tab)continue;const i=keys.indexOf(bucketOf(row.year,row.month));if(i<0)continue;const m=reportingProduct(row);if(!mv.has(m))mv.set(m,keys.map(()=>0));mv.get(m)[i]+=val(row)}
+    for(const row of equipPrior){if(reportBusinessSegment(row)!==tab)continue;const m=reportingProduct(row);mp.set(m,(mp.get(m)||0)+val(row))}
+    const models=[...mv].map(([name,values])=>({name,values,prev:mp.get(name),sum:values.reduce((a,b)=>a+b,0)})).filter(r=>r.values.some(v=>Math.abs(v)>=1)).sort((a,b)=>b.values[b.values.length-1]-a.values[a.values.length-1]||b.sum-a.sum);
+    modelTable=models.length?historyTrendTable(models,keys,{first:'모델',growthLabel,limit:10,note:'단위 '+amountUnit()+' · 장비 모델만(부품·옵션·서비스 제외) · 마지막 '+unitName+' 매출이 큰 순서'+partialNote}):'<p class="hp-empty">선택한 기간에 이 제품군의 모델 매출이 없습니다.</p>';
+  }
+  const label=k=>(historicalBusinessSeries.find(([key])=>key===k)||[])[1]||k;
+  const tabHtml=tabs.length?'<div class="hp-tabs" role="tablist" aria-label="제품군">'+tabs.map(k=>'<button type="button" role="tab" aria-selected="'+String(k===tab)+'" onclick="setHistoryProductTab(\''+k+'\')">'+esc(label(k))+'</button>').join('')+'</div>':'';
+  return '<section id="historyProductTrend" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>제품군 및 모델별 추이</h2></div><p>'+unitName+'별로 제품군과 모델 매출이 어떻게 변했는지 확인합니다.</p></div>'
+    +'<article class="report-panel hp-panel"><div class="report-title"><h3>제품군별 '+unitName+' 추이</h3><span>'+esc(selectedPeriodLabel())+' · 단위 '+amountUnit()+'</span></div><div class="hp-body">'+groupTable+'</div></article>'
+    +'<article class="report-panel hp-panel" id="historyProductModels"><div class="report-title"><h3>'+esc(label(tab||''))+' 모델별 '+unitName+' 추이</h3><span>제품군을 눌러 바꿔 보세요</span></div><div class="hp-body">'+tabHtml+modelTable+'</div></article></section>';
+}
+(()=>{const st=document.createElement('style');st.id='history-product-style';st.textContent=`
+.hp-panel{margin-bottom:14px}.hp-body{padding:14px 16px 16px}
+.hp-body .ga-card{margin:0}
+.hp-table tbody th[scope=row]{min-width:120px}
+.hp-dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;vertical-align:0}
+.hp-total th,.hp-total td{background:#f8fafc;font-weight:700;color:#1b1e21;border-top:1px solid #dfe5ee}
+.hp-spark{display:block;margin-left:auto}.hp-spark polyline{fill:none;stroke:#18448e;stroke-width:1.6;stroke-linejoin:round}.hp-spark circle{fill:#18448e}
+.hp-growth{font-weight:700}.hp-growth.up{color:#1d7a46}.hp-growth.dn{color:#b32432}
+.hp-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.hp-tabs button{border:1px solid #d6dde7;background:#fff;color:#5b6573;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}
+.hp-tabs button[aria-selected=true]{background:#18448e;border-color:#18448e;color:#fff;font-weight:700}
+.hp-empty{color:#6b7685;font-size:13px;margin:6px 0}
+.hp-card .product-sales-footer{border-top:1px solid #eef1f5}
+@media(max-width:640px){.hp-table tbody th[scope=row]{min-width:84px;white-space:normal}.hp-table thead th:first-child{min-width:84px}.hp-body{padding:12px}.hp-spark{width:48px;height:18px}.hp-table thead th:last-child{white-space:normal;word-break:keep-all;min-width:44px;line-height:1.25}.hp-table th,.hp-table td{padding-left:7px;padding-right:7px}}
+`;document.head.append(st)})();
 function hideUnneededHistoricalRankings(){
   const section=document.getElementById('salesBreakdown');
   if(!section)return;
@@ -3844,7 +3921,9 @@ render=()=>{
   renderHistoryControls();oldHistoryRender();
   if(state.reportMode==='history'){
     document.querySelector('.headline').hidden=true;
+    if(state.reportPerspective==='product'){const overview=document.getElementById('companyOverview');if(overview){overview.insertAdjacentHTML('afterend',historyProductSection());document.querySelectorAll('#historyProductTrend .ga-scroll').forEach(el=>{const row=el.querySelector('tbody tr'),head=row?.querySelector('th');const tds=row?row.querySelectorAll('td'):[];const target=tds.length>=3?tds[tds.length-3]:null;if(target&&head)el.scrollLeft=Math.max(0,target.offsetLeft-head.offsetWidth-8);});}}
     hideUnneededHistoricalRankings();
+    document.querySelectorAll('#reportSections .dashboard-section>.dashboard-section-title>div>span').forEach((el,i)=>el.textContent=String(i+1).padStart(2,'0'));
   }
 };
 
