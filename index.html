@@ -1929,6 +1929,8 @@ function actualKrw(row, mode) {
   return rate ? foreign * rate : money(row.krw);
 }
 function countrySalesRows(rows) {
+  // TS+기타 매출은 국가가 없으므로 국가 순위에서 뺍니다(빼지 않으면 '미확인'으로 잡혀 순위에 올라옴).
+  rows = rows.filter(row => row.market !== 'Company');
   const rankings = grouped(rows, row => displayCountry(row.country));
   if (!localCurrencyView || state.filters.currency !== 'KRW') return rankings;
   const totals = new Map();
