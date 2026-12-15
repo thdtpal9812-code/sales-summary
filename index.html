@@ -3860,21 +3860,28 @@ const historicalBusinessSeries = [
   ['CompanyOther','기타매출','#8d99a9'],
   ['Other','','#8d99a9']
 ];
+// 막대 색 구분: 제품군 선택이면 사업군별, 법인 선택이면 국내/글로벌
+const historyMarketSeries=[['Global','글로벌','#18448e'],['Domestic','국내','#76a841'],['CompanyOther','기타매출','#95a3b5']];
+function historyChartSeries(){return state.reportPerspective==='product'?historicalBusinessSeries:historyMarketSeries}
+function historyChartKey(row){
+  if(row.companyOtherSales||row.annualReconciliation)return 'CompanyOther';
+  return state.reportPerspective==='product'?reportBusinessSegment(row):chartSalesMarket(row);
+}
 function renderHistoricalBusinessLegend(used) {
-  const items=historicalBusinessSeries.filter(([key,name])=>name&&used.has(key)).map(([,name,color])=>'<span><i style="background:'+color+(color==='#fff'?';box-shadow:inset 0 0 0 1px #6b7685':'')+'"></i>'+name+'</span>').join('');
-  return items?'<div class="history-product-legend" aria-label="제품군">'+items+'</div>':"";
+  const items=historyChartSeries().filter(([key,name])=>name&&used.has(key)).map(([,name,color])=>'<span><i style="background:'+color+(color==='#fff'?';box-shadow:inset 0 0 0 1px #6b7685':'')+'"></i>'+name+'</span>').join('');
+  return items?'<div class="history-product-legend" aria-label="'+(state.reportPerspective==='product'?'제품군':'법인 구분')+'">'+items+'</div>':"";
 }
 function historyTrendColumns() {
   const start=historyParse(state.filters.periodStart),end=historyParse(state.filters.periodEnd),step=historyModes[historyView.unit][2];
   const buckets=new Map(), used=new Set();
-  for(let i=Math.floor(start/step)*step;i<=end;i+=step)buckets.set(i,new Map(historicalBusinessSeries.map(([key])=>[key,0])));
+  for(let i=Math.floor(start/step)*step;i<=end;i+=step)buckets.set(i,new Map(historyChartSeries().map(([key])=>[key,0])));
   const ledgerRows=historicalRows('month');
   const chartRows=historyView.unit==='year'?withAnnualDart(ledgerRows,row=>rowInPeriod(row,'month')):ledgerRows;
   for(const row of chartRows){
     const i=Math.floor(historyIndex(row.year,row.month||1)/step)*step;
     const bucket=buckets.get(i);
     if(!bucket)continue;
-    const business=row.companyOtherSales?'CompanyOther':reportBusinessSegment(row), key=bucket.has(business)?business:'Other';
+    const business=historyChartKey(row), key=bucket.has(business)?business:(bucket.has('Other')?'Other':'CompanyOther');
     bucket.set(key,bucket.get(key)+val(row));
   }
   let maxPos=0,maxNeg=0;
@@ -3891,7 +3898,7 @@ function historyTrendColumns() {
   const legend=renderHistoricalBusinessLegend(used);
   const columns=[...buckets].map(([i,bucket])=>{
     const label=historyBucketName(i), total=[...bucket.values()].reduce((acc,n)=>acc+n,0);
-    const getSegments=positive=>historicalBusinessSeries.map(([key,name,color])=>{
+    const getSegments=positive=>historyChartSeries().map(([key,name,color])=>{
       const value=bucket.get(key);
       if(!value||(value>0)!==positive)return '';
       const size=Math.abs(value)/(positive?maxPos:maxNeg)*100;
