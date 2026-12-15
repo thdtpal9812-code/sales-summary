@@ -1919,11 +1919,12 @@ function domesticReportScope(){
   return territories.length>0&&territories.every(value=>/^DOMESTIC(?:-|$)|^COUNTRY:(?:대한민국|한국)$/.test(value));
 }
 function reportBusinessGroups(){
-  return visibleBusinessGroups(domesticReportScope()?['C-ARM','MAMMO','ENT','Dental']:['C-ARM','MAMMO','Dental','VET']);
+  return visibleBusinessGroups(domesticReportScope()?['C-ARM','MAMMO','ENT','Dental']:state.reportMode==='history'?['C-ARM','MAMMO','Dental','ENT','VET']:['C-ARM','MAMMO','Dental','VET']);
 }
 function reportBusinessSegment(row){
   const group=businessSegment(row);
-  if(!domesticReportScope())return group;
+  // 목표의 Dental에는 ENT와 보고서 조정액이 빠져 있어, 실적 구성도 같은 기준으로 나눕니다.
+  if(group==='Dental'&&['보고서 조정액','12월 추정 차액','신사업 12월 추정'].includes(reportProductGroup(row)))return 'CompanyOther';
   if(modelSegment(row)==='ENT'||/-ENT$/i.test(row.corp||'')||/^ENT$/i.test(String(row.productGroup||'').trim()))return 'ENT';
   return group;
 }
@@ -2230,7 +2231,7 @@ function modelSegment(r){
   if(/3D|CBCT|\bCT\b|GT[- ]?300/.test(text))return'CBCT';
   return'PANO';
 }
-const officialModelGroupOrder=['Medical Imaging / C-arm / BELLIGER SERIES','Medical Imaging / C-arm / OSCAR SERIES','Medical Imaging / C-arm / ZEN SERIES','Medical Imaging / C-arm / 과거 및 기타','Medical Imaging / Mammography / HESTIA','Medical Imaging / Mammography / DMX/MX SERIES','Medical Imaging / Mammography / 과거 및 기타','Medical Imaging / ENT','Dental Imaging / GT SERIES','Dental Imaging / PAPAYA SERIES','Dental Imaging / CR SCANNER','Dental Imaging / INTRAORAL X-RAY','Dental Imaging / INTRAORAL SENSOR','Dental Imaging / 과거 및 기타','Veterinary Imaging / VETERA SERIES','기타 제품 및 서비스'];
+const officialModelGroupOrder=['Medical Imaging / C-ARM / BELLIGER SERIES','Medical Imaging / C-ARM / OSCAR SERIES','Medical Imaging / C-ARM / ZEN SERIES','Medical Imaging / C-ARM / 과거 및 기타','Medical Imaging / MAMMO / HESTIA','Medical Imaging / MAMMO / DMX/MX SERIES','Medical Imaging / MAMMO / 과거 및 기타','Medical Imaging / ENT','Dental Imaging / GT SERIES','Dental Imaging / PAPAYA SERIES','Dental Imaging / CR SCANNER','Dental Imaging / INTRAORAL X-RAY','Dental Imaging / INTRAORAL SENSOR','Dental Imaging / 과거 및 기타','Veterinary Imaging / VETERA SERIES','기타 제품 및 서비스'];
 function officialModelGroup(r){const p=reportingProduct(r).toUpperCase(),s=`${r.productGroup||''} ${r.productSub||''} ${r.product||''} ${p}`.toUpperCase(),area=businessSegment(r);if(area==='VET'&&/VETERA/.test(p))return officialModelGroupOrder[14];if(/BELLIGER/.test(s))return officialModelGroupOrder[0];if(/OSCAR/.test(s))return officialModelGroupOrder[1];if(/ZEN[- ]?2090|ZEN SERIES/.test(s))return officialModelGroupOrder[2];if(/HESTIA/.test(s))return officialModelGroupOrder[4];if(/DMX[- ]?600|MX[- ]?600/.test(s))return officialModelGroupOrder[5];if(/PAPAYA.*ENT|\bENT\b/.test(s))return officialModelGroupOrder[7];if(/GT[- ]?300|GT SERIES/.test(s))return officialModelGroupOrder[8];if(/PAPAYA/.test(s))return officialModelGroupOrder[9];if(/GEN[- ]?X.*CR|CR SCANNER/.test(s))return officialModelGroupOrder[10];if(/PORT[- ]?X|DVAS|STANDARD X[- ]?RAY|INTRAORAL X[- ]?RAY/.test(s))return officialModelGroupOrder[11];if(/GIX[- ]?1|INTRAORAL SENSOR|E2V SENSOR/.test(s))return officialModelGroupOrder[12];if(/VETERA/.test(s))return officialModelGroupOrder[14];if(area==='C-ARM')return officialModelGroupOrder[3];if(area==='MAMMO')return officialModelGroupOrder[6];if(area==='Dental')return officialModelGroupOrder[13];return officialModelGroupOrder[15]}
 function isEquipmentModel(r){const p=reportingProduct(r),s=`${r.product||''} ${p}`;if(nonModelProductNames.has(p))return false;if(revenueType(r)!=='상품매출')return false;if(p!=='MX-600 RETROFIT'&&/RETROFIT/i.test(s))return false;if(/\[|SPARE|PARTS?|OPTION|ASS(?:Y)?\b|INVERTER|INVETER|UPGRADE|수출운임|추가매출|기타매출|부품|서비스|수리|임대료|비용|기타\s*\(|에이프런|납장갑|방호판|전동테이블|디텍터|프린터/i.test(s))return false;return businessSegment(r)!=='기타'&&businessSegment(r)!=='공통·확인필요'}
 function officialModelGroups(rows){const groups=new Map;rows.forEach(r=>{const model=reportingProduct(r),group=officialModelGroup(r);if(!model||!isEquipmentModel(r)||group===officialModelGroupOrder.at(-1))return;if(!groups.has(group))groups.set(group,new Set);groups.get(group).add(model)});return officialModelGroupOrder.filter(label=>groups.has(label)).map(label=>({label,models:[...groups.get(label)].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}))}))}
@@ -2434,11 +2435,12 @@ function targetProductSegments(rows){
     const value=val(row);
     if(row.companyOtherSales||row.annualReconciliation){other+=value;continue;}
     const key=dentalOnly?reportProductGroup(row):reportBusinessSegment(row);
+    if(key==='CompanyOther'){other+=value;continue;}
     if(amounts.has(key))amounts.set(key,amounts.get(key)+value);
     else unclassified+=value;
   }
   return [...series.map(([key,label,color])=>[label,amounts.get(key),color]),
-    ['미분류 실적',unclassified,'#697586'],['별도 기타매출',other,'#95a3b5']].filter(([,value])=>value);
+    ['미분류 실적',unclassified,'#697586'],['기타매출',other,'#95a3b5']].filter(([,value])=>value);
 }
 function annualSingleBar(sm,planned,period,isAnnual=true){
   const total=sm.sales,max=Math.max(planned,total,1),pct=v=>Math.max(0,v)/max*100,unit=amountUnit();
@@ -3429,8 +3431,16 @@ function showYoyBridgeDetail(index){
 const yoyBridgeAdjust=new Set(['보고서 조정액','12월 추정 차액','신사업 12월 추정']);
 let yoyBridgeView={period:'cum',by:null};
 function yoyBridgeKey(row,by){
-  if(by==='product'){const g=reportProductGroup(row);return !g||isOtherLabel(g)||yoyBridgeAdjust.has(g)?'기타':g}
+  if(by==='product'){const g=reportProductGroup(row);if(row.companyOtherSales||row.annualReconciliation||!g||isOtherLabel(g)||yoyBridgeAdjust.has(g))return '기타';return yoyBridgeSeriesName(officialModelGroup(row))}
   const name=overviewCorporation(row);return isOtherLabel(name)?'기타':parentCorporation(name);
+}
+// 모델 시리즈: 홈페이지 분류(OSCAR·ZEN·HESTIA·PAPAYA 등)를 짧은 이름으로 씁니다.
+function yoyBridgeSeriesName(group){
+  const parts=String(group||'').split(' / '),area=(parts[1]||'').replace(/ SERIES$/,''),last=(parts[2]||parts[1]||'').replace(/ SERIES$/,'');
+  if(!parts[1])return '기타';
+  if(last==='과거 및 기타')return area+' 기타';
+  if(parts[0]==='Dental Imaging'&&area==='과거 및 기타')return 'Dental 기타';
+  return ({'CR SCANNER':'CR 스캐너','INTRAORAL X-RAY':'구내 X-ray','INTRAORAL SENSOR':'구내 센서'})[last]||last;
 }
 function yoyBridgeSection(number){
   const point=executiveTargetPeriod();
@@ -3477,7 +3487,7 @@ function yoyBridgeSection(number){
     return `<div class="ybs-block ${cls}"><div class="ybs-head"><h3>${title}</h3><b>${arr.length?fmt(tot):'없음'}</b></div>${arr.map((x,i)=>`<div class="ybs-row" role="button" tabindex="0" onclick="showYoyBridgeDetail(${steps.indexOf(x)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showYoyBridgeDetail(${steps.indexOf(x)})}"><span class="ybs-rank">${i+1}</span><span class="ybs-name">${esc(x.name)}</span><span class="ybs-bar"><i style="width:${(Math.abs(x.d)/max*100).toFixed(1)}%"></i></span><b>${fmt(x.d)}</b><small>${pctText(pct(x.cur,x.pre))}</small></div>`).join('')}</div>`};
   const side=`<aside class="ybs" aria-label="증감 요약">${sideList('늘어난 곳',steps.filter(x=>x.d>0).sort((a,b)=>(a.name==='기타')-(b.name==='기타')||b.d-a.d),'up')}${sideList('줄어든 곳',steps.filter(x=>x.d<0).sort((a,b)=>(a.name==='기타')-(b.name==='기타')||a.d-b.d),'down')}</aside>`;
   const seg=(key,val,label,on)=>`<button type="button" class="${on?'on':''}" aria-pressed="${on}" onclick="setYoyBridge('${key}','${val}')">${label}</button>`;
-  const toggles=`<div class="yb-tabs" role="group" aria-label="구분 기준">${seg('by','corp','법인별',by==='corp')}${seg('by','product','제품군별',by==='product')}</div>`
+  const toggles=`<div class="yb-tabs" role="group" aria-label="구분 기준">${seg('by','corp','법인별',by==='corp')}${seg('by','product','모델 시리즈별',by==='product')}</div>`
     +(point.same?'':`<div class="yb-tabs" role="group" aria-label="기간">${seg('period','cum','누계',period==='cum')}${seg('period','month',point.multiple?'선택월':'당월',period==='month')}</div>`);
   return `<section id="yoyBridge" class="dashboard-section"><div class="dashboard-section-title"><div><span>${String(number).padStart(2,'0')}</span><h2>전년 대비 증감 원인</h2></div><p>전년 같은 기간보다 늘거나 줄어든 매출이 어디에서 왔는지 보여 줍니다.</p></div><div class="yb-card"><div class="yb-head"><p class="yb-headline">${headline}</p><div class="yb-controls">${toggles}</div></div><div class="yb-split"><div class="yb-main">${vchart}<div class="yb-chart" role="img" aria-label="전년 대비 증감 워터폴 차트">${totalRow(`${point.year-1}년`,preTotal,'prev')}${rows}${totalRow(`${point.year}년`,curTotal,'curr')}</div></div>${side}</div><p class="yb-note"><span class="yb-k"><span class="yb-key up"></span>증가</span><span class="yb-k"><span class="yb-key down"></span>감소</span><span>· 단위 ${unit} · 막대를 누르면 세부 내역${broken?' · ≈ 표시는 막대 앞부분 생략':''}</span></p></div></section>`;
 }
@@ -3969,7 +3979,7 @@ function showHistoryBucket(first,last){
 }
 // Historical · 제품군 선택: 팝업에서 사업군 → 제품군 → 모델 순으로 펼쳐 봅니다.
 function productDrillTable(rows,prior){
-  const segName=row=>row.companyOtherSales||row.annualReconciliation?'기타매출':reportBusinessSegment(row);
+  const segName=row=>{const k=row.companyOtherSales||row.annualReconciliation?'CompanyOther':reportBusinessSegment(row);return k==='CompanyOther'?'기타매출':k};
   const groupName=row=>{const g=reportProductGroup(row);return g&&g!=='미확인'?g:'기타'};
   const modelName=row=>isEquipmentModel(row)?reportingProduct(row):'부품·옵션·서비스 등';
   const path=row=>{const seg=segName(row);return seg==='기타매출'?[seg]:[seg,groupName(row),modelName(row)]};
@@ -4363,7 +4373,8 @@ window.SALES_APP_MANUAL = [
       "월을 ‘1~11월’처럼 전체로 두면 두 번째 카드는 가장 최근 달(최근월)을 보여 줍니다.",
       "사업군별·법인별 달성 현황에서 막대나 숫자를 누르면 그 기간의 구성을 팝업으로 볼 수 있습니다.",
       "‘연간실적’ 왼쪽 아래 작은 카드 세 개는 월평균 실적, 남은 달에 필요한 실적(연간 목표까지), 지금 속도로 갔을 때의 연말 예상입니다. 이미 끝난 해를 고르면 연간 달성률과 부족액이 나옵니다.",
-      "목표달성현황 아래쪽 ‘전년 대비 증감 원인’은 전년 같은 기간보다 늘거나 줄어든 매출이 어느 법인·제품군에서 왔는지 막대(워터폴)로 보여 줍니다. ‘법인별·제품군별’, ‘누계·당월’로 바꿔 볼 수 있고, 막대를 누르면 그 항목의 증감을 하위 법인·제품군·모델별로 나눠 보여 줍니다.",
+      "목표달성현황 아래쪽 ‘전년 대비 증감 원인’은 전년 같은 기간보다 늘거나 줄어든 매출이 어느 법인·모델 시리즈에서 왔는지 막대(워터폴)로 보여 줍니다. ‘법인별·모델 시리즈별’, ‘누계·당월’로 바꿔 볼 수 있습니다. 모델 시리즈는 C-ARM·MAMMO·Dental 모두 같은 깊이(OSCAR·ZEN·HESTIA·PAPAYA 등)로 나눕니다. 막대를 누르면 그 항목의 증감을 하위 법인·제품군·모델별로 나눠 보여 줍니다.",
+      "Dental 실적은 목표와 같은 기준으로 ENT와 보고서 조정액을 빼고 집계합니다. ENT는 따로 표시하고, 보고서 조정액은 기타매출에 넣습니다.",
       "‘제품군 선택’의 목표달성현황 카드(C-ARM·MAMMO·Dental·VET)는 ‘모델별 실적 기여’를 먼저 보여 줍니다. 모델을 누르면 그 모델의 국내·글로벌 비중과 어느 법인이 팔았는지가 펼쳐집니다.",
       "오른쪽 월별 그래프는 아래 목표·실적·달성률 표와 칸이 맞춰져 있습니다. 진한 파랑 막대는 목표 달성, 연한 파랑은 미달이며, 막대를 누르면 그 달의 당월·누계 상세가 열립니다.",
       "제품군 기준에서 1월부터 이어진 기간(예: 1~11월)을 고르면 ‘당월’과 ‘누계’가 같아져 누계 한 줄만 보입니다. 특정 달 하나를 고르면 당월과 누계가 함께 나옵니다."
