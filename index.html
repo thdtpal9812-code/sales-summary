@@ -1086,7 +1086,7 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
 @media(max-width:760px){html body nav.tabs{flex-wrap:wrap!important;gap:6px!important;padding:8px 12px!important}html body nav.tabs .main-report-tab{min-width:0!important;flex:1 1 calc(50% - 6px);height:40px!important;padding:0 4px!important;font-size:14px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media(min-width:861px){html body .fbar .period-controls>.year-groups,html body .fbar .period-controls>#monthGroup,html body .fbar .period-controls>#customPeriodGroup{width:auto!important;min-width:max-content!important;flex:none!important}}
 @media(min-width:641px) and (max-width:1000px){html body nav.tabs .main-report-tab{min-width:0!important;flex:1 1 0;padding:0 8px!important;white-space:nowrap}}
-@media(max-width:360px){html body nav.tabs .main-report-tab{font-size:12.5px!important}}
+@media(min-width:641px) and (max-width:960px){#meetingView .mv-toolbar::after{content:"";order:8;flex-basis:100%;height:0}#meetingView .mv-toolbar .mv-fx{order:9}}@media(min-width:1001px){html body .topbar .top-actions>#dataStatus{flex:1 1 120px;min-width:0;text-align:right;line-height:1.35;word-break:keep-all;overflow-wrap:normal}}@media(max-width:360px){html body nav.tabs .main-report-tab{font-size:12.5px!important}}
 .fx-missing-warn{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;border:1.5px solid #b42318;background:#fef3f2;color:#b42318;font-size:12.5px;font-weight:700;white-space:nowrap}
 @media(max-width:720px){.fx-missing-warn{white-space:normal;height:auto;padding:6px 10px}}
 </style>
@@ -4171,7 +4171,7 @@ window.SALES_APP_MANUAL = [
     "탭 줄의 ‘실적회의 보기’를 누르면 월간 실적회의 자료와 같은 순서와 숫자로 한 장에 보여 줍니다.",
     [
       "맨 위 한 줄 요약 → 당월·누계 목표 대비 실적 → 3년 월별 추이 → 전사·영업·국내·글로벌·TS+기타 실적표 → 판매주체별 현지통화 표 순서입니다.",
-      "위쪽 목록에서 월을 바꿀 수 있고, ‘인쇄 · PDF 저장’으로 회의 자료처럼 출력할 수 있습니다. 다 보면 ‘← 기존 화면으로 돌아가기’를 누릅니다.",
+      "위쪽 목록에서 월을 바꿀 수 있고, ‘인쇄 / PDF로 저장’으로 회의 자료처럼 출력할 수 있습니다. 다 보면 ‘← 기존 화면으로 돌아가기’를 누릅니다.",
       "올해 금액은 사업계획환율 기준이고, ‘달성률(실제환율)’ 열만 실적환율로 계산합니다. 전년 값은 당시 원장 원화 금액입니다.",
       "메디컬은 C-arm·Mammo, 덴탈은 Dental·VET(VET C-arm은 메디컬)입니다. 신사업 목표는 메디컬 69% · 덴탈 31%로 나눠 넣습니다.",
       "GJ(￥)는 GJ·MORITA·GC를 합친 금액입니다."
@@ -5980,7 +5980,7 @@ body.meeting-open{overflow:hidden}
     if(!last){alert(year+'년 실적이 없습니다.');return;}
     if(chosen===null||chosen>last)chosen=last;
     const options=Array.from({length:last},(_,i)=>i+1).reverse().map(mm=>`<option value="${mm}"${mm===chosen?' selected':''}>${year}년 ${mm}월</option>`).join('');
-    view.innerHTML=`<div class="mv-toolbar"><b>실적회의 보기</b><select id="meetingMonthSelect" aria-label="보고 월">${options}</select><span class="mv-fx">사업계획환율 기준 · 실제환율 달성률 별도</span><span class="sp"></span><button type="button" class="primary" id="meetingPrint">인쇄 · PDF 저장</button><button type="button" id="meetingClose" class="back">← 기존 화면으로 돌아가기</button></div>${render(year,chosen)}`;
+    view.innerHTML=`<div class="mv-toolbar"><b>실적회의 보기</b><select id="meetingMonthSelect" aria-label="보고 월">${options}</select><span class="mv-fx">사업계획환율 기준 · 실제환율 달성률 별도</span><span class="sp"></span><button type="button" class="primary" id="meetingPrint">인쇄 / PDF로 저장</button><button type="button" id="meetingClose" class="back">← 기존 화면으로 돌아가기</button></div>${render(year,chosen)}`;
     view.hidden=false;document.body.classList.add('meeting-open');view.scrollTop=0;
     view.querySelector('#meetingMonthSelect').onchange=e=>{chosen=Number(e.target.value);open()};
     view.querySelector('#meetingPrint').onclick=()=>window.print();
