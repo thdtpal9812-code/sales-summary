@@ -4715,6 +4715,8 @@ window.SALES_APP_MANUAL = [
       const context=previousYearComparison
         ?{query:{years:previousYearComparison,operation:'year_drivers',entities:['ALL']}}
         :previousQuery?{question:previousQuestion,query:previousQuery}:{};
+      // 되물은 뒤 연도까지 적은 긴 질문이 오면 되물음에 대한 답이 아니라 새 질문으로 봅니다.
+      if(pendingClarification&&(/20\d{2}\s*년/.test(question)||question.length>20))pendingClarification=null;
       if(pendingClarification)context.pendingClarification=pendingClarification;
       // 되물음에 "한달실적이요"처럼 짧게 답하면 원래 질문(월·진척률 등)과 합쳐서 해석합니다.
       const askedText=pendingClarification?.question?pendingClarification.question+' '+question:question;
@@ -4734,6 +4736,9 @@ window.SALES_APP_MANUAL = [
       if(index>0&&!step.intent)step.intent=primary.intent;
       const query=compareModels(step);
       const inheritable=['years','months','entities','countries','customers','models','groups','dimension','operation','goal','lastYear','byQuantity','top'];
+      // 연도까지 적은 완결된 새 질문은 앞 질문의 법인·국가·모델 조건을 이어받지 않습니다("2026년 10월까지 남은 목표"가 앞의 GAI를 물려받던 문제).
+      if(Array.isArray(query.inherit)&&/20\d{2}\s*년/.test(question)&&question.length>12&&!/^(?:그럼|그리고|그건|그거|거기|여기|이어서|같은|동일|그\s)|같은\s*(?:법인|조건|대상|기간)|(?:그|이)\s*법인/.test(question))
+        query.inherit=query.inherit.filter(field=>!['entities','countries','customers','models','groups'].includes(field));
       for(const field of inheritable){
         if(Array.isArray(query.inherit)&&query.inherit.includes(field)&&context.query?.[field]!==undefined)
           query[field]=context.query[field];
