@@ -1119,10 +1119,31 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
 #yoyBridge .yb-tabs button{border:0;background:transparent;border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:600;color:#64748b;cursor:pointer}
 #yoyBridge .yb-tabs button.on{background:#fff;color:#18448e;box-shadow:0 1px 3px rgba(16,36,80,.15)}
 #yoyBridge .yb-chart{display:grid;gap:4px}
-#yoyBridge .yb-chart{max-width:820px}#yoyBridge .yb-row{display:grid;grid-template-columns:120px minmax(0,1fr) 112px;align-items:center;gap:12px;min-height:30px;border-radius:6px;padding:0 6px}
+#yoyBridge .ybv{--gap:10px;padding:6px 4px 0}
+#yoyBridge .ybv-plot{position:relative;height:250px;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:var(--gap);border-bottom:1.5px solid #cbd5e1;margin-top:18px}
+#yoyBridge .ybv-grid{position:absolute;left:0;right:0;border-top:1px dashed #edf1f6;pointer-events:none}
+#yoyBridge .ybv-col{position:relative;height:100%;border-radius:6px}
+#yoyBridge .ybv-col:hover{background:#f5f8fc}
+#yoyBridge .ybv-col i{position:absolute;left:18%;right:18%;border-radius:4px 4px 2px 2px}
+#yoyBridge .ybv-col.up i{background:linear-gradient(180deg,#3d9a6a,#2a7f53)}
+#yoyBridge .ybv-col.down i{background:linear-gradient(180deg,#dd5a63,#c0353f)}
+#yoyBridge .ybv-col.total.prev i{background:#b9c8e2}
+#yoyBridge .ybv-col.total.curr i{background:linear-gradient(180deg,#2556a6,#18448e)}
+#yoyBridge .ybv-col em{position:absolute;left:-6px;right:-6px;text-align:center;font-style:normal;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#yoyBridge .ybv-col em b.p{color:#1f7a4d}#yoyBridge .ybv-col em b.n{color:#c0353f}#yoyBridge .ybv-tv{color:#0f172a;font-size:13.5px}
+#yoyBridge .ybv-link{position:absolute;left:82%;width:calc(36% + var(--gap));border-top:1.5px dotted #94a3b8;pointer-events:none}
+#yoyBridge .ybv-break{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);background:#fff;color:#64748b;font-size:13px;font-weight:700;line-height:1;padding:0 2px}
+#yoyBridge .ybv-axis{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:var(--gap);margin-top:8px}
+#yoyBridge .ybv-name{text-align:center;display:flex;flex-direction:column;gap:2px;align-items:center}
+#yoyBridge .ybv-name span{font-size:12.5px;font-weight:600;color:#334155;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+#yoyBridge .ybv-name.total span{font-weight:800;color:#0f172a}
+#yoyBridge .ybv-name small{font-size:11px;color:#64748b;font-variant-numeric:tabular-nums}
+#yoyBridge .yb-chart{display:none!important}
+@media(max-width:640px){#yoyBridge .ybv{display:none}#yoyBridge .yb-chart{display:grid!important}}
+#yoyBridge .yb-row{display:grid;grid-template-columns:120px minmax(0,1fr) 112px;align-items:center;gap:12px;min-height:30px;border-radius:6px;padding:0 6px}
 #yoyBridge .yb-row:not(.yb-total):hover{background:#f5f8fc}
 #yoyBridge .yb-name{font-size:13px;font-weight:600;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#yoyBridge .yb-track{position:relative;height:16px;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#edf1f6 calc(25% - 1px) 25%)}
+#yoyBridge .yb-track{position:relative;height:20px;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#edf1f6 calc(25% - 1px) 25%)}
 #yoyBridge .yb-track i{position:absolute;top:2px;bottom:2px;border-radius:3px}
 #yoyBridge .yb-row.up i{background:linear-gradient(180deg,#3d9a6a,#2a7f53)}
 #yoyBridge .yb-row.down i{background:linear-gradient(180deg,#dd5a63,#c0353f)}
@@ -3321,6 +3342,13 @@ function yoyBridgeSection(number){
   const totalRow=(label,v,cls)=>`<div class="yb-row yb-total ${cls}"><span class="yb-name">${label}</span><span class="yb-track">${broken}<i style="left:0;width:${pos(v)}%"></i></span><span class="yb-val"><b>${eok(v)}</b></span></div>`;
   const rows=steps.map(x=>{const a=Math.min(x.from,x.to),b=Math.max(x.from,x.to),up=x.d>=0;const share=delta!==0?x.d/Math.abs(delta)*100:null;
     return `<div class="yb-row ${up?'up':'down'}" title="${esc(x.members?x.name+' ('+x.members+')':x.name)} · 전년 ${eok(x.pre)} → 올해 ${eok(x.cur)} ${unit}"><span class="yb-name">${esc(x.name)}</span><span class="yb-track"><i style="left:${pos(a)}%;width:${Math.max(.4,pos(b)-pos(a)).toFixed(2)}%"></i></span><span class="yb-val"><b>${fmt(x.d)}</b><small>${pctText(pct(x.cur,x.pre))}</small></span></div>`}).join('');
+  const vcols=[{name:`${point.year-1}년`,total:true,cls:'prev',a:lo,b:preTotal,v:preTotal},...steps.map(x=>({name:x.name,members:x.members,a:Math.min(x.from,x.to),b:Math.max(x.from,x.to),d:x.d,to:x.to,pre:x.pre,cur:x.cur})),{name:`${point.year}년`,total:true,cls:'curr',a:lo,b:curTotal,v:curTotal}];
+  const links=[preTotal,...steps.map(x=>x.to)];
+  const vchart=`<div class="ybv" role="img" aria-label="전년 대비 증감 워터폴 차트" style="--n:${vcols.length}"><div class="ybv-plot">${[0,1,2,3].map(i=>`<span class="ybv-grid" style="bottom:${(i*25+12.5).toFixed(1)}%"></span>`).join('')}${vcols.map((c,i)=>{const bottom=pos(c.a),h=Math.max(.6,pos(c.b)-pos(c.a));
+    const tip=c.total?`${c.name} ${eok(c.v)} ${unit}`:`${c.members?c.name+' ('+c.members+')':c.name} · 전년 ${eok(c.pre)} → 올해 ${eok(c.cur)} ${unit}`;
+    const label=c.total?`<b class="ybv-tv">${eok(c.v)}</b>`:`<b class="${c.d>=0?'p':'n'}">${fmt(c.d)}</b>`;
+    const link=i<vcols.length-1?`<s class="ybv-link" style="bottom:${pos(links[i])}%"></s>`:'';
+    return `<div class="ybv-col ${c.total?'total '+c.cls:c.d>=0?'up':'down'}" title="${esc(tip)}"><i style="bottom:${bottom}%;height:${h.toFixed(2)}%"></i><em style="bottom:calc(${pos(c.b)}% + 4px)">${label}</em>${link}${c.total&&lo>0?'<span class="ybv-break">≈</span>':''}</div>`}).join('')}</div><div class="ybv-axis">${vcols.map(c=>`<div class="ybv-name${c.total?' total':''}"><span>${esc(c.name)}</span>${c.total?'':`<small>${pctText(pct(c.cur,c.pre))}</small>`}</div>`).join('')}</div></div>`;
   const ups=steps.filter(x=>x.d>0).sort((a,b)=>b.d-a.d).slice(0,3),downs=steps.filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,3);
   const list=arr=>arr.map(x=>`<b>${esc(x.name)}</b> ${fmt(x.d)}`).join(', ');
   const headline=`${periodLabel} 매출 <b>${eok(curTotal)}</b> ${unit} · 전년 같은 기간(${eok(preTotal)}) 대비 <b class="${delta>=0?'yb-pos':'yb-neg'}">${fmt(delta)} ${unit} (${pctText(pct(curTotal,preTotal))})</b>.`
@@ -3328,7 +3356,7 @@ function yoyBridgeSection(number){
   const seg=(key,val,label,on)=>`<button type="button" class="${on?'on':''}" aria-pressed="${on}" onclick="setYoyBridge('${key}','${val}')">${label}</button>`;
   const toggles=`<div class="yb-tabs" role="group" aria-label="구분 기준">${seg('by','corp','법인별',by==='corp')}${seg('by','product','제품군별',by==='product')}</div>`
     +(point.same?'':`<div class="yb-tabs" role="group" aria-label="기간">${seg('period','cum','누계',period==='cum')}${seg('period','month',point.multiple?'선택월':'당월',period==='month')}</div>`);
-  return `<section id="yoyBridge" class="dashboard-section"><div class="dashboard-section-title"><div><span>${String(number).padStart(2,'0')}</span><h2>전년 대비 증감 원인</h2></div><p>전년 같은 기간보다 늘거나 줄어든 매출이 어디에서 왔는지 보여 줍니다.</p></div><div class="yb-card"><div class="yb-head"><p class="yb-headline">${headline}</p><div class="yb-controls">${toggles}</div></div><div class="yb-chart" role="img" aria-label="전년 대비 증감 워터폴 차트">${totalRow(`${point.year-1}년`,preTotal,'prev')}${rows}${totalRow(`${point.year}년`,curTotal,'curr')}</div><p class="yb-note"><span class="yb-k"><span class="yb-key up"></span>증가</span><span class="yb-k"><span class="yb-key down"></span>감소</span><span>· 단위 ${unit} · 막대 위에 마우스를 올리면 전년·올해 금액${broken?' · ≈ 표시는 막대 앞부분 생략':''}</span></p></div></section>`;
+  return `<section id="yoyBridge" class="dashboard-section"><div class="dashboard-section-title"><div><span>${String(number).padStart(2,'0')}</span><h2>전년 대비 증감 원인</h2></div><p>전년 같은 기간보다 늘거나 줄어든 매출이 어디에서 왔는지 보여 줍니다.</p></div><div class="yb-card"><div class="yb-head"><p class="yb-headline">${headline}</p><div class="yb-controls">${toggles}</div></div>${vchart}<div class="yb-chart" role="img" aria-label="전년 대비 증감 워터폴 차트">${totalRow(`${point.year-1}년`,preTotal,'prev')}${rows}${totalRow(`${point.year}년`,curTotal,'curr')}</div><p class="yb-note"><span class="yb-k"><span class="yb-key up"></span>증가</span><span class="yb-k"><span class="yb-key down"></span>감소</span><span>· 단위 ${unit} · 막대 위에 마우스를 올리면 전년·올해 금액${broken?' · ≈ 표시는 막대 앞부분 생략':''}</span></p></div></section>`;
 }
 function setYoyBridge(key,value){yoyBridgeView[key]=value;const el=document.getElementById('yoyBridge');if(!el)return;const num=el.querySelector('.dashboard-section-title span')?.textContent||'03';el.outerHTML=yoyBridgeSection(+num)}
 function targetCorpDashboard(){const annual=annualProgressContext();return`<section id="companyOverview" class="dashboard-section"><div class="dashboard-section-title"><div><span>01</span><h2>목표 대비 달성 현황</h2></div><p>연간 목표 대비 누계 실적과 월별 실적을 확인합니다.</p></div><div class="corp-overview-click" role="button" tabindex="0" title="구성 보기" onclick="showChartPeriodCorporations('cum',true)" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();showChartPeriodCorporations('cum',true)}">${panel('연간',summary(withAnnualDart(annual.rows,row=>row.year===annual.year&&row.month<=annual.monthNo)),'cum',annual)}</div></section><section id="targetContribution" class="dashboard-section"><div class="dashboard-section-title"><div><span>02</span><h2>사업군 및 법인별 달성 현황</h2></div><p>사업군별 목표 달성률과 법인별 실적을 확인합니다.</p></div>${targetContributionPeriods(targetProgressSection)}</section>${yoyBridgeSection(3)}`}
