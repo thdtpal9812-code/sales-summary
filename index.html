@@ -1109,6 +1109,7 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
 @media(max-width:640px){.manual-cta{font-size:14px;padding:5px 13px 5px 6px}}
 @media print{.manual-cta{display:none}}
 </style>
+<style id="hide-favorites-style">html body #favoriteButton{display:none!important}</style>
 <style id="history-bar-label-style">
 .hc-val{display:none}.ga-hchart .hc-val{display:block;flex:none;font-style:normal;font-size:13.5px;font-weight:700;color:#353c45;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1;padding-bottom:5px;text-align:center}.ga-hchart .history-column>strong{display:none}html body .ga-hchart .history-column{grid-template-rows:200px}html body .ga-hchart{padding-top:26px}.ga-hchart .history-column-plot,.ga-hchart .history-column-positive{overflow:visible}
 </style>
@@ -4252,11 +4253,11 @@ window.SALES_APP_MANUAL = [
     [
       "‘법인선택’은 GK·GAI·GEG처럼 판매 법인 단위로, ‘제품군 선택’은 C-arm·Mammo·Dental·VET처럼 제품군 단위로 목표와 실적을 보여 줍니다.",
       "위쪽 탭 네 개로 화면을 바꿉니다. 목표달성현황(목표 대비 실적), Historical Data(과거 추이), 레포트 보기(월간 보고서), 실적회의 보기(회의 자료 양식)입니다.",
-      "오른쪽 위에는 ‘ⓘ 데이터 출처’, ‘☆ 화면 저장·공유’, ‘집계 내려받기’, ‘매출원장 불러오기’와 ⋮ 메뉴(기준정보 관리 · 기타매출 입력)가 있습니다. 이 매뉴얼은 제목 ‘매출보고’ 옆 ‘? 사용 매뉴얼’로 언제든 다시 열 수 있습니다.",
-      "왼쪽 위 ‘매출보고’를 누르면 언제든 첫 화면(전사 기준)으로 돌아갑니다. 휴대폰에서는 데이터 출처·화면 저장·집계 내려받기·원장 불러오기가 ⋮ 메뉴 안에 있습니다."
+      "오른쪽 위에는 ‘ⓘ 데이터 출처’, ‘집계 내려받기’, ‘매출원장 불러오기’와 ⋮ 메뉴(기준정보 관리 · 기타매출 입력)가 있습니다. 이 매뉴얼은 제목 ‘매출보고’ 옆 ‘? 사용 매뉴얼’로 언제든 다시 열 수 있습니다.",
+      "왼쪽 위 ‘매출보고’를 누르면 언제든 첫 화면(전사 기준)으로 돌아갑니다. 휴대폰에서는 데이터 출처·집계 내려받기·원장 불러오기가 ⋮ 메뉴 안에 있습니다."
     ],
     "시작하기",
-    "자주 보는 화면은 ‘☆ 화면 저장·공유’로 저장해 두면 다음부터 한 번에 열 수 있습니다."
+    "설명이 필요하면 제목 옆 ‘? 사용 매뉴얼’을 언제든 다시 열면 됩니다."
   ],
   [
     "first_use",
@@ -4419,18 +4420,6 @@ window.SALES_APP_MANUAL = [
       "팀 공유 업로드로 올린 원장이 있으면 그 구간은 업로드한 원장이 우선하고, 목록에도 함께 표시됩니다."
     ],
     "숫자 기준"
-  ],
-  [
-    "favorites",
-    "화면 저장·공유",
-    "지금 보는 화면 조건을 저장하거나 링크로 다른 사람에게 보낼 수 있습니다.",
-    [
-      "오른쪽 위 ‘☆ 화면 저장·공유’를 누르고 이름(예: 글로벌 덴탈 월간)을 적어 ‘즐겨찾기 저장’을 누르면, 다음부터 목록의 ‘열기’로 같은 화면을 바로 엽니다.",
-      "저장되는 조건은 기간, 법인·제품군 선택, 법인/제품군 기준, 환율 기준, 실적회의 보기 여부입니다.",
-      "‘이 화면 링크 복사’로 만든 링크를 열면 받는 사람도 같은 조건의 화면을 봅니다.",
-      "저장한 목록은 지금 쓰는 브라우저에만 남습니다. 다른 PC에서는 링크로 옮기세요."
-    ],
-    "데이터 관리"
   ],
   [
     "ledger",
@@ -5311,8 +5300,8 @@ window.fxBasisInfo=function(){
     const button=wrap.firstElementChild,list=wrap.lastElementChild;
     const items=[...document.querySelectorAll('nav.tabs .utility-tab'),document.querySelector('#assistantActions .assistant-manual-link')].filter(Boolean);
     items.forEach(item=>{item.setAttribute('role','menuitem');list.append(item);item.addEventListener('click',()=>{list.hidden=true;button.setAttribute('aria-expanded','false')})});
-    // 휴대폰에서는 위쪽 버튼(데이터 출처·화면 저장·집계 내려받기·원장 불러오기)을 이 메뉴 안에서 엽니다.
-    [['dataSourceButton','ⓘ 데이터 출처'],['favoriteButton','☆ 화면 저장·공유'],['exportLedger','집계 내려받기'],['uploadOpen','매출원장 불러오기']].reverse().forEach(([id,text])=>{
+    // 휴대폰에서는 위쪽 버튼(데이터 출처·집계 내려받기·원장 불러오기)을 이 메뉴 안에서 엽니다.
+    [['dataSourceButton','ⓘ 데이터 출처'],['exportLedger','집계 내려받기'],['uploadOpen','매출원장 불러오기']].reverse().forEach(([id,text])=>{
       const proxy=document.createElement('button');proxy.type='button';proxy.className='mobile-proxy';proxy.setAttribute('role','menuitem');proxy.textContent=text;
       proxy.addEventListener('click',()=>{list.hidden=true;button.setAttribute('aria-expanded','false');setTimeout(()=>document.getElementById(id)?.click(),0)});
       list.prepend(proxy);
