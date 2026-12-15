@@ -3620,18 +3620,19 @@ function headlineActualBreakdown(rows,countryRows,total,cumulative,prior,country
   return monthSection+insightList('법인별 실적',groupedMetrics(rows,reportingCorp),total,Infinity,!dentalSalesScope(rows),priorAmounts(prior,reportingCorp),comparison)+countrySection
     +insightList('제품군별 실적',overviewMetrics(rows,overviewProductGroup),total,Infinity,!dentalSalesScope(rows),priorAmounts(prior,overviewProductGroup),comparison);
 }
-function showCorpPerformance(rows, goals, caption, showGoals=state.reportMode==='target', breakdown, countryRows=rows,priorRows=null,comparisonOnly=false,goalOverride) {
+function showCorpPerformance(rows, goals, caption, showGoals=state.reportMode==='target', breakdown, countryRows=rows,priorRows=null,comparisonOnly=false,goalOverride,metricPeriod='') {
   const actual = sum(rows);
   const goal = goalOverride??sum(goals);
   const hasGoal=goalOverride!=null||goals.length>0;
   const isAll = state.filters.territories.includes('ALL');
   insightTitle.textContent = `${caption} · ${isAll?'전사':'선택 법인'} 실적 구성`;
+  const metricLabel=label=>metricPeriod?metricPeriod+' '+label:label;
   const cards = comparisonOnly
-    ? [['목표',hasGoal?eok(goal)+' '+amountUnit():'목표 미등록'],['실적',eok(actual)+' '+amountUnit()],['달성률',goal>0?(actual/goal*100).toFixed(1)+'%':'목표 미등록']]
+    ? [[metricLabel('목표'),hasGoal?eok(goal)+' '+amountUnit():'목표 미등록'],[metricLabel('실적'),eok(actual)+' '+amountUnit()],['달성률',goal>0?(actual/goal*100).toFixed(1)+'%':'목표 미등록']]
     : showGoals
-    ? [['목표',goals.length?eok(goal)+' '+amountUnit():'목표 미등록'],['실적',eok(actual)+' '+amountUnit()],
+    ? [[metricLabel('목표'),goals.length?eok(goal)+' '+amountUnit():'목표 미등록'],[metricLabel('실적'),eok(actual)+' '+amountUnit()],
        ['달성률',goal?((actual/goal)*100).toFixed(1)+'%':'목표 미등록'],['차이',goals.length?eok(actual-goal)+' '+amountUnit():'—'], ...salesQuantityCards(rows).filter(([label])=>label!=='판매수량')]
-    : [['실적',eok(actual)+' '+amountUnit()],...salesQuantityCards(rows),
+    : [[metricLabel('실적'),eok(actual)+' '+amountUnit()],...salesQuantityCards(rows),
        ['국가',fmt(new Set(countryRows.map(row=>displayCountry(row.country)).filter(country=>country&&country!=='미확인')).size)+'개'],
        ['모델',fmt(new Set(rows.map(reportingProduct)).size)+'개']];
   if(priorRows)cards.push(['전년 동일기간 대비',growthText(growthRate(actual,sum(priorRows)))]);
@@ -3659,9 +3660,9 @@ function showBusinessGoalInsight(segment,period='month'){
     const corporations=performanceTable('법인별','법인',rows,goals,overviewCorporation,compareCorporations,Infinity,[],period,prior);
     return `<section style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:14px"><section>${corporations}</section><section>${products}</section></section>`;
   };
-  showCorpPerformance(rows,goals,`${segment} 목표 달성`,true,breakdown,rows,prior);
+  const label=productView?(period==='cum'?monthRange(p.monthNo)+' 누계':p.label):'';
+  showCorpPerformance(rows,goals,`${segment} 목표 달성`,true,breakdown,rows,prior,false,undefined,label);
   if(productView){
-    const label=period==='cum'?monthRange(p.monthNo)+' 누계':p.label;
     insightTitle.textContent=`${segment} 목표·실적 상세 · ${label}`;
   }
 }
