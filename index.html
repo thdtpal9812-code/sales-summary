@@ -3576,7 +3576,7 @@ function showHeadlineActual(period) {
     showCorpPerformance(rows,[],caption,false,total=>headlineActualBreakdown(rows,countryRows,total,false,prior,countryPrior),countryRows,prior);
     return;
   }
-  const breakdown=()=>headlineGoalActualBreakdown(rows,goals,countryRows,true,prior,countryPrior,productGoals,annualGoal??undefined);
+  const breakdown=()=>headlineGoalActualBreakdown(rows,goals,countryRows,true,prior,countryPrior,productGoals,annualGoal??undefined,period==='cum'?state.reportPerspective:null);
   showCorpPerformance(rows,goals,caption,true,breakdown,countryRows,prior,true,annualGoal);
   insightSummary.innerHTML=targetMonthSummary(point.year,point.monthNo);
 }
@@ -3592,7 +3592,7 @@ function productGroupPerformance(rows,goals,prior,rateLabel=false,totalGoalOverr
   const rank=name=>name==='기타 조정'?productGroupOrder.length+1:groupRank(name);
   return performanceTable('제품군별','제품군',rows,goals,group,(a,b)=>rank(a)-rank(b),Infinity,required,null,prior,rateLabel,true,false,totalGoalOverride);
 }
-function headlineGoalActualBreakdown(rows,goals,countryRows,cumulative,prior,countryPrior,productGoals=goals,annualGoal){
+function headlineGoalActualBreakdown(rows,goals,countryRows,cumulative,prior,countryPrior,productGoals=goals,annualGoal,perspective=null){
   const monthlyOrder=(a,b)=>parseInt(a,10)-parseInt(b,10);
   const monthly=row=>row.month+'월';
   const isAllocated=row=>!row.companyOtherSales;
@@ -3600,9 +3600,15 @@ function headlineGoalActualBreakdown(rows,goals,countryRows,cumulative,prior,cou
   const monthSection=cumulative?performanceTable('월별','월',rows.filter(row=>!row.annualReconciliation),goals,monthly,monthlyOrder,Infinity,[],null,prior.filter(row=>!row.annualReconciliation)):'';
   const corporationSection=performanceTable('법인별','법인',rows.filter(isAllocated),ordinaryGoals,
     overviewCorporation,compareCorporations,Infinity,[],null,prior.filter(isAllocated));
-  return '<div class="executive-popup-pair">'+monthSection+corporationSection+'</div>'
-    +performanceTable('국가별','국가',countryRows,ordinaryGoals,row=>displayCountry(row.country),null,15,[],null,countryPrior)
-    +productGroupPerformance(rows,productGoals,prior,false,annualGoal);
+  const countrySection=performanceTable('국가별','국가',countryRows,ordinaryGoals,row=>displayCountry(row.country),null,15,[],null,countryPrior);
+  const productSection=productGroupPerformance(rows,productGoals,prior,false,annualGoal);
+  if(perspective==='corp'||perspective==='product'){
+    const productFirst=perspective==='product';
+    const primary=productFirst?productSection:corporationSection;
+    const secondary=productFirst?corporationSection:productSection;
+    return '<div class="executive-popup-pair">'+primary+monthSection+'</div>'+countrySection+secondary;
+  }
+  return '<div class="executive-popup-pair">'+monthSection+corporationSection+'</div>'+countrySection+productSection;
 }
 function headlineActualBreakdown(rows,countryRows,total,cumulative,prior,countryPrior){
   const comparison=cumulative?'전년 누계 대비':'전년 동일기간 대비';
