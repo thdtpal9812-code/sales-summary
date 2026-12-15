@@ -5335,10 +5335,10 @@ body.report-open{overflow:hidden}
   function monthChart(d){
     const W=1000,H=230,L=46,R=16,T=30,B=30,ph=H-T-B;
     const vals=[...d.cur.flatMap(b=>[b.actual,b.goal||0]),...d.prev.map(b=>b.actual)].map(v=>v/amountScale());
-    const raw=Math.max(1,...vals)*1.08,mag=Math.pow(10,Math.floor(Math.log10(raw))),max=Math.ceil(raw/mag*2)/2*mag;
+    const raw=Math.max(1,...vals)*1.04,tq=raw/4,tp=Math.pow(10,Math.floor(Math.log10(tq))),tn=tq/tp,tstep=(tn<=1?1:tn<=2?2:tn<=2.5?2.5:tn<=5?5:10)*tp,tcount=Math.ceil(raw/tstep),max=tcount*tstep;
     const y=v=>T+(max-v)/max*ph,step=(W-L-R)/d.cur.length,bw=Math.min(step*.46,64);
     let g='';
-    for(let i=0;i<=4;i++){const v=max/4*i;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e8ef"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#9da5b0">${Number(v.toFixed(1)).toLocaleString('ko-KR')}</text>`}
+    for(let i=0;i<=tcount;i++){const v=tstep*i;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e8ef"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#9da5b0">${Number(v.toFixed(1)).toLocaleString('ko-KR')}</text>`}
     const pts=d.prev.map((b,i)=>`${L+step*i+step/2},${y(b.actual/amountScale())}`).join(' ');
     d.cur.forEach((b,i)=>{
       const a=b.actual/amountScale(),goal=b.goal===null?null:b.goal/amountScale(),cx=L+step*i+step/2,hit=goal!==null&&a>=goal,est=isEstimatedMonth(d.year,b.month);
@@ -5944,10 +5944,10 @@ body.meeting-open{overflow:hidden}
     const years=[year-2,year-1,year],colors=['#b8c0cc','#1b1e21','#1f4fd1'];
     const monthly=years.map(y=>Array.from({length:12},(_,i)=>{const rows=state.rows.filter(r=>r.year===y&&r.month===i+1&&!isTS(r));return rows.length?sumA(rows,'actual'):null;}));
     for(let i=m;i<12;i++)monthly[2][i]=null;
-    const max=Math.max(1,...monthly.flat().filter(v=>v!=null))*1.08;
+    const rawMax=Math.max(1,...monthly.flat().filter(v=>v!=null))*1.04,tickStep=(()=>{const t=rawMax/4/1e8,p=10**Math.floor(Math.log10(t)),n=t/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p*1e8})(),max=Math.ceil(rawMax/tickStep)*tickStep,ticks=Array.from({length:Math.round(max/tickStep)+1},(_,i)=>i*tickStep/max);
     const W=1000,H=240,L=40,R=12,T=14,B=26,x=i=>L+(W-L-R)*(i/11),y=v=>T+(H-T-B)*(1-v/max);
     const path=arr=>arr.map((v,i)=>v==null?'':`${i&&arr[i-1]!=null?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
-    const grid=[0,.25,.5,.75,1].map(f=>`<line x1="${L}" x2="${W-R}" y1="${y(max*f)}" y2="${y(max*f)}" stroke="#eef1f5"/><text x="${L-4}" y="${y(max*f)+3}" font-size="11" text-anchor="end" fill="#8a93a0">${Math.round(max*f/1e8)}</text>`).join('');
+    const grid=ticks.map(f=>`<line x1="${L}" x2="${W-R}" y1="${y(max*f)}" y2="${y(max*f)}" stroke="#eef1f5"/><text x="${L-4}" y="${y(max*f)+3}" font-size="11" text-anchor="end" fill="#8a93a0">${Math.round(max*f/1e8)}</text>`).join('');
     const xs=Array.from({length:12},(_,i)=>`<text x="${x(i)}" y="${H-6}" font-size="12" text-anchor="middle" fill="${i+1===m?'#b42318':'#5b6573'}" font-weight="${i+1===m?700:400}">${i+1}월</text>`).join('');
     const hl=`<rect x="${x(m-1)-14}" y="${T-6}" width="28" height="${H-T-B+12}" fill="none" stroke="#c23b47" stroke-dasharray="4 3" rx="4"/>`;
     const lines=monthly.map((arr,i)=>`<path d="${path(arr)}" fill="none" stroke="${colors[i]}" stroke-width="${i===2?2.6:1.8}"/>`+arr.map((v,j)=>v==null?'':`<circle cx="${x(j)}" cy="${y(v)}" r="${i===2?3:2.2}" fill="${colors[i]}"><title>${years[i]}년 ${j+1}월 ${eok(v)}억</title></circle>`).join('')).join('');
