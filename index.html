@@ -3354,7 +3354,7 @@ function showYoyBridgeDetail(index){
   const cur=pick(state.rows.filter(ctx.period==='cum'?point.cumulative:point.selected)),pre=pick(priorExecutiveRows(ctx.period));
   const unit=amountUnit(),fmt=v=>(v>0?'+':v<0?'−':'±')+eok(Math.abs(v));
   const rate=(a,b)=>b>0?(a/b-1)*100:null,rt=r=>r===null?'—':(r>0?'+':r<0?'−':'')+Math.abs(r).toFixed(1)+'%';
-  const table=(title,getter)=>{const c=priorAmounts(cur,getter),p=priorAmounts(pre,getter);
+  const table=(title,get)=>{const getter=row=>{const n=get(row);return n==='보고서 조정액'?'기타 매출(부품·옵션 등)':n};const c=priorAmounts(cur,getter),p=priorAmounts(pre,getter);
     let list=[...new Set([...c.keys(),...p.keys()])].map(n=>({n,c:c.get(n)||0,p:p.get(n)||0})).map(x=>({...x,d:x.c-x.p})).filter(x=>Math.abs(x.c)+Math.abs(x.p)>=5e6);
     if(list.length<2)return '';
     list.sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
@@ -3370,9 +3370,10 @@ function showYoyBridgeDetail(index){
   insightBody.innerHTML=`<div class="ybd-wrap">${body||'<p class="ybd-empty">세부 구분이 하나뿐이라 위 합계가 전부입니다.</p>'}</div>`;
   insightModal.classList.add('open');insightModal.setAttribute('aria-hidden','false');
 }
+const yoyBridgeAdjust=new Set(['보고서 조정액','12월 추정 차액','신사업 12월 추정']);
 let yoyBridgeView={period:'cum',by:null};
 function yoyBridgeKey(row,by){
-  if(by==='product'){const g=reportProductGroup(row);return !g||isOtherLabel(g)?'기타':g}
+  if(by==='product'){const g=reportProductGroup(row);return !g||isOtherLabel(g)||yoyBridgeAdjust.has(g)?'기타':g}
   const name=overviewCorporation(row);return isOtherLabel(name)?'기타':parentCorporation(name);
 }
 function yoyBridgeSection(number){
@@ -3386,8 +3387,8 @@ function yoyBridgeSection(number){
   let items=[...new Set([...cur.keys(),...pre.keys()])].map(name=>({name,cur:cur.get(name)||0,pre:pre.get(name)||0})).map(x=>({...x,d:x.cur-x.pre}));
   const rest=items.filter(x=>x.name==='기타');items=items.filter(x=>x.name!=='기타').sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
   const limit=9;if(items.length>limit){rest.push(...items.slice(limit));items=items.slice(0,limit)}
-  if(rest.length){const r={name:rest.length===1&&rest[0].name==='기타'?'기타':'기타 '+rest.length+'개',members:rest.map(x=>x.name).join(', '),cur:0,pre:0,d:0};rest.forEach(x=>{r.cur+=x.cur;r.pre+=x.pre;r.d+=x.d});if(Math.abs(r.d)>0||r.cur||r.pre)items.push(r)}
-  items.sort((a,b)=>b.d-a.d);
+  if(rest.length){const r={name:'기타',members:rest.map(x=>x.name).join(', '),cur:0,pre:0,d:0};rest.forEach(x=>{r.cur+=x.cur;r.pre+=x.pre;r.d+=x.d});if(Math.abs(r.d)>0||r.cur||r.pre)items.push(r)}
+  items.sort((a,b)=>(a.name==='기타')-(b.name==='기타')||b.d-a.d);
   const periodLabel=period==='cum'?monthRange(point.monthNo)+' 누계':point.label;
   const unit=amountUnit();
   let run=preTotal;const steps=items.map(x=>{const from=run;run+=x.d;return{...x,from,to:run}});
@@ -3418,7 +3419,7 @@ function yoyBridgeSection(number){
     +`<span class="yb-more">`+(ups.length?`<br>늘어난 곳: ${list(ups)}`:'')+(downs.length?`${ups.length?' · ':'<br>'}줄어든 곳: ${list(downs)}`:'')+'</span>';
   const sideList=(title,arr,cls)=>{const tot=arr.reduce((n,x)=>n+x.d,0),max=Math.max(...arr.map(x=>Math.abs(x.d)),1);
     return `<div class="ybs-block ${cls}"><div class="ybs-head"><h3>${title}</h3><b>${arr.length?fmt(tot):'없음'}</b></div>${arr.map((x,i)=>`<div class="ybs-row" role="button" tabindex="0" onclick="showYoyBridgeDetail(${steps.indexOf(x)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showYoyBridgeDetail(${steps.indexOf(x)})}"><span class="ybs-rank">${i+1}</span><span class="ybs-name">${esc(x.name)}</span><span class="ybs-bar"><i style="width:${(Math.abs(x.d)/max*100).toFixed(1)}%"></i></span><b>${fmt(x.d)}</b><small>${pctText(pct(x.cur,x.pre))}</small></div>`).join('')}</div>`};
-  const side=`<aside class="ybs" aria-label="증감 요약">${sideList('늘어난 곳',steps.filter(x=>x.d>0).sort((a,b)=>b.d-a.d),'up')}${sideList('줄어든 곳',steps.filter(x=>x.d<0).sort((a,b)=>a.d-b.d),'down')}</aside>`;
+  const side=`<aside class="ybs" aria-label="증감 요약">${sideList('늘어난 곳',steps.filter(x=>x.d>0).sort((a,b)=>(a.name==='기타')-(b.name==='기타')||b.d-a.d),'up')}${sideList('줄어든 곳',steps.filter(x=>x.d<0).sort((a,b)=>(a.name==='기타')-(b.name==='기타')||a.d-b.d),'down')}</aside>`;
   const seg=(key,val,label,on)=>`<button type="button" class="${on?'on':''}" aria-pressed="${on}" onclick="setYoyBridge('${key}','${val}')">${label}</button>`;
   const toggles=`<div class="yb-tabs" role="group" aria-label="구분 기준">${seg('by','corp','법인별',by==='corp')}${seg('by','product','제품군별',by==='product')}</div>`
     +(point.same?'':`<div class="yb-tabs" role="group" aria-label="기간">${seg('period','cum','누계',period==='cum')}${seg('period','month',point.multiple?'선택월':'당월',period==='month')}</div>`);
