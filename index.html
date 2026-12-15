@@ -1109,6 +1109,25 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
 @media(max-width:640px){.manual-cta{font-size:14px;padding:5px 13px 5px 6px}}
 @media print{.manual-cta{display:none}}
 </style>
+<style id="pc-models-style">
+.pc-models{display:grid;gap:2px}
+.pc-models .pcm>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(40px,1fr) 52px 44px 66px;align-items:center;gap:8px;padding:6px 4px;border-radius:6px;cursor:pointer;font-size:12.5px}
+.pc-models .pcm>summary::-webkit-details-marker{display:none}
+.pc-models .pcm>summary:hover{background:#f5f8fc}
+.pc-models .pcm-name{display:flex;align-items:center;gap:6px;font-weight:600;color:#334155;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-models .pcm-caret{flex:none;width:0;height:0;border-left:5px solid #94a3b8;border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .15s}
+.pc-models .pcm[open] .pcm-caret{transform:rotate(90deg)}
+.pc-models .pcm-bar{height:8px;border-radius:999px;background:var(--c-sunken,#eef2f7);overflow:hidden}.pc-models .pcm-bar i{display:block;height:100%;border-radius:999px;background:#2556a6}
+.pc-models .pcm>summary>b{text-align:right;font-variant-numeric:tabular-nums}.pc-models .pcm>summary>small{color:var(--c-muted,#64748b);text-align:right}
+.pc-models .pcm-body{margin:2px 0 8px 14px;padding:8px 10px;border-left:2px solid #dbe4f2;background:#f8fafd;border-radius:0 8px 8px 0;display:grid;gap:5px}
+.pc-models .pcm-mg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#475569;padding-bottom:4px;border-bottom:1px dashed #e2e8f0}
+.pc-models .pcm-mg span{display:inline-flex;align-items:center;gap:5px}.pc-models .pcm-mg em{width:9px;height:9px;border-radius:2px;display:inline-block}
+.pc-models .pcm-mg em.pc-dom{background:#76a841}.pc-models .pcm-mg em.pc-glo{background:var(--c-clay,#18448e)}
+.pc-models .pcm-corp{display:grid;grid-template-columns:minmax(0,1fr) 52px 44px 66px;gap:8px;align-items:center;font-size:12px}
+.pc-models .pcm-corp>span{color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc-models .pcm-corp>b{text-align:right;font-variant-numeric:tabular-nums}.pc-models .pcm-corp>small{color:#64748b;text-align:right}
+.pc-models .pcm-more>summary{list-style:none;cursor:pointer;font-size:12px;color:#2556a6;font-weight:600;padding:6px 4px}.pc-models .pcm-more>summary::-webkit-details-marker{display:none}.pc-models .pcm-more>summary::before{content:'+ '}.pc-models .pcm-more[open]>summary::before{content:'− '}.pc-models .pcm>summary>:last-child,.pc-models .pcm-corp>:last-child{justify-self:end}.pc-models .pcm-hint{margin:6px 0 0;font-size:11.5px;color:#94a3b8}
+@media(max-width:640px){.pc-models .pcm>summary{grid-template-columns:minmax(0,1fr) 48px 40px 62px}.pc-models .pcm-corp{grid-template-columns:minmax(0,1fr) 48px 40px 62px}.pc-models .pcm-bar{display:none}}
+</style>
 <style id="hide-favorites-style">html body #favoriteButton{display:none!important}</style>
 <style id="history-bar-label-style">
 .hc-val{display:none}.ga-hchart .hc-val{display:block;flex:none;font-style:normal;font-size:13.5px;font-weight:700;color:#353c45;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1;padding-bottom:5px;text-align:center}.ga-hchart .history-column>strong{display:none}html body .ga-hchart .history-column{grid-template-rows:200px}html body .ga-hchart{padding-top:26px}.ga-hchart .history-column-plot,.ga-hchart .history-column-positive{overflow:visible}
@@ -2314,10 +2333,24 @@ function productContributionPanels(names) {
   const pct = (v,t) => t ? (v/t*100).toFixed(1)+'%' : '0.0%';
   const split = (segRows,segPrior,kind,segment,title,hidden) => {
     const total = sum(segRows);
-    const parts = [['국내',domestic,'pc-dom'],['글로벌',row=>!domestic(row),'pc-glo']].map(([name,test,cls])=>({name,cls,value:sum(segRows.filter(test)),prior:sum(segPrior.filter(test))}));
-    const bar = parts.map(x=>`<i class="${x.cls}" style="width:${total>0?Math.max(0,x.value/total*100):0}%"></i>`).join('');
-    const legend = parts.map(x=>`<span class="pc-split-item"><em class="${x.cls}"></em><span>${x.name}</span><b>${eok(x.value)}</b><small>${pct(x.value,total)}</small>${growthMarkup(x.value,x.prior)}</span>`).join('');
-    return `<div class="pc-split" data-target-detail-period="${kind}"${hidden?' hidden':''}><div class="pc-split-bar" aria-hidden="true">${bar}</div><div class="pc-split-legend">${legend}</div><details class="pc-corp-detail"><summary>법인별 상세</summary>${breakdownRows(title+' 매출의 법인별 기여',grouped(segRows,reportingCorp),'reportCorp',total,segment,priorAmounts(segPrior,reportingCorp))}</details></div>`;
+    const modelName = row => isEquipmentModel(row) ? reportingProduct(row) : '부품·옵션·서비스 등';
+    const byModel = new Map();
+    segRows.forEach(row=>{const k=modelName(row);if(!byModel.has(k))byModel.set(k,{cur:[],pre:[]});byModel.get(k).cur.push(row)});
+    segPrior.forEach(row=>{const k=modelName(row);if(!byModel.has(k))byModel.set(k,{cur:[],pre:[]});byModel.get(k).pre.push(row)});
+    const models=[...byModel].map(([name,x])=>({name,...x,v:sum(x.cur),p:sum(x.pre)})).filter(x=>Math.abs(x.v)>=5e6||Math.abs(x.p)>=5e6)
+      .sort((a,b)=>Number(a.name==='부품·옵션·서비스 등')-Number(b.name==='부품·옵션·서비스 등')||b.v-a.v);
+    const max = Math.max(...models.map(x=>x.v),1);
+    const corpRows = m => {
+      const dom=sum(m.cur.filter(domestic)),glo=m.v-dom;
+      const corps=priorAmounts(m.cur,overviewCorporation),prev=priorAmounts(m.pre,overviewCorporation);
+      const list=[...new Set([...corps.keys(),...prev.keys()])].map(n=>({n,v:corps.get(n)||0,p:prev.get(n)||0})).filter(x=>Math.abs(x.v)>=1e6||Math.abs(x.p)>=1e6).sort((a,b)=>b.v-a.v);
+      return `<div class="pcm-body"><div class="pcm-mg"><span><em class="pc-dom"></em>국내 <b>${eok(dom)}</b> <small>${pct(dom,m.v)}</small></span><span><em class="pc-glo"></em>글로벌 <b>${eok(glo)}</b> <small>${pct(glo,m.v)}</small></span></div>${list.map(x=>`<div class="pcm-corp"><span>${esc(x.n)}</span><b>${eok(x.v)}</b><small>${pct(x.v,m.v)}</small>${growthMarkup(x.v,x.p)}</div>`).join('')}</div>`;
+    };
+    const one = m=>`<details class="pcm"><summary><span class="pcm-name"><span class="pcm-caret" aria-hidden="true"></span>${esc(m.name)}</span><span class="pcm-bar"><i style="width:${Math.max(0,m.v/max*100).toFixed(1)}%"></i></span><b>${eok(m.v)}</b><small>${pct(m.v,total)}</small>${growthMarkup(m.v,m.p)}</summary>${corpRows(m)}</details>`;
+    const main = models.filter(m=>m.name!=='부품·옵션·서비스 등'), parts = models.filter(m=>m.name==='부품·옵션·서비스 등');
+    const shown = main.slice(0,8), rest = main.slice(8);
+    const rowsHtml = shown.map(one).join('')+(rest.length?`<details class="pcm-more"><summary>그 외 ${rest.length}개 모델 · ${eok(rest.reduce((n,m)=>n+m.v,0))} ${unit}</summary>${rest.map(one).join('')}</details>`:'')+parts.map(one).join('');
+    return `<div class="pc-split pc-models" data-target-detail-period="${kind}"${hidden?' hidden':''}>${rowsHtml||'<p class="product-sales-empty">해당 실적이 없습니다.</p>'}<p class="pcm-hint">모델을 누르면 국내·글로벌과 법인별 기여를 볼 수 있습니다.</p></div>`;
   };
   const figure = (caption,value,yoy) => `<span class="pc-figure"><small>${caption}</small><b>${value}</b>${yoy?`<small class="pc-yoy">전년 대비 ${yoy}</small>`:''}</span>`;
   return `<div class="pc-grid">${names.map(segment => {
@@ -2338,7 +2371,7 @@ function productContributionPanels(names) {
       <p class="pc-caption">${cumLabel} 달성률 · 누계 목표 ${cumulativeGoal?eok(cumulativeGoal)+' '+unit:'미등록'}</p>
       <div class="pc-track" data-tip="${esc(title+' '+cumLabel)}\n실적 ${eok(cumulative)} ${unit}\n${cumulativeGoal?'목표 '+eok(cumulativeGoal)+' '+unit+'\n차이 '+(cumulative-cumulativeGoal>=0?'+':'−')+eok(Math.abs(cumulative-cumulativeGoal))+' '+unit:'목표 미등록'}"><i class="${rate!==null&&rate>=100?'goal-hit':''}" style="width:${rate===null?0:Math.max(0,Math.min(rate,120))/120*100}%"></i><b class="goal-mark"></b></div>
       <div class="pc-figures">${figures}</div>
-      <div class="pc-contrib"><div class="pc-contrib-head"><span>${esc(title)} 매출의 법인별 기여</span>${toggle}</div>${split(segCum,segPriorCum,'cum',segment,title,false)}${point.same?'':split(segSelected,segPriorMonth,'month',segment,title,true)}</div>
+      <div class="pc-contrib"><div class="pc-contrib-head"><span>${esc(title)} 매출의 모델별 기여</span>${toggle}</div>${split(segCum,segPriorCum,'cum',segment,title,false)}${point.same?'':split(segSelected,segPriorMonth,'month',segment,title,true)}</div>
       <button type="button" class="pc-more" onclick="showBusinessGoalInsight('${segment}',this.closest('.pc-card').dataset.period)">목표·실적 상세 보기 ›</button>
     </section>`;
   }).join('')}</div>`;
@@ -4329,6 +4362,7 @@ window.SALES_APP_MANUAL = [
       "사업군별·법인별 달성 현황에서 막대나 숫자를 누르면 그 기간의 구성을 팝업으로 볼 수 있습니다.",
       "‘연간실적’ 왼쪽 아래 작은 카드 세 개는 월평균 실적, 남은 달에 필요한 실적(연간 목표까지), 지금 속도로 갔을 때의 연말 예상입니다. 이미 끝난 해를 고르면 연간 달성률과 부족액이 나옵니다.",
       "목표달성현황 아래쪽 ‘전년 대비 증감 원인’은 전년 같은 기간보다 늘거나 줄어든 매출이 어느 법인·제품군에서 왔는지 막대(워터폴)로 보여 줍니다. ‘법인별·제품군별’, ‘누계·당월’로 바꿔 볼 수 있고, 막대를 누르면 그 항목의 증감을 하위 법인·제품군·모델별로 나눠 보여 줍니다.",
+      "‘제품군 선택’의 목표달성현황 카드(C-ARM·Mammo·Dental·VET)는 ‘모델별 실적 기여’를 먼저 보여 줍니다. 모델을 누르면 그 모델의 국내·글로벌 비중과 어느 법인이 팔았는지가 펼쳐집니다.",
       "오른쪽 월별 그래프는 아래 목표·실적·달성률 표와 칸이 맞춰져 있습니다. 진한 파랑 막대는 목표 달성, 연한 파랑은 미달이며, 막대를 누르면 그 달의 당월·누계 상세가 열립니다.",
       "제품군 기준에서 1월부터 이어진 기간(예: 1~11월)을 고르면 ‘당월’과 ‘누계’가 같아져 누계 한 줄만 보입니다. 특정 달 하나를 고르면 당월과 누계가 함께 나옵니다."
     ],
