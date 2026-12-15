@@ -3722,6 +3722,7 @@ function renderHistoryLegend(used) {
   const items=historySeries.filter(([key,name])=>name&&used.has(key)).map(([,name,color])=>'<span><i style="background:'+color+(color==='#fff'?';box-shadow:inset 0 0 0 1px #6b7685':'')+'"></i>'+name+'</span>').join('');
   return items?'<div class="history-product-legend" aria-label="매출 구분">'+items+'</div>':"";
 }
+(()=>{const st=document.createElement('style');st.id='history-goal-table-style';st.textContent='.history-goal-table-wrap{margin-top:14px;overflow-x:auto}.history-goal-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.history-goal-table th,.history-goal-table td{padding:7px 8px;border-bottom:1px solid #e3e8ef;text-align:right;white-space:nowrap}.history-goal-table thead th{color:#5b6573;font-weight:600;background:#f6f8fb}.history-goal-table th[scope=row],.history-goal-table thead th:first-child{text-align:left;color:#33404f;font-weight:700}.history-goal-table td.hit{color:#18448e;font-weight:700}.history-goal-table td.miss{color:#b32432;font-weight:700}.history-goal-note{margin:6px 0 0;color:#5b6573;font-size:12px}';document.head.append(st)})();
 function historicalTrendPanel(period) {
   const heading=historyModes[historyView.unit][0]+' 실적 추이';
   return '<article class="report-panel history-trend-panel"><div class="report-title"><h3>'+heading+'</h3><span>'+esc(selectedPeriodLabel())+' · 단위 '+amountUnit()+'</span></div>'
@@ -3775,9 +3776,20 @@ function historyTrendColumns() {
     }).join('');
     return '<button type="button" class="history-column" onclick="showHistoryBucket('+i+','+(i+step-1)+')" aria-label="'+label+' '+eok(total)+' '+amountUnit()+' 구성 보기"><strong>'+eok(total)+'</strong>'
       +'<span class="history-column-plot" style="--positive-grid:'+(maxNeg?maxPos/across*100:100)+'%;--negative-grid:'+(maxNeg/across*100)+'%"><span class="history-column-positive">'+getSegments(true)+'</span><span class="history-column-negative">'+getSegments(false)+'</span></span>'
-      +'<span>'+label+'</span>'+(goalAt(i)===null?'':'<small>목표 '+eok(goalAt(i))+'</small>')+'</button>';
+      +'<span>'+label+'</span></button>';
   }).join('');
-  return legend+'<div class="history-chart-scroll"><div class="history-columns">'+columns+'</div></div>';
+  // 연도별일 때 목표·실적·달성률을 그래프 아래 표 하나로 보여 줍니다.
+  let goalTable='';
+  if(historyView.unit==='year'){
+    const cols=[...buckets].map(([i,bucket])=>{const actual=[...bucket.values()].reduce((acc,n)=>acc+n,0),goal=goalAt(i);return {label:historyBucketName(i),actual,goal,rate:goal?actual/goal*100:null};});
+    const last=[...buckets.keys()].pop(),lastYear=Math.floor(last/12),endMonth=end%12+1,partial=Math.floor(end/12)===lastYear&&endMonth<12;
+    goalTable='<div class="history-goal-table-wrap"><table class="history-goal-table"><thead><tr><th scope="col">구분</th>'+cols.map(c=>'<th scope="col">'+esc(c.label)+'</th>').join('')+'</tr></thead><tbody>'
+      +'<tr><th scope="row">목표</th>'+cols.map(c=>'<td>'+(c.goal?eok(c.goal):'—')+'</td>').join('')+'</tr>'
+      +'<tr><th scope="row">실적</th>'+cols.map(c=>'<td>'+eok(c.actual)+'</td>').join('')+'</tr>'
+      +'<tr><th scope="row">달성률</th>'+cols.map(c=>'<td class="'+(c.rate===null?'':c.rate>=100?'hit':'miss')+'">'+(c.rate===null?'—':c.rate.toFixed(1)+'%')+'</td>').join('')+'</tr>'
+      +'</tbody></table><p class="history-goal-note">단위 '+amountUnit()+' · 목표는 연간 사업계획 목표'+(partial?' · '+lastYear+'년 실적은 1~'+endMonth+'월 누계(달성률은 연간 목표 대비 진척률)':'')+'</p></div>';
+  }
+  return legend+'<div class="history-chart-scroll"><div class="history-columns">'+columns+'</div></div>'+goalTable;
 }
 function hideUnneededHistoricalRankings(){
   const section=document.getElementById('salesBreakdown');
