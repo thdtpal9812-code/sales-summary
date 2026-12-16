@@ -6439,11 +6439,12 @@ body.meeting-open{overflow:hidden}
 .qv-drow{display:grid;grid-template-columns:22px minmax(0,1fr) 70px 64px;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid #eef1f5;font-size:13.5px}
 .qv-drow span:first-child{color:#6b7685;font-size:12px}
 .qv-drow b{text-align:right}.qv-drow small{text-align:right;color:#6b7685}
-.qv-stack{display:grid;align-items:end;height:220px;gap:6px;margin:6px 0 4px;overflow-x:auto}
+.qv-sscroll{overflow-x:auto;padding-bottom:4px}
+.qv-stack{display:grid;align-items:end;height:220px;gap:6px;margin:6px 0 4px}
 .qv-scol{position:relative;display:flex;flex-direction:column-reverse;height:100%;justify-content:flex-start;min-width:30px}
 .qv-scol i{display:block;width:70%;margin:0 auto}
 .qv-scol em{font-style:normal;font-size:11px;font-weight:700;color:#33404f;text-align:center;margin-bottom:3px}
-.qv-saxis{display:grid;gap:6px;font-size:11.5px;color:#4d5a6b;text-align:center}
+.qv-saxis{display:grid;gap:6px;font-size:11.5px;color:#4d5a6b;text-align:center;word-break:keep-all;overflow-wrap:normal;line-height:1.3}
 @media (max-width:760px){
  .qv-kpis{grid-template-columns:1fr}.qv-kpi{border-right:0;border-bottom:1px solid #dfe6f1}.qv-kpi:last-child{border-bottom:0}
  .qv-diff{grid-template-columns:1fr}
@@ -6530,8 +6531,8 @@ body.meeting-open{overflow:hidden}
     const series=[...order,'기타'].filter(k=>gv.has(k)&&gv.get(k).some(v=>v));
     if(!series.length)return section(1,'판매량 추이','선택 기간의 판매량을 확인합니다.','<p class="hp-empty">선택한 기간에 판매량이 없습니다.</p>');
     const totals=keys.map((_,i)=>series.reduce((a,k)=>a+gv.get(k)[i],0)),max=Math.max(1,...totals)*1.1;
-    const cols=`grid-template-columns:repeat(${keys.length},minmax(30px,1fr))`;
-    const stack=`<div class="qv-stack" style="${cols}">${keys.map((key,i)=>`<div class="qv-scol" title="${esc(historyBucketName(key))} · ${qn(totals[i])}대">${series.map(k=>{const v=gv.get(k)[i];return v?`<i style="height:${(v/max*100).toFixed(2)}%;background:${colorOf(k)}" title="${esc(k)} ${qn(v)}대"></i>`:''}).join('')}<em>${totals[i]?qn(totals[i]):''}</em></div>`).join('')}</div><div class="qv-saxis" style="${cols}">${keys.map(k=>`<span>${esc(historyBucketName(k))}</span>`).join('')}</div>`;
+    const cols=`grid-template-columns:repeat(${keys.length},minmax(${keys.length>12?40:30}px,1fr));min-width:${keys.length*(keys.length>12?46:36)}px`;
+    const stack=`<div class="qv-sscroll"><div class="qv-stack" style="${cols}">${keys.map((key,i)=>`<div class="qv-scol" title="${esc(historyBucketName(key))} · ${qn(totals[i])}대">${series.map(k=>{const v=gv.get(k)[i];return v?`<i style="height:${(v/max*100).toFixed(2)}%;background:${colorOf(k)}" title="${esc(k)} ${qn(v)}대"></i>`:''}).join('')}<em>${totals[i]?qn(totals[i]):''}</em></div>`).join('')}</div><div class="qv-saxis" style="${cols}">${keys.map(k=>`<span>${esc(historyBucketName(k))}</span>`).join('')}</div></div>`;
     const legend=`<div class="qv-legend">${series.map(k=>`<span><i style="background:${colorOf(k)}"></i>${esc(k)}</span>`).join('')}</div>`;
     const partial=(()=>{const em=end%12+1;if(historyView.unit==='year'&&em<12&&Math.floor(end/12)===Math.floor(lastKey/12))return ' · '+Math.floor(lastKey/12)+'년은 1~'+em+'월 누계, 전년 동기 대비도 같은 1~'+em+'월끼리 비교';if(historyView.unit==='quarter'&&lastEnd<lastKey+2)return ' · 마지막 분기는 '+(lastEnd%12+1)+'월까지, 전년 동기도 같은 기간끼리 비교';return ''})();
     const groupRows=series.map(k=>({name:k,color:colorOf(k),values:gv.get(k),prev:gp.get(k),noGrowth:k==='기타'}));
@@ -6570,6 +6571,7 @@ body.meeting-open{overflow:hidden}
       const head=document.querySelector('.headline');
       if(active()){
         reportSections.innerHTML=state.reportMode==='history'?historyView_():targetView();
+        reportSections.querySelectorAll('.qv-sscroll,.qv-month').forEach(el=>el.scrollLeft=el.scrollWidth);
         if(head&&!head.hidden){head.hidden=true;hidHeadline=true;}
       }else if(hidHeadline&&head&&state.reportMode==='target'){head.hidden=false;hidHeadline=false;}
       else if(state.reportMode!=='target')hidHeadline=false;
