@@ -4199,7 +4199,7 @@ function historyTrendTable(rows,keys,opts){
   const cell=v=>v?(opts.fmt||eok)(v):'<span class="ga-empty">—</span>';
   const growth=(cur,prev)=>{if(!prev||prev<=0||cur===null)return '<span class="ga-empty">—</span>';const g=(cur/prev-1)*100;return '<span class="hp-growth '+(g>=0?'up':'dn')+'">'+(g>=0?'+':'−')+Math.abs(g).toFixed(1)+'%</span>'};
   const head='<thead><tr><th scope="col">'+opts.first+'</th>'+keys.map((i,n)=>'<th scope="col"'+(n===keys.length-1?' class="hp-latest"':'')+'>'+esc(historyBucketName(i))+'</th>').join('')+'<th scope="col">추이</th><th scope="col">'+opts.growthLabel+'</th></tr></thead>';
-  const body=rows.map((r,idx)=>'<tr'+(opts.limit&&idx>=opts.limit?' hidden data-hp-more':'')+(r.total?' class="hp-total"':'')+'><th scope="row">'+(r.color?'<i class="hp-dot" style="background:'+r.color+'"></i>':opts.rank?'<b class="hp-rank">'+(idx+1)+'</b>':'')+esc(r.name)+'</th>'+r.values.map((v,n)=>'<td'+(n===r.values.length-1?' class="hp-latest"':'')+'>'+cell(v)+'</td>').join('')+'<td>'+historySpark(r.values,r.total?'#33404f':r.color)+'</td><td>'+(r.noGrowth?'<span class="ga-empty">—</span>':growth(r.values[r.values.length-1],r.prev))+'</td></tr>').join('');
+  const body=rows.map((r,idx)=>'<tr'+(opts.limit&&idx>=opts.limit?' hidden data-hp-more':'')+(r.total?' class="hp-total"':r.click?' class="qv-click" role="button" tabindex="0" onclick="'+r.click+'" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click()}"':'')+'><th scope="row">'+(r.color?'<i class="hp-dot" style="background:'+r.color+'"></i>':opts.rank?'<b class="hp-rank">'+(idx+1)+'</b>':'')+esc(r.name)+'</th>'+r.values.map((v,n)=>'<td'+(n===r.values.length-1?' class="hp-latest"':'')+'>'+cell(v)+'</td>').join('')+'<td>'+historySpark(r.values,r.total?'#33404f':r.color)+'</td><td>'+(r.noGrowth?'<span class="ga-empty">—</span>':growth(r.values[r.values.length-1],r.prev))+'</td></tr>').join('');
   const more=opts.limit&&rows.length>opts.limit?'<div class="product-sales-footer"><button type="button" aria-expanded="false" onclick="const t=this.closest(\'.ga-card\');const open=this.getAttribute(\'aria-expanded\')!==\'true\';t.querySelectorAll(\'[data-hp-more]\').forEach(r=>r.hidden=!open);this.setAttribute(\'aria-expanded\',String(open));this.textContent=open?\'상위 '+opts.limit+'개만 보기\':\'전체 '+rows.length+'개 보기\'">전체 '+rows.length+'개 보기</button></div>':'';
   return '<div class="ga-card hp-card'+(keys.length>10?' ga-compact':'')+'"><div class="ga-scroll"><table class="ga-table hp-table">'+head+'<tbody>'+body+'</tbody></table></div>'+more+(opts.note?'<p class="ga-note">'+opts.note+'</p>':'')+'</div>';
 }
@@ -4376,7 +4376,7 @@ window.SALES_APP_MANUAL = [
       "‘연간실적’ 왼쪽 아래 작은 카드 세 개는 월평균 실적, 남은 달에 필요한 실적(연간 목표까지), 지금 속도로 갔을 때의 연말 예상입니다. 이미 끝난 해를 고르면 연간 달성률과 부족액이 나옵니다.",
       "목표달성현황 아래쪽 ‘전년 대비 증감 원인’은 전년 같은 기간보다 늘거나 줄어든 매출이 어느 법인·모델 시리즈에서 왔는지 막대(워터폴)로 보여 줍니다. ‘법인별·모델 시리즈별’, ‘누계·당월’로 바꿔 볼 수 있습니다. 모델 시리즈는 C-ARM·MAMMO·Dental 모두 같은 깊이(OSCAR·ZEN·HESTIA·PAPAYA 등)로 나눕니다. 막대를 누르면 그 항목의 증감을 하위 법인·제품군·모델별로 나눠 보여 줍니다.",
       "Dental 실적은 목표와 같은 기준으로 ENT와 보고서 조정액을 빼고 집계합니다. ENT는 따로 표시하고(ENT 카드의 목표는 국내·해외 ENT 목표 합계), 보고서 조정액은 기타매출에 넣습니다. 거래처 정보가 없는 데이터에서는 판매처 칸과 목록을 숨깁니다.",
-      "‘제품군 선택’일 때 필터 줄의 ‘매출 | 판매량’(법인선택에서는 비활성)에서 ‘판매량’을 누르면 금액 없이 판매 대수만 보는 화면으로 바뀝니다. 목표달성현황에서는 연간·당월·누계 판매량을 수량 목표와 비교하고, 월별 판매량, 제품군별 판매량과 모델별 목표·판매량, 모델 시리즈별 전년 대비 증감을 보여 줍니다. Historical Data에서는 연도·분기·월별 판매량과 제품군 구성, 모델별 판매량 추이를 보여 줍니다. 보고서 조정액과 기타매출은 판매량에 넣지 않습니다.",
+      "‘제품군 선택’일 때 필터 줄의 ‘매출 | 판매량’(법인선택에서는 비활성)에서 ‘판매량’을 누르면 금액 없이 판매 대수만 보는 화면으로 바뀝니다. 목표달성현황에서는 연간·당월·누계 판매량을 수량 목표와 비교하고, 월별 판매량, 제품군별 판매량과 모델별 목표·판매량, 모델 시리즈별 전년 대비 증감을 보여 줍니다. Historical Data에서는 연도·분기·월별 판매량과 제품군 구성, 모델별 판매량 추이를 보여 줍니다. 월별 막대나 기간 막대를 누르면 그 기간의 제품군·모델·법인별 판매량이, 모델을 누르면 법인·국가별 판매량이 뜹니다. 판매량 화면에서는 환율 버튼을 쓰지 않습니다. 보고서 조정액과 기타매출은 판매량에 넣지 않습니다.",
       "‘제품군 선택’의 목표달성현황 카드(C-ARM·MAMMO·Dental·ENT·VET)는 ‘모델별 실적 기여’를 먼저 보여 줍니다. 모델을 누르면 그 모델의 국내·글로벌 비중과 어느 법인이 팔았는지가 펼쳐집니다.",
       "오른쪽 월별 그래프는 아래 목표·실적·달성률 표와 칸이 맞춰져 있습니다. 진한 파랑 막대는 목표 달성, 연한 파랑은 미달이며, 막대를 누르면 그 달의 당월·누계 상세가 열립니다.",
       "제품군 기준에서 1월부터 이어진 기간(예: 1~11월)을 고르면 ‘당월’과 ‘누계’가 같아져 누계 한 줄만 보입니다. 특정 달 하나를 고르면 당월과 누계가 함께 나옵니다."
@@ -6388,6 +6388,13 @@ body.meeting-open{overflow:hidden}
 <style id="qty-view-style">
 .qv-toggle{display:inline-flex;margin-left:8px}
 .qv-toggle[hidden]{display:none!important}
+.qv-click{cursor:pointer}
+tr.qv-click:hover td,tr.qv-click:hover th{background:#f3f6fb}
+.qv-bar.qv-click:hover i,.qv-scol.qv-click:hover i{filter:brightness(.9)}
+.qv-click:focus-visible{outline:2px solid #18448e;outline-offset:2px}
+.qv-fx-off{opacity:.45;cursor:not-allowed!important}
+.qv-pops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;grid-column:1/-1}
+.qv-pop h3{margin:0 0 6px;font-size:15px}
 .qv-toggle.qv-off{opacity:.45}
 .qv-toggle.qv-off .report-choice{cursor:not-allowed}
 .qv-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid #c9d6ea;border-radius:12px;background:#fff;overflow:hidden;margin-bottom:18px}
@@ -6471,12 +6478,12 @@ body.meeting-open{overflow:hidden}
   const modelName=r=>isEquipmentModel(r)?popupProductName(r):'부품·옵션 등';
   const section=(n,title,desc,body,id)=>`<section${id?` id="${id}"`:''} class="dashboard-section"><div class="dashboard-section-title"><div><span>${String(n).padStart(2,'0')}</span><h2>${title}</h2></div><p>${desc}</p></div>${body}</section>`;
 
-  function modelTable(cur,goals,prior){
+  function modelTable(cur,goals,prior,seg){
     const m=new Map();const add=(rows,k)=>rows.forEach(r=>{const n=modelName(r);if(!m.has(n))m.set(n,{n,a:0,g:0,p:0});m.get(n)[k]+=Number(r.qty)||0});
     add(cur,'a');add(goals,'g');add(prior,'p');
     const list=[...m.values()].filter(x=>x.a||x.g).sort((x,y)=>(x.n==='부품·옵션 등')-(y.n==='부품·옵션 등')||y.a-x.a||y.g-x.g);
     if(!list.length)return '<p class="qv-sub">판매량이 없습니다.</p>';
-    const row=x=>`<tr><td>${esc(x.n)}</td><td>${x.g?qn(x.g):'<span class="qv-na">미등록</span>'}</td><td><b>${qn(x.a)}</b></td><td>${x.g?pctText(x.a,x.g):'<span class="qv-na">—</span>'}</td><td>${growth(x.a,x.p)}</td></tr>`;
+    const row=x=>`<tr class="qv-click" role="button" tabindex="0" onclick="qvModel('${esc(seg)}',decodeURIComponent('${encodeURIComponent(x.n).replace(/'/g,'%27')}'))" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><td>${esc(x.n)}</td><td>${x.g?qn(x.g):'<span class="qv-na">미등록</span>'}</td><td><b>${qn(x.a)}</b></td><td>${x.g?pctText(x.a,x.g):'<span class="qv-na">—</span>'}</td><td>${growth(x.a,x.p)}</td></tr>`;
     const head='<colgroup><col class="qv-c1"><col class="qv-cn"><col class="qv-cn"><col class="qv-cn"><col class="qv-cg"></colgroup><thead><tr><th>모델</th><th>목표</th><th>판매량</th><th>달성률</th><th>전년 대비</th></tr></thead>';
     const top=list.slice(0,8),rest=list.slice(8);
     return `<table class="qv-table">${head}<tbody>${top.map(row).join('')}</tbody></table>`+(rest.length?`<details class="qv-more"><summary>그 외 ${rest.length}개 모델 보기</summary><table class="qv-table">${head.replace(/<thead>.*<\/thead>/,'')}<tbody>${rest.map(row).join('')}</tbody></table></details>`:'');
@@ -6498,9 +6505,9 @@ body.meeting-open{overflow:hidden}
     const mA=months.map(m=>m>pt.monthNo?null:q(state.rows.filter(r=>r.year===pt.year&&r.month===m&&executiveRowMatch(r)&&counted(r))));
     const mG=months.map(m=>q(targetRows.filter(r=>r.year===pt.year&&r.month===m&&executiveRowMatch(r))));
     const max=Math.max(1,...mA.map(v=>v||0),...mG)*1.12;
-    const bars=`<div class="qv-bars"><div></div>${months.map((m,i)=>{const a=mA[i],g=mG[i];return `<div class="qv-bar" title="${m}월 · 목표 ${qn(g)} · 판매량 ${a==null?'—':qn(a)} ${unit}">${a!=null?`<i class="${g>0&&a>=g?'hit':''}" style="height:${(a/max*100).toFixed(1)}%"></i><em style="bottom:calc(${(a/max*100).toFixed(1)}% + 3px)">${qn(a)}</em>`:''}${g>0?`<s style="bottom:${(g/max*100).toFixed(1)}%"></s>`:''}</div>`}).join('')}</div>`;
+    const bars=`<div class="qv-bars"><div></div>${months.map((m,i)=>{const a=mA[i],g=mG[i];return `<div class="qv-bar${a!=null?' qv-click':''}" title="${m}월 · 목표 ${qn(g)} · 판매량 ${a==null?'—':qn(a)} ${unit}${a!=null?' · 눌러서 상세':''}"${a!=null?` role="button" tabindex="0" onclick="qvMonth(${m})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();qvMonth(${m})}"`:''}>${a!=null?`<i class="${g>0&&a>=g?'hit':''}" style="height:${(a/max*100).toFixed(1)}%"></i><em style="bottom:calc(${(a/max*100).toFixed(1)}% + 3px)">${qn(a)}</em>`:''}${g>0?`<s style="bottom:${(g/max*100).toFixed(1)}%"></s>`:''}</div>`}).join('')}</div>`;
     const grid=`<div class="qv-month-grid"><div class="qv-rowh">구분</div>${months.map(m=>`<div class="qv-rowh" style="text-align:center">${m}월</div>`).join('')}<div class="qv-rowh">목표</div>${mG.map(g=>`<div>${g?qn(g):'—'}</div>`).join('')}<div class="qv-rowh">판매량</div>${mA.map(a=>`<div><b>${a==null?'—':qn(a)}</b></div>`).join('')}<div class="qv-rowh">달성률</div>${mA.map((a,i)=>`<div>${a==null||!mG[i]?'—':`<span class="${a>=mG[i]?'qv-up':'qv-dn'}">${pctText(a,mG[i])}</span>`}</div>`).join('')}</div>`;
-    const monthly=`<article class="qv-card"><h3>${pt.year}년 월별 판매량 목표·실적</h3><p class="qv-sub">단위 ${unit} · 막대는 판매량, 점선은 월 목표</p><div class="qv-month">${bars}${grid}</div><div class="qv-legend"><span><i style="background:#1f4c9a"></i>목표 달성</span><span><i style="background:#b7c9e6"></i>목표 미달</span><span><s></s>월 목표</span></div></article>`;
+    const monthly=`<article class="qv-card"><h3>${pt.year}년 월별 판매량 목표·실적</h3><p class="qv-sub">단위 ${unit} · 막대는 판매량, 점선은 월 목표 · 막대를 누르면 그 달 상세</p><div class="qv-month">${bars}${grid}</div><div class="qv-legend"><span><i style="background:#1f4c9a"></i>목표 달성</span><span><i style="background:#b7c9e6"></i>목표 미달</span><span><s></s>월 목표</span></div></article>`;
     // 사업군별
     const groups=reportBusinessGroups().map(seg=>{
       const inS=r=>groupOf(r)===seg,inG=r=>contributionBusinessMatches(r,seg);
@@ -6508,7 +6515,7 @@ body.meeting-open{overflow:hidden}
       const a=q(c),gg=q(g),pp=q(p),yy=q(y);
       return `<article class="qv-group"><div class="qv-ghead"><h3><i class="hp-dot" style="background:${colorOf(seg)}"></i>${esc(seg)}</h3><span class="qv-rate ${gg>0&&a<gg?'low':''}">${gg>0?(a/gg*100).toFixed(1)+'%':'—'}</span></div>
         <div class="qv-gnums"><span>${cumLabel} 판매량 <b>${qn(a)}</b> ${unit}</span><span>누계 목표 <b>${qn(gg)}</b></span><span>연간 목표 <b>${qn(yy)}</b></span><span>전년 대비 ${growth(a,pp)}</span></div>
-        ${modelTable(c,g,p)}</article>`}).join('');
+        ${modelTable(c,g,p,seg)}</article>`}).join('');
     // 증감
     const key=r=>isEquipmentModel(r)?yoyBridgeSeriesName(officialModelGroup(r)):null;
     const cm=new Map(),pm=new Map();cum.forEach(r=>{const k=key(r);if(k)cm.set(k,(cm.get(k)||0)+(+r.qty||0))});pCum.forEach(r=>{const k=key(r);if(k)pm.set(k,(pm.get(k)||0)+(+r.qty||0))});
@@ -6516,7 +6523,7 @@ body.meeting-open{overflow:hidden}
     const lst=(arr,title,cls)=>`<div class="${cls}"><h3><span>${title}</span><span>${arr.length?(arr.reduce((a,x)=>a+x.d,0)>0?'+':'−')+qn(Math.abs(arr.reduce((a,x)=>a+x.d,0))):'없음'}</span></h3>${arr.map((x,i)=>`<div class="qv-drow"><span>${i+1}</span><span>${esc(x.n)}</span><b class="${x.d>0?'qv-up':'qv-dn'}">${x.d>0?'+':'−'}${qn(Math.abs(x.d))}</b><small>${x.p>0?((x.c/x.p-1)*100>=0?'+':'−')+Math.abs((x.c/x.p-1)*100).toFixed(1)+'%':'신규'}</small></div>`).join('')}</div>`;
     const diffHtml=`<article class="qv-card"><h3>${cumLabel} · 전년 같은 기간 ${qn(q(pCum))} ${unit} → 올해 ${qn(aC)} ${unit} (${(aC-q(pCum))>=0?'+':'−'}${qn(Math.abs(aC-q(pCum)))} ${unit})</h3><p class="qv-sub">장비 모델 기준 · 모델 시리즈별 판매량 증감 · 단위 ${unit}</p><div class="qv-diff">${lst(diffs.filter(x=>x.d>0).sort((a,b)=>b.d-a.d),'늘어난 곳','up')}${lst(diffs.filter(x=>x.d<0).sort((a,b)=>a.d-b.d),'줄어든 곳','dn')}</div></article>`;
     return section(1,'판매량 목표 대비 현황','연간·누계·당월 판매량을 수량 목표와 비교합니다.',kpis+monthly)
-      +section(2,'제품군별 판매량','제품군별 판매량 목표 달성과 모델별 판매량을 확인합니다.',`<div class="qv-groups">${groups}</div>`)
+      +section(2,'제품군별 판매량','제품군별 판매량 목표 달성과 모델별 판매량을 확인합니다. 모델을 누르면 법인별 판매량을 볼 수 있습니다.',`<div class="qv-groups">${groups}</div>`)
       +section(3,'전년 대비 판매량 증감','전년 같은 기간보다 늘거나 줄어든 판매량이 어느 모델 시리즈에서 왔는지 보여 줍니다.',diffHtml);
   }
 
@@ -6534,7 +6541,7 @@ body.meeting-open{overflow:hidden}
     if(!series.length)return section(1,'판매량 추이','선택 기간의 판매량을 확인합니다.','<p class="hp-empty">선택한 기간에 판매량이 없습니다.</p>');
     const totals=keys.map((_,i)=>series.reduce((a,k)=>a+gv.get(k)[i],0)),max=Math.max(1,...totals)*1.1;
     const cols=`grid-template-columns:repeat(${keys.length},minmax(${keys.length>12?40:30}px,1fr));min-width:${keys.length*(keys.length>12?46:36)}px`;
-    const stack=`<div class="qv-sscroll"><div class="qv-stack" style="${cols}">${keys.map((key,i)=>`<div class="qv-scol" title="${esc(historyBucketName(key))} · ${qn(totals[i])}대">${series.map(k=>{const v=gv.get(k)[i];return v?`<i style="height:${(v/max*100).toFixed(2)}%;background:${colorOf(k)}" title="${esc(k)} ${qn(v)}대"></i>`:''}).join('')}<em>${totals[i]?qn(totals[i]):''}</em></div>`).join('')}</div><div class="qv-saxis" style="${cols}">${keys.map(k=>`<span>${esc(historyBucketName(k))}</span>`).join('')}</div></div>`;
+    const stack=`<div class="qv-sscroll"><div class="qv-stack" style="${cols}">${keys.map((key,i)=>`<div class="qv-scol qv-click" role="button" tabindex="0" onclick="qvBucket(${key})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();qvBucket(${key})}" title="${esc(historyBucketName(key))} · ${qn(totals[i])}대 · 눌러서 상세">${series.map(k=>{const v=gv.get(k)[i];return v?`<i style="height:${(v/max*100).toFixed(2)}%;background:${colorOf(k)}" title="${esc(k)} ${qn(v)}대"></i>`:''}).join('')}<em>${totals[i]?qn(totals[i]):''}</em></div>`).join('')}</div><div class="qv-saxis" style="${cols}">${keys.map(k=>`<span>${esc(historyBucketName(k))}</span>`).join('')}</div></div>`;
     const legend=`<div class="qv-legend">${series.map(k=>`<span><i style="background:${colorOf(k)}"></i>${esc(k)}</span>`).join('')}</div>`;
     const partial=(()=>{const em=end%12+1;if(historyView.unit==='year'&&em<12&&Math.floor(end/12)===Math.floor(lastKey/12))return ' · '+Math.floor(lastKey/12)+'년은 1~'+em+'월 누계, 전년 동기 대비도 같은 1~'+em+'월끼리 비교';if(historyView.unit==='quarter'&&lastEnd<lastKey+2)return ' · 마지막 분기는 '+(lastEnd%12+1)+'월까지, 전년 동기도 같은 기간끼리 비교';return ''})();
     const groupRows=series.map(k=>({name:k,color:colorOf(k),values:gv.get(k),prev:gp.get(k),noGrowth:k==='기타'}));
@@ -6548,11 +6555,11 @@ body.meeting-open{overflow:hidden}
     if(tab){const mv=new Map(),mp=new Map();
       for(const r of equip){if(groupOf(r)!==tab)continue;const i=keys.indexOf(bucketOf(r.year,r.month));if(i<0)continue;const m=reportingProduct(r);if(!mv.has(m))mv.set(m,keys.map(()=>0));mv.get(m)[i]+=Number(r.qty)||0}
       for(const r of equipPrior){if(groupOf(r)!==tab)continue;const m=reportingProduct(r);mp.set(m,(mp.get(m)||0)+(Number(r.qty)||0))}
-      const models=[...mv].map(([name,values])=>({name,values,prev:mp.get(name),sum:values.reduce((a,b)=>a+b,0)})).filter(x=>x.sum).sort((a,b)=>b.values[b.values.length-1]-a.values[a.values.length-1]||b.sum-a.sum);
+      const models=[...mv].map(([name,values])=>({name,values,prev:mp.get(name),sum:values.reduce((a,b)=>a+b,0),click:`qvHistModel('${tab}',decodeURIComponent('${encodeURIComponent(name).replace(/'/g,'%27')}'))`})).filter(x=>x.sum).sort((a,b)=>b.values[b.values.length-1]-a.values[a.values.length-1]||b.sum-a.sum);
       modelHtml=models.length?historyTrendTable(models,keys,{first:'모델',growthLabel:'전년 동기 대비',limit:10,rank:true,fmt:qn,note:'단위 대 · 장비 모델만 · 마지막 '+unitName+' 판매량이 많은 순서'+partial}):'<p class="hp-empty">선택한 기간에 이 제품군의 판매량이 없습니다.</p>';}
     const tabHtml=tabs.length?'<div class="hp-tabs" role="tablist" aria-label="제품군">'+tabs.map(k=>`<button type="button" role="tab" aria-selected="${k===tab}" onclick="state.qtyTab='${k}';render();document.getElementById('qtyModels')?.scrollIntoView({block:'nearest'})"><i class="hp-dot" style="background:${colorOf(k)}"></i>${esc(k)}</button>`).join('')+'</div>':'';
-    return section(1,'판매량 추이',unitName+'별 판매량과 제품군 구성을 확인합니다.',`<article class="report-panel hp-panel"><div class="report-title"><h3>${unitName}별 판매량</h3><span>${esc(selectedPeriodLabel())} · 단위 대</span></div><div class="hp-body">${stack}${legend}</div></article><article class="report-panel hp-panel"><div class="report-title"><h3>제품군별 ${unitName} 판매량</h3><span>단위 대</span></div><div class="hp-body">${table}</div></article>`)
-      +section(2,'모델별 판매량 추이',unitName+'별로 모델 판매량이 어떻게 변했는지 확인합니다.',`<article class="report-panel hp-panel" id="qtyModels"><div class="report-title"><h3>${esc(tab||'')} 모델별 ${unitName} 판매량</h3><span>제품군을 눌러 바꿔 보세요</span></div><div class="hp-body">${tabHtml}${modelHtml}</div></article>`);
+    return section(1,'판매량 추이',unitName+'별 판매량과 제품군 구성을 확인합니다. 막대를 누르면 그 기간 상세를 볼 수 있습니다.',`<article class="report-panel hp-panel"><div class="report-title"><h3>${unitName}별 판매량</h3><span>${esc(selectedPeriodLabel())} · 단위 대</span></div><div class="hp-body">${stack}${legend}</div></article><article class="report-panel hp-panel"><div class="report-title"><h3>제품군별 ${unitName} 판매량</h3><span>단위 대</span></div><div class="hp-body">${table}</div></article>`)
+      +section(2,'모델별 판매량 추이',unitName+'별로 모델 판매량이 어떻게 변했는지 확인합니다. 모델을 누르면 법인·국가별 판매량을 볼 수 있습니다.',`<article class="report-panel hp-panel" id="qtyModels"><div class="report-title"><h3>${esc(tab||'')} 모델별 ${unitName} 판매량</h3><span>제품군을 눌러 바꿔 보세요</span></div><div class="hp-body">${tabHtml}${modelHtml}</div></article>`);
   }
 
   function ensureToggle(){
@@ -6566,12 +6573,68 @@ body.meeting-open{overflow:hidden}
     el.classList.toggle('qv-off',!enabled);el.title=enabled?'':'판매량은 ‘제품군 선택’에서 볼 수 있습니다';
     el.querySelectorAll('[data-qty]').forEach(b=>{const on=enabled?(b.dataset.qty==='1')===!!state.qtyView:b.dataset.qty==='0';b.disabled=!enabled;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});
   }
+
+  // 판매량 상세 팝업
+  const qvList=(title,items,{goal=false}={})=>{
+    items=items.filter(x=>x.a||x.g||x.p);if(!items.length)return '';
+    const total=items.reduce((n,x)=>n+x.a,0);
+    const head=`<colgroup><col class="qv-c1">${goal?'<col class="qv-cn">':''}<col class="qv-cn">${goal?'<col class="qv-cn">':'<col class="qv-cn">'}<col class="qv-cg"></colgroup><thead><tr><th>${title.replace(/별.*/,'')}</th>${goal?'<th>목표</th>':''}<th>판매량</th><th>${goal?'달성률':'비중'}</th><th>전년 대비</th></tr></thead>`;
+    const body=items.map(x=>`<tr><td>${esc(x.n)}</td>${goal?`<td>${x.g?qn(x.g):'<span class="qv-na">미등록</span>'}</td>`:''}<td><b>${qn(x.a)}</b></td><td>${goal?(x.g?pctText(x.a,x.g):'<span class="qv-na">—</span>'):pctText(x.a,total)}</td><td>${growth(x.a,x.p)}</td></tr>`).join('');
+    return `<section class="qv-pop"><h3>${title}</h3><table class="qv-table">${head}<tbody>${body}</tbody></table></section>`;
+  };
+  const groupBy=(cur,prior,key,goals,gkey)=>{const m=new Map();const add=(rows,f,k)=>rows.forEach(r=>{const n=f(r);if(n==null)return;if(!m.has(n))m.set(n,{n,a:0,g:0,p:0});m.get(n)[k]+=Number(r.qty)||0});add(cur,key,'a');add(prior,key,'p');if(goals)add(goals,gkey||key,'g');return [...m.values()].sort((a,b)=>b.a-a.a||b.g-a.g)};
+  const openPop=(title,cards,body)=>{
+    insightTitle.textContent=title;
+    insightSummary.innerHTML=cards.map(([l,v])=>`<div><span>${esc(l)}</span><strong>${v}</strong></div>`).join('');
+    insightBody.innerHTML=`<div class="qv-pops">${body||'<p class="qv-sub">판매량이 없습니다.</p>'}</div>`;
+    insightModal.classList.add('open');insightModal.setAttribute('aria-hidden','false');
+  };
+  const growthText=(a,p)=>p>0?((a/p-1)*100>=0?'+':'−')+Math.abs((a/p-1)*100).toFixed(1)+'%':'—';
+  const segGroups=(cur,prior,goals)=>reportBusinessGroups().map(seg=>({n:seg,a:q(cur.filter(r=>groupOf(r)===seg)),p:q(prior.filter(r=>groupOf(r)===seg)),g:goals?q(goals.filter(r=>contributionBusinessMatches(r,seg))):0}));
+  window.qvMonth=m=>{
+    const pt=executiveTargetPeriod();
+    const cur=state.rows.filter(r=>r.year===pt.year&&r.month===m&&executiveRowMatch(r)&&counted(r));
+    const prior=state.rows.filter(r=>r.year===pt.year-1&&r.month===m&&executiveRowMatch(r)&&counted(r));
+    const goals=targetRows.filter(r=>r.year===pt.year&&r.month===m&&executiveRowMatch(r));
+    const a=q(cur),g=q(goals),p=q(prior);
+    openPop(`${pt.year}년 ${m}월 판매량 상세`,[['판매량',qn(a)+' 대'],['목표',qn(g)+' 대'],['달성률',pctText(a,g)],['전년 동월 대비',growthText(a,p)]],
+      qvList('제품군별 판매량',segGroups(cur,prior,goals),{goal:true})+qvList('모델별 판매량',groupBy(cur,prior,modelName,goals,popupProductName),{goal:true})+qvList('법인별 판매량',groupBy(cur,prior,overviewCorporation)));
+  };
+  window.qvModel=(seg,name)=>{
+    const pt=executiveTargetPeriod(),pick=r=>groupOf(r)===seg&&modelName(r)===name;
+    const cur=state.rows.filter(r=>pt.cumulative(r)&&counted(r)&&pick(r)),prior=priorExecutiveRows('cum').filter(r=>counted(r)&&pick(r));
+    const goals=targetRows.filter(r=>pt.cumulative(r)&&contributionBusinessMatches(r,seg)&&popupProductName(r)===name);
+    const a=q(cur),g=q(goals),p=q(prior),dom=q(cur.filter(r=>String(reportingCorp(r)).startsWith('국내')));
+    openPop(`${name} 판매량 · ${monthRange(pt.monthNo)} 누계`,[['판매량',qn(a)+' 대'],['목표',g?qn(g)+' 대':'미등록'],['달성률',g?pctText(a,g):'—'],['전년 대비',growthText(a,p)],['국내 · 글로벌',qn(dom)+' · '+qn(a-dom)]],
+      qvList('법인별 판매량',groupBy(cur,prior,overviewCorporation))+qvList('국가별 판매량',groupBy(cur,prior,r=>displayCountry(r.country)).slice(0,15)));
+  };
+  window.qvBucket=key=>{
+    const {step,bucketOf}=historyProductBuckets();
+    const cur=historicalRows('month').filter(r=>counted(r)&&bucketOf(r.year,r.month)===key);
+    const prior=historicalRows('month',1).filter(r=>counted(r)&&bucketOf(r.year+1,r.month)===key);
+    const a=q(cur),p=q(prior);
+    openPop(`${historyBucketName(key)} 판매량 상세`,[['판매량',qn(a)+' 대'],['전년 동기 대비',growthText(a,p)],['모델',qn(new Set(cur.filter(isEquipmentModel).map(reportingProduct)).size)+'개']],
+      qvList('제품군별 판매량',segGroups(cur,prior))+qvList('모델별 판매량',groupBy(cur.filter(isEquipmentModel),prior.filter(isEquipmentModel),reportingProduct).slice(0,20))+qvList('법인별 판매량',groupBy(cur,prior,overviewCorporation)));
+  };
+  window.qvHistModel=(seg,name)=>{
+    const pick=r=>counted(r)&&isEquipmentModel(r)&&groupOf(r)===seg&&reportingProduct(r)===name;
+    const cur=historicalRows('month').filter(pick),prior=historicalRows('month',1).filter(pick);
+    const a=q(cur),p=q(prior),dom=q(cur.filter(r=>String(reportingCorp(r)).startsWith('국내')));
+    openPop(`${name} 판매량 · ${selectedPeriodLabel()}`,[['판매량',qn(a)+' 대'],['전년 같은 기간 대비',growthText(a,p)],['국내 · 글로벌',qn(dom)+' · '+qn(a-dom)]],
+      qvList('법인별 판매량',groupBy(cur,prior,overviewCorporation))+qvList('국가별 판매량',groupBy(cur,prior,r=>displayCountry(r.country)).slice(0,15)));
+  };
+  const fxControls=()=>[document.getElementById('viewKrw'),document.getElementById('viewLocal'),...document.querySelectorAll('.fbar-fx-chip')].filter(Boolean);
+  function syncQtyChrome(on){
+    document.querySelectorAll('.dashboard-note').forEach(n=>{if(on){if(!n.hidden){n.hidden=true;n.dataset.qvHidden='1'}}else if(n.dataset.qvHidden){n.hidden=false;delete n.dataset.qvHidden}});
+    fxControls().forEach(b=>{if(on){if(!b.disabled){b.disabled=true;b.dataset.qvOff='1';b.classList.add('qv-fx-off');b.title='판매량 화면에서는 환율이 쓰이지 않습니다'}}else if(b.dataset.qvOff){b.disabled=false;delete b.dataset.qvOff;b.classList.remove('qv-fx-off');b.removeAttribute('title')}});
+  }
   let hidHeadline=false;
   const base=render;
   render=(...args)=>{
     const out=base(...args);
     try{
       ensureToggle();
+      syncQtyChrome(active());
       const head=document.querySelector('.headline');
       if(active()){
         reportSections.innerHTML=state.reportMode==='history'?historyView_():targetView();
