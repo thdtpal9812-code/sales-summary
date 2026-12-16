@@ -6388,7 +6388,10 @@ body.meeting-open{overflow:hidden}
 <style id="qty-view-style">
 .qv-toggle{display:inline-flex;margin-left:8px}
 .qv-toggle[hidden]{display:none!important}
-.qv-total{margin-bottom:18px}
+.qv-total{margin-bottom:4px}
+.qv-segs{margin-bottom:14px}
+.qv-ax b{font-weight:inherit}.qv-ts{display:none}
+@media (max-width:760px){.qv-tl{display:none}.qv-ts{display:inline}}
 .qv-total-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
 .qv-total-head>span{font-size:13px;color:#4d5a6b;font-weight:600}
 .qv-total-head strong{font-size:26px;font-weight:800;color:#121c2b}
@@ -6474,6 +6477,7 @@ tr.qv-click:hover td,tr.qv-click:hover th{background:#f3f6fb}
 .qv-drow span:first-child{color:#6b7685;font-size:12px}
 .qv-drow b{text-align:right}.qv-drow small{text-align:right;color:#6b7685}
 .qv-sscroll{overflow-x:auto;padding-bottom:4px}
+.qv-total .qv-sscroll>div{padding:0 8px;box-sizing:border-box}
 .qv-stack{display:grid;align-items:end;height:220px;gap:6px;margin:6px 0 4px}
 .qv-scol{position:relative;display:flex;flex-direction:column-reverse;height:100%;justify-content:flex-start;min-width:30px}
 .qv-scol i{display:block;width:70%;margin:0 auto}
@@ -6488,7 +6492,7 @@ tr.qv-click:hover td,tr.qv-click:hover th{background:#f3f6fb}
 <script id="qty-view-script">
 (()=>{
   // 제품군 선택에서 '판매량'만 따로 보는 화면 (목표달성현황 · Historical Data)
-  state.qtyView=false;
+  state.qtyView=false;state.qtyChartSeg='ALL';
   const QV_ADJ=['보고서 조정액','12월 추정 차액','신사업 12월 추정'];
   const qn=n=>Math.round(n||0).toLocaleString('ko-KR');
   const q=rows=>rows.reduce((a,r)=>a+(Number(r.qty)||0),0);
@@ -6570,16 +6574,20 @@ tr.qv-click:hover td,tr.qv-click:hover th{background:#f3f6fb}
     const yoyOf=(cur,prev)=>prev>0?((cur/prev-1)*100):null;
     const yoyHtml=g=>g==null?'':`<span class="qv-yoy ${g>=0?'up':'dn'}">${g>=0?'▲':'▼'} ${Math.abs(g).toFixed(1)}%</span>`;
     const lastI=keys.length-1,narrow=keys.length>12;
-    const colsCss=`grid-template-columns:repeat(${keys.length},minmax(${narrow?28:22}px,1fr))`;
+    const colsCss=`grid-template-columns:repeat(${keys.length},minmax(${narrow?28:18}px,1fr))`;
     const bars=(vals,color,h,opts={})=>{const mx=Math.max(1,...vals)*(opts.head?1.18:1.22);
       return `<div class="qv-plot" style="height:${h}px;${colsCss}">${[.25,.5,.75,1].map(t=>`<span class="qv-gl" style="bottom:${(t/(opts.head?1.18:1.22)*100).toFixed(1)}%"></span>`).join('')}${vals.map((v,i)=>{const last=i===lastI,show=opts.labels==='all'||last||(opts.labels==='ends'&&i===0)||(opts.labels==='peak'&&v===Math.max(...vals));
         return `<div class="qv-col${last?' last':''}" role="button" tabindex="0" onclick="qvBucket(${keys[i]})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();qvBucket(${keys[i]})}" title="${esc(historyBucketName(keys[i]))} · ${esc(opts.name||'전체')} ${qn(v)}대 · 눌러서 상세">${v?`<i style="height:${(v/mx*100).toFixed(2)}%;background:${color}"></i>`:''}${v&&show?`<em style="bottom:calc(${(v/mx*100).toFixed(2)}% + 3px)">${qn(v)}</em>`:''}</div>`}).join('')}</div>`};
-    const tick=(k,i)=>{const y=Math.floor(k/12),m=k%12+1,u=historyView.unit;if(u==='year')return y+'년';const top=i===0||m===1||(u==='quarter'&&m<=3)?String(y).slice(2)+'년':'';return `${top||'&nbsp;'}<br>${u==='quarter'?Math.floor((m-1)/3)+1+'분기':m+'월'}`};
+    const tick=(k,i)=>{const y=Math.floor(k/12),m=k%12+1,u=historyView.unit;if(u==='year')return `<b class="qv-tl">${y}년</b><b class="qv-ts">${String(y).slice(2)}년</b>`;const top=i===0||m===1||(u==='quarter'&&m<=3)?String(y).slice(2)+'년':'';return `${top||'&nbsp;'}<br>${u==='quarter'?Math.floor((m-1)/3)+1+'분기':m+'월'}`};
     const axis=short=>short?`<div class="qv-ax2"><span>${esc(historyBucketName(keys[0]))}</span><span>${esc(historyBucketName(keys[lastI]))}</span></div>`:`<div class="qv-ax" style="${colsCss}">${keys.map((k,i)=>`<span>${tick(k,i)}</span>`).join('')}</div>`;
-    const totalPrev=[...gp.values()].reduce((a,b)=>a+b,0);
-    const head=`<div class="qv-total"><div class="qv-total-head"><span>전체 판매량</span><strong>${qn(totals[lastI])}<small>대</small></strong>${yoyHtml(yoyOf(totals[lastI],totalPrev))}<small class="qv-cap">${esc(historyBucketName(keys[lastI]))}${historyView.unit==='year'&&end%12<11&&Math.floor(end/12)===Math.floor(keys[lastI]/12)?' 1~'+(end%12+1)+'월':''} · 전년 동기 대비</small></div><div class="qv-sscroll"><div style="min-width:${keys.length*(narrow?34:30)}px">${bars(totals,'#33507f',190,{head:true,labels:'all'})}${axis(false)}</div></div></div>`;
-    const multiples=`<div class="qv-mult">${series.map(k=>{const v=gv.get(k),last=v[lastI];return `<div class="qv-sm"><div class="qv-sm-head"><span><i style="background:${colorOf(k)}"></i>${esc(k)}</span><b>${qn(last)}<small>대</small></b>${yoyHtml(yoyOf(last,gp.get(k)))}</div>${bars(v,colorOf(k),92,{labels:'peak',name:k}).replace('class="qv-plot" style="','class="qv-plot" style="--n:'+keys.length+';')}${axis(true)}</div>`}).join('')}</div>`;
-    const stack=head+`<p class="qv-mult-note">제품군별 판매량 · 제품군마다 눈금이 달라 크기 비교보다 추이를 보는 용도입니다</p>`+multiples;
+    // 차트 하나: [전체 · 제품군] 버튼으로 막대를 바꿔 봅니다(제품군별로 눈금이 따로 맞춰져 작은 제품군도 추이가 보임)
+    if(state.qtyChartSeg!=='ALL'&&!series.includes(state.qtyChartSeg))state.qtyChartSeg='ALL';
+    const segSel=state.qtyChartSeg||'ALL';
+    const selVals=segSel==='ALL'?totals:gv.get(segSel),selPrev=segSel==='ALL'?[...gp.values()].reduce((a,b)=>a+b,0):gp.get(segSel);
+    const selColor=segSel==='ALL'?'#33507f':colorOf(segSel);
+    const segBtns=`<div class="hp-tabs qv-segs" role="tablist" aria-label="제품군">${['ALL',...series].map(k=>`<button type="button" role="tab" aria-selected="${k===segSel}" onclick="state.qtyChartSeg='${k}';render()">${k==='ALL'?'':`<i class="hp-dot" style="background:${colorOf(k)}"></i>`}${esc(k==='ALL'?'전체':k)}</button>`).join('')}</div>`;
+    const head=`<div class="qv-total">${segBtns}<div class="qv-total-head"><span>${esc(segSel==='ALL'?'전체':segSel)} 판매량</span><strong>${qn(selVals[lastI])}<small>대</small></strong>${yoyHtml(yoyOf(selVals[lastI],selPrev))}<small class="qv-cap">${esc(historyBucketName(keys[lastI]))}${historyView.unit==='year'&&end%12<11&&Math.floor(end/12)===Math.floor(keys[lastI]/12)?' 1~'+(end%12+1)+'월':''} · 전년 동기 대비</small></div><div class="qv-sscroll"><div style="min-width:${keys.length*(narrow?34:26)}px">${bars(selVals,selColor,200,{head:true,labels:'all',name:segSel==='ALL'?'전체':segSel})}${axis(false)}</div></div></div>`;
+    const stack=head;
     const legend='';
     const partial=(()=>{const em=end%12+1;if(historyView.unit==='year'&&em<12&&Math.floor(end/12)===Math.floor(lastKey/12))return ' · '+Math.floor(lastKey/12)+'년은 1~'+em+'월 누계, 전년 동기 대비도 같은 1~'+em+'월끼리 비교';if(historyView.unit==='quarter'&&lastEnd<lastKey+2)return ' · 마지막 분기는 '+(lastEnd%12+1)+'월까지, 전년 동기도 같은 기간끼리 비교';return ''})();
     const groupRows=series.map(k=>({name:k,color:colorOf(k),values:gv.get(k),prev:gp.get(k),noGrowth:k==='기타'}));
