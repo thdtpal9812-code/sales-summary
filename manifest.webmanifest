@@ -1,7 +1,7 @@
 {
-  "name": "GENORAY 매출보고",
-  "short_name": "매출보고",
-  "description": "제노레이 매출 목표 대비 실적 대시보드",
+  "name": "매출실적 App",
+  "short_name": "매출실적 App",
+  "description": "매출 목표 대비 실적 대시보드",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

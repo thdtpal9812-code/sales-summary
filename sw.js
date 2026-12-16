@@ -1,4 +1,4 @@
-// GENORAY 매출보고 오프라인 지원: 화면(대시보드·매뉴얼)은 인터넷이 되면 항상 최신본을 받고, 끊기면 마지막으로 받은 사본을 엽니다.
+// 매출실적 App 오프라인 지원: 화면(대시보드·매뉴얼)은 인터넷이 되면 항상 최신본을 받고, 끊기면 마지막으로 받은 사본을 엽니다.
 const CACHE='sales-report-v4';
 const PAGE='./index.html';
 const ASSETS=['./manual.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/apple-touch-icon.png','./icons/favicon-32.png'];
