@@ -4455,7 +4455,7 @@ window.SALES_APP_MANUAL = [
     [
       "맨 위가 전사 매출 트렌드입니다. 올해 누계와 1Q·2Q·3Q·4Q 카드(전년 대비), 분기별 비교 그래프, 엑셀과 같은 월·분기 표 순서입니다.",
       "그래프는 ‘분기별 비교’(분기마다 연도별 막대), ‘월별 (전년 비교)’, ‘연간 누적’ 중에서 고릅니다. 빗금은 진행 중 분기나 미확정 월입니다.",
-      "‘○월 주차별 누적’은 같은 달에 올라온 주간 리포트를 1주차부터 이어, 당월 실적이 주마다 얼마나 쌓였는지(선)와 그 주에 늘어난 금액(막대)을 월 목표선과 함께 보여 줍니다. 아래 표는 법인별 주차 누적입니다. 1주차가 전월 말일과 겹치는 달은 1주차 리포트가 없어 그 칸을 ‘리포트 없음’으로 표시합니다.",
+      "‘○월 주차별 누적’은 같은 달에 올라온 주간 리포트를 1주차부터 이어, 당월 실적이 주마다 얼마나 쌓였는지(선)와 그 주에 늘어난 금액(막대)을 월 목표선, 목표 페이스(월 목표를 주차 수로 나눠 그 주차까지 와 있어야 할 금액)와 함께 보여 줍니다. 아래 표는 법인별 주차 누적입니다. 1주차가 전월 말일과 겹치는 달은 1주차 리포트가 없어 그 칸을 ‘리포트 없음’으로 표시합니다.",
       "진행 중 분기는 같은 기간끼리(예: 10~11월 대 전년 10~11월) 비교합니다. 표의 분홍 칸은 엑셀에서 ‘미확정 금액’으로 표시된 달입니다.",
       "아래에 전사 매출(전체·국내·글로벌 진척률)과 법인별 매출이 있습니다. 법인 이름을 누르면 그 법인 시트의 제품군별 실적(현지통화)을 봅니다.",
       "받은 엑셀은 ‘주간 리포트 올리기’로 그대로 올립니다. 미리보기를 확인한 뒤 ‘팀 공유로 저장’을 누르면 모두에게 보입니다. 토큰은 원장 공유 업로드와 같습니다.",
@@ -7022,14 +7022,17 @@ body.weekly-open{overflow:hidden}
     const W=narrow()?440:1080,H=narrow()?300:280,L=narrow()?40:54,R=narrow()?84:120,T=24,B=44,cw=(W-L-R)/slots;
     const max=Math.max(target||0,...pts.map(p=>p.cum),1)*1.12,y=v=>T+(H-T-B)*(1-v/max);
     let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="주차별 누적 당월 실적">`;
-    if(skipFirst)svg+=`<rect x="${L+cw*.08}" y="${T}" width="${cw*.84}" height="${H-T-B}" fill="#f3f4f6"/><text x="${L+cw*.5}" y="${(T+H-B)/2+40}" text-anchor="middle" font-size="12" fill="#98a2b3">말일과 겹쳐</text><text x="${L+cw*.5}" y="${(T+H-B)/2+56}" text-anchor="middle" font-size="12" fill="#98a2b3">리포트 없음</text>`;
+    if(skipFirst)svg+=`<rect x="${L+cw*.08}" y="${T}" width="${cw*.84}" height="${H-T-B}" fill="#f3f4f6"/><text x="${L+cw*.5}" y="${T+(H-T-B)*.32}" text-anchor="middle" font-size="12" fill="#98a2b3">말일과 겹쳐</text><text x="${L+cw*.5}" y="${T+(H-T-B)*.32+16}" text-anchor="middle" font-size="12" fill="#98a2b3">리포트 없음</text>`;
     const step=max>20000?5000:max>8000?2000:1000;
     for(let v=0;v<=max;v+=step)svg+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e6eaf0"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="#667085">${(v/100).toLocaleString('ko-KR')}</text>`;
     if(target)svg+=`<line x1="${L}" x2="${W-R}" y1="${y(target)}" y2="${y(target)}" stroke="#c2410c" stroke-dasharray="6 5" stroke-width="1.5"/><text x="${narrow()?L+4:W-R+6}" y="${narrow()?y(target)-6:y(target)+4}" font-size="12" font-weight="700" fill="#c2410c">${r.month}월 목표 ${eok(target)}억</text>`;
+    // 목표 페이스: 그 달 금요일(주차)마다 월 목표를 똑같이 나눠, k주차까지 와 있어야 할 금액(목표 × k / 주차 수)을 점선으로 그립니다.
+    if(target){const pp=Array.from({length:slots},(_,i)=>[L+(i+.5)*cw,y(target*(i+1)/slots),target*(i+1)/slots]);
+      svg+=`<polyline points="${pp.map(q=>q[0]+','+q[1]).join(' ')}" fill="none" stroke="#7c8aa0" stroke-width="2" stroke-dasharray="4 4"/>`+pp.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="#fff" stroke="#7c8aa0" stroke-width="2"/><text x="${q[0]+(narrow()?0:-8)}" y="${q[1]+(narrow()?16:-8)}" text-anchor="${narrow()?'middle':'end'}" font-size="11.5" fill="#667085">페이스 ${eok(q[2])}</text>`).join('');}
     pts.forEach(p=>{const x=L+(p.week-1)*cw;svg+=`<rect x="${x+cw*.25}" y="${y(Math.max(p.inc,0))}" width="${cw*.5}" height="${Math.abs(y(0)-y(Math.max(p.inc,0)))}" rx="3" fill="#9fb3d1"><title>${p.week}주차 증가분 ${eok(p.inc)}억</title></rect>`});
     const line=pts.map(p=>[L+(p.week-.5)*cw,y(p.cum)]);
     if(line.length>1)svg+=`<polyline points="${line.map(q=>q.join(',')).join(' ')}" fill="none" stroke="${COLORS.cur}" stroke-width="3"/>`;
-    pts.forEach((p,i)=>{const [cx,cy]=line[i];svg+=`<circle cx="${cx}" cy="${cy}" r="5" fill="${COLORS.cur}"/><text x="${cx}" y="${cy-10}" text-anchor="middle" font-size="12.5" font-weight="800" fill="${COLORS.cur}">${eok(p.cum)}${target?` (${pct(p.cum/target)})`:''}</text>`});
+    pts.forEach((p,i)=>{const [cx,cy]=line[i];svg+=`<circle cx="${cx}" cy="${cy}" r="5" fill="${COLORS.cur}"/><text x="${cx}" y="${cy-10}" text-anchor="middle" font-size="12.5" font-weight="800" fill="${COLORS.cur}">${eok(p.cum)}${target?` (${pct(p.cum/target)})`:''}${p.cum?'':' · 실적 집계 전'}</text>`});
     for(let i=0;i<slots;i++){const has=pts.some(p=>p.week===i+1);svg+=`<text x="${L+(i+.5)*cw}" y="${H-B+20}" text-anchor="middle" font-size="12.5" font-weight="${has?700:400}" fill="${has?'#1b1e21':'#98a2b3'}">${i+1}주차</text>`;}
     svg+=`<text x="${L-8}" y="${T-10}" text-anchor="end" font-size="11" fill="#667085">억원</text></svg>`;
     const tops=r.corps.filter(c=>!c.parent);
@@ -7037,7 +7040,7 @@ body.weekly-open{overflow:hidden}
     const rows=tops.map(c=>`<tr class="${/합계/.test(c.name)?'sum':''}"><td class="name">${esc(c.name)}</td>${pts.map((p,i)=>{const v=rowOf(c.name,p.rep),d=v-(i?rowOf(c.name,pts[i-1].rep):0);return `<td>${eok(v)}${i&&Math.abs(d)>=0.5?` <span class="wow ${d>=0?'up':'dn'}">${d>=0?'+':'−'}${eok(Math.abs(d))}</span>`:''}</td>`}).join('')}<td>${eok(c.m.t)}</td><td><b>${pct(c.m.t?rowOf(c.name,pts.at(-1).rep)/c.m.t:null)}</b></td></tr>`).join('');
     const empty=pts.every(p=>!p.cum);
     return `<section class="wv-sec"><h3>${r.month}월 주차별 누적 <small>당월 실적이 주마다 어떻게 쌓였는지 · 단위 억원 · 확정 매출 아님</small></h3>
-      <div class="wv-chart fit">${svg}</div><div class="wv-lg"><span><i style="background:${COLORS.cur};height:3px"></i>당월 누적 실적 (목표 대비)</span><span><i style="background:#9fb3d1"></i>그 주에 늘어난 금액</span><span><i style="background:#c2410c;height:2px"></i>월 목표</span></div>
+      <div class="wv-chart fit">${svg}</div><div class="wv-lg"><span><i style="background:${COLORS.cur};height:3px"></i>당월 누적 실적 (목표 대비)</span><span><i style="background:#9fb3d1"></i>그 주에 늘어난 금액</span><span><i style="background:repeating-linear-gradient(90deg,#7c8aa0 0 4px,transparent 4px 8px);height:2px"></i>목표 페이스 (그 주차까지 와 있어야 할 금액)</span><span><i style="background:#c2410c;height:2px"></i>월 목표</span></div>
       <div class="wv-scroll"><table class="wv-corp"><thead><tr><th>법인</th>${pts.map(p=>`<th>${p.week}주차 누적</th>`).join('')}<th>${r.month}월 목표</th><th>달성률</th></tr></thead><tbody>${rows}</tbody></table></div>
       <p class="wv-note">${empty?`아직 ${r.month}월 당월 실적이 집계되지 않았습니다(주간 리포트의 당월 실적 칸이 0). 다음 주차부터 실적이 채워지면 여기서 주마다 쌓이는 모습이 보입니다. `:''}${pts.length<2?'같은 달 주간 리포트가 두 개 이상 올라오면 주차 사이 증가분(+)도 함께 보입니다.':'숫자 옆 +는 지난 주차보다 늘어난 금액입니다.'}</p></section>`;
   }
