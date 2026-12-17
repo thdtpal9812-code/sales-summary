@@ -1257,6 +1257,7 @@ html body .report-title>span,html body .breakdown-head>span{font-size:12.5px!imp
     <button id="historyModeButton" class="tab main-report-tab" data-view="dashboard" data-report-mode="history">Historical Data</button>
     <button id="reportViewButton" class="tab main-report-tab report-tab" type="button">레포트 보기</button>
     <button id="meetingViewButton" class="tab main-report-tab report-tab" type="button">실적회의 보기</button>
+    <button id="weeklyViewButton" class="tab main-report-tab report-tab" type="button">주간 리포트</button>
     <button class="tab utility-tab" data-view="settings">기준정보 관리</button>
     <button id="otherSalesShortcut" class="tab utility-tab" data-view="otherSales" type="button">기타매출 입력</button>
   </nav>
@@ -4345,7 +4346,7 @@ window.SALES_APP_MANUAL = [
     "처음 열면 전사 기준 대시보드(올해 1월~최근월)가 바로 보입니다. 필터 줄의 ‘법인선택’ 또는 ‘제품군 선택’으로 범위를 좁힙니다.",
     [
       "‘법인선택’은 GK·GAI·GEG처럼 판매 법인 단위로, ‘제품군 선택’은 C-ARM·MAMMO·Dental·VET처럼 제품군 단위로 목표와 실적을 보여 줍니다.",
-      "위쪽 탭 네 개로 화면을 바꿉니다. 목표달성현황(목표 대비 실적), Historical Data(과거 추이), 레포트 보기(월간 보고서), 실적회의 보기(회의 자료 양식)입니다.",
+      "위쪽 탭 다섯 개로 화면을 바꿉니다. 목표달성현황(목표 대비 실적), Historical Data(과거 추이), 레포트 보기(월간 보고서), 실적회의 보기(회의 자료 양식), 주간 리포트(주간 매출 리포트 엑셀)입니다.",
       "오른쪽 위에는 ‘ⓘ 데이터 출처’, ‘집계 내려받기’, ‘매출원장 불러오기’와 ⋮ 메뉴(기준정보 관리 · 기타매출 입력)가 있습니다. 이 매뉴얼은 제목 ‘매출실적 App’ 옆 ‘? 사용 매뉴얼’로 언제든 다시 열 수 있습니다.",
       "왼쪽 위 ‘매출실적 App’을 누르면 언제든 첫 화면(전사 기준)으로 돌아갑니다. 휴대폰에서는 데이터 출처·집계 내려받기·원장 불러오기가 ⋮ 메뉴 안에 있습니다."
     ],
@@ -4446,6 +4447,21 @@ window.SALES_APP_MANUAL = [
     ],
     "화면별 사용법",
     "2026년 11월 기준으로 실적회의 파일(실적회의_202611_전사_매출)과 라인·월별 숫자를 대조했습니다. 남은 차이는 2025년 GS 증치세 처리(보류) 하나입니다."
+  ],
+  [
+    "weekly-view",
+    "주간 리포트",
+    "탭 줄의 ‘주간 리포트’를 누르면 매주 받는 주간 매출 리포트 엑셀을 주차별로 쌓아 보여 줍니다. 원장 데이터와 섞지 않고 따로 봅니다.",
+    [
+      "맨 위가 전사 매출 트렌드입니다. 올해 누계와 1Q·2Q·3Q·4Q 카드(전년 대비), 분기별 비교 그래프, 엑셀과 같은 월·분기 표 순서입니다.",
+      "그래프는 ‘분기별 비교’(분기마다 연도별 막대), ‘월별 (전년 비교)’, ‘연간 누적’ 중에서 고릅니다. 빗금은 진행 중 분기나 미확정 월입니다.",
+      "진행 중 분기는 같은 기간끼리(예: 10~11월 대 전년 10~11월) 비교합니다. 표의 분홍 칸은 엑셀에서 ‘미확정 금액’으로 표시된 달입니다.",
+      "아래에 전사 매출(전체·국내·글로벌 진척률)과 법인별 매출이 있습니다. 법인 이름을 누르면 그 법인 시트의 제품군별 실적(현지통화)을 봅니다.",
+      "받은 엑셀은 ‘주간 리포트 올리기’로 그대로 올립니다. 미리보기를 확인한 뒤 ‘팀 공유로 저장’을 누르면 모두에게 보입니다. 토큰은 원장 공유 업로드와 같습니다.",
+      "같은 주차를 다시 올리면 새 파일로 바꿔 끼웁니다. 위쪽 목록에서 지난 주차를 고를 수 있고, 법인 진척률 옆에는 지난 주차 대비 변화(%p)가 붙습니다."
+    ],
+    "화면별 사용법",
+    "주간 리포트 숫자는 확정 매출이 아니며, 단위는 억원(엑셀 백만 원 ÷ 100)입니다. 트렌드 표는 엑셀 숫자를 그대로 써서 앱의 다른 화면(원장 집계)과 조금 다를 수 있습니다."
   ],
   [
     "comparison",
@@ -6695,6 +6711,449 @@ tr.qv-click:hover td,tr.qv-click:hover th{background:#f3f6fb}
   };
   window.qtyViewActive=active;
   render();
+})();
+</script>
+<style id="weekly-view-style">
+#weeklyView{position:fixed;inset:0;z-index:200;overflow:auto;background:#e5eaf1;color:#1b1e21}
+#weeklyView[hidden]{display:none}
+body.weekly-open{overflow:hidden}
+#weeklyView .wv-toolbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;padding:10px 24px;background:rgba(17,24,39,.94);color:#eef2f7;font-size:13px}
+#weeklyView .wv-toolbar b{font-weight:600}
+#weeklyView .wv-toolbar .sp{flex:1}
+#weeklyView .wv-toolbar select{height:32px;border-radius:8px;border:1px solid #4b5563;background:#1f2937;color:#eef2f7;padding:0 10px;font:inherit}
+#weeklyView .wv-toolbar button,#weeklyView .wv-toolbar label.wv-btn{border:1px solid #4b5563;background:transparent;color:#eef2f7;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer}
+#weeklyView .wv-toolbar .primary{background:#eef2f7;color:#111827;border-color:#eef2f7;font-weight:600}
+#weeklyView .wv-toolbar input[type=file]{display:none}
+#weeklyView .wv-page{width:min(1180px,calc(100% - 32px));margin:20px auto 48px;background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(15,23,42,.08);padding:28px 32px 36px}
+#weeklyView .wv-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 16px;border-bottom:2px solid #12336c;padding-bottom:12px}
+#weeklyView .wv-head h2{margin:0;font-size:22px;letter-spacing:-.3px}
+#weeklyView .wv-head .meta{color:#5b6573;font-size:13px}
+#weeklyView .wv-head .sp{flex:1}
+#weeklyView .wv-sec{margin-top:26px}
+#weeklyView .wv-sec>h3{margin:0 0 4px;font-size:17px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#weeklyView .wv-sec>h3 small{font-size:12px;color:#5b6573;font-weight:500}
+#weeklyView .wv-note{margin:8px 0 0;font-size:12px;color:#5b6573;line-height:1.6}
+#weeklyView .wv-q{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px 0 4px}
+#weeklyView .wv-q>div{border:1px solid #dde3ec;border-radius:12px;padding:10px 12px;background:#f8fafc}
+#weeklyView .wv-q>div.total{background:#12336c;border-color:#12336c;color:#fff}
+#weeklyView .wv-q .k{font-size:12px;color:#5b6573;font-weight:600}
+#weeklyView .wv-q .total .k,#weeklyView .wv-q .total .d{color:#cfd9ea}
+#weeklyView .wv-q .v{font-size:21px;font-weight:800;margin-top:2px;letter-spacing:-.3px}
+#weeklyView .wv-q .v small{font-size:12px;font-weight:600;margin-left:2px}
+#weeklyView .wv-q .d{font-size:12px;color:#5b6573;margin-top:2px}
+#weeklyView .up{color:#0f7b4d}#weeklyView .dn{color:#c2410c}
+#weeklyView .total .up{color:#8ff0bf}#weeklyView .total .dn{color:#ffc09a}
+#weeklyView .wv-seg{display:inline-flex;gap:4px;background:#eef2f7;border-radius:999px;padding:3px;margin:10px 0 2px}
+#weeklyView .wv-seg button{border:0;background:transparent;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;color:#475467;cursor:pointer}
+#weeklyView .wv-seg button.on{background:#12336c;color:#fff}
+#weeklyView .wv-chart{overflow-x:auto;margin-top:6px}
+#weeklyView .wv-chart svg{display:block;width:100%;height:auto}
+@media(max-width:760px){#weeklyView .wv-chart svg{width:720px;max-width:none}}
+#weeklyView .wv-chart text{font-family:inherit}
+#weeklyView .wv-lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#475467;margin-top:4px}
+#weeklyView .wv-lg i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+#weeklyView .wv-scroll{overflow-x:auto;margin-top:12px}
+#weeklyView table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+#weeklyView .wv-trend{font-size:12px}#weeklyView .wv-trend th,#weeklyView .wv-trend td{padding:5px 5px}
+#weeklyView th,#weeklyView td{border:1px solid #d6dde7;padding:6px 8px;text-align:right;white-space:nowrap}
+#weeklyView th{background:#f1f4f8;font-weight:700;text-align:center}
+#weeklyView td.l{text-align:left}
+#weeklyView .wv-trend th.qh,#weeklyView .wv-trend td.qc{background:#eef3fb;font-weight:700}
+#weeklyView .wv-trend tr.cur td{background:#fff8c5;font-weight:700}
+#weeklyView .wv-trend tr.cur td.qc{background:#f6ec9c}
+#weeklyView .wv-trend td.pend{background:#fbe5d6!important}
+#weeklyView .wv-trend tr.yoy td{background:#fff;font-size:12px;font-weight:600}
+#weeklyView .wv-pendkey{display:inline-block;width:14px;height:10px;background:#fbe5d6;border:1px solid #e8c6ad;vertical-align:-1px;margin-right:4px}
+#weeklyView .wv-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+#weeklyView .wv-card{border:1px solid #dde3ec;border-radius:12px;padding:12px 14px}
+#weeklyView .wv-card h4{margin:0;font-size:14px;display:flex;justify-content:space-between}
+#weeklyView .wv-card .big{font-size:24px;font-weight:800;margin:4px 0 0}
+#weeklyView .wv-card .sub{font-size:12px;color:#5b6573}
+#weeklyView .wv-bar{height:8px;background:#e7ecf3;border-radius:99px;overflow:hidden;margin:8px 0}
+#weeklyView .wv-bar i{display:block;height:100%;background:#12336c;border-radius:99px}
+#weeklyView .wv-bar i.over{background:#0f7b4d}
+#weeklyView .wv-mini{width:100%;font-size:12px;margin-top:4px}
+#weeklyView .wv-mini td{border:0;border-top:1px solid #eef1f5;padding:4px 2px}
+#weeklyView .wv-corp td.name{text-align:left;font-weight:700}
+#weeklyView .wv-corp tr.child td.name{padding-left:22px;font-weight:500;color:#344054}
+#weeklyView .wv-corp tr.sum td{background:#f1f4f8;font-weight:800}
+#weeklyView .wv-corp tr.click{cursor:pointer}
+#weeklyView .wv-corp tr.click:hover td{background:#f5f8fd}
+#weeklyView .wv-corp td.name .more{font-size:11px;color:#18448e;font-weight:600;margin-left:6px}
+#weeklyView .wv-corp .rate{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+#weeklyView .wv-corp .rate .wv-bar{width:90px;margin:0}
+#weeklyView .wv-corp .wow{font-size:11px;margin-left:4px}
+#weeklyView .wv-empty{padding:40px 10px;text-align:center;color:#5b6573;line-height:1.8}
+#weeklyView .wv-upload{margin-top:14px;border:1px solid #c9d6ea;background:#f5f8fd;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.6}
+#weeklyView .wv-upload .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+#weeklyView .wv-upload input[type=password]{flex:1;min-width:220px;height:34px;border:1px solid #c9d2df;border-radius:8px;padding:0 10px;font:inherit}
+#weeklyView .wv-upload button{height:34px;border-radius:999px;border:1px solid #12336c;background:#fff;color:#12336c;padding:0 14px;font:inherit;font-weight:600;cursor:pointer}
+#weeklyView .wv-upload button.primary{background:#12336c;color:#fff}
+#weeklyView .wv-upload .err{color:#b42318}#weeklyView .wv-upload .ok{color:#0f7b4d}
+#weeklyPop{position:fixed;inset:0;z-index:260;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+#weeklyPop[hidden]{display:none}
+#weeklyPop .box{background:#fff;border-radius:14px;max-width:760px;width:100%;max-height:86vh;overflow:auto;padding:18px 20px;position:relative;font-size:13px}
+#weeklyPop h3{margin:0 0 2px;font-size:16px}
+#weeklyPop .x{position:absolute;right:12px;top:8px;border:0;background:none;font-size:22px;cursor:pointer;color:#5b6573}
+#weeklyPop h4{margin:14px 0 6px;font-size:14px}
+#weeklyPop table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+#weeklyPop th,#weeklyPop td{border:1px solid #d6dde7;padding:5px 8px;text-align:right;white-space:nowrap}
+#weeklyPop th{background:#f1f4f8;text-align:center}
+#weeklyPop td.l{text-align:left}
+#weeklyPop tr.sum td{background:#f1f4f8;font-weight:700}
+@media(max-width:760px){
+  #weeklyView .wv-page{padding:18px 14px 28px;width:calc(100% - 16px);margin:12px auto 40px}
+  #weeklyView .wv-toolbar{padding:8px 12px}
+  #weeklyView .wv-q{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #weeklyView .wv-q>div.total{grid-column:1/-1}
+  #weeklyView .wv-cards{grid-template-columns:1fr}
+  #weeklyView .wv-head h2{font-size:18px}
+}
+@media print{body.weekly-open>*:not(#weeklyView){display:none!important}#weeklyView{position:static;overflow:visible;background:#fff}#weeklyView .wv-toolbar,#weeklyView .wv-seg,#weeklyView .wv-upload{display:none}#weeklyView .wv-page{box-shadow:none;margin:0;width:auto;padding:0}@page{size:A4 landscape;margin:10mm}}
+</style>
+<div id="weeklyView" hidden role="dialog" aria-label="주간 리포트"></div>
+<div id="weeklyPop" hidden></div>
+<script id="weekly-view-script">
+(function(){
+  // 주간 리포트: 매주 받는 '주간 매출 리포트' 엑셀을 그대로 올려 주차별로 쌓아 보여 줍니다.
+  // 데이터는 data/weekly/(index.json + 주차별 JSON)에 저장하고, 원장 데이터와는 섞지 않습니다.
+  const view=document.getElementById('weeklyView'),pop=document.getElementById('weeklyPop');
+  const REPO={owner:'thdtpal9812-code',repo:'sales-summary',branch:'main',dir:'data/weekly'};
+  const TOKEN_KEY='genoray.githubToken';
+  const API='https://api.github.com/repos/'+REPO.owner+'/'+REPO.repo+'/contents/';
+  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const num=v=>typeof v==='number'&&isFinite(v)?v:(typeof v==='string'&&v.trim()!==''&&isFinite(+v.replace(/,/g,''))?+v.replace(/,/g,''):null);
+  const eok=v=>v==null?'–':(v/100).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const loc=v=>v==null?'–':v.toLocaleString('ko-KR',{maximumFractionDigits:Math.abs(v)<100?1:0});
+  const pct=v=>v==null||!isFinite(v)?'–':(v*100).toFixed(1)+'%';
+  const chg=(a,b)=>a==null||!b?null:a/b-1;
+  const chgText=v=>v==null?'–':`<span class="${v>=0?'up':'dn'}">${v>=0?'▲':'▼'} ${Math.abs(v*100).toFixed(1)}%</span>`;
+  const MONTHS=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+  let index=null,cache={},chosen=null,chart='quarter',pending=null;
+
+  // ---------- 엑셀 해석 ----------
+  const txt=v=>String(v??'').replace(/\s+/g,' ').trim();
+  const excelDate=v=>{if(v instanceof Date)return v;const n=num(v);if(n==null)return null;return new Date(Math.round((n-25569)*864e5));};
+  const ymd=d=>d?`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`:'';
+  const fillOf=cell=>{const s=cell&&cell.s;if(!s||s.patternType!=='solid'||!s.fgColor)return '';return s.fgColor.rgb||('t'+s.fgColor.theme+':'+s.fgColor.tint)};
+  function findRow(m,re,from=0,to=m.length){for(let r=from;r<to;r++)for(let c=0;c<(m[r]||[]).length;c++)if(re.test(txt(m[r][c])))return {r,c};return null}
+  function blockRows(m,start,end){
+    // '목표' 머리글 행을 찾아 그 아래 값 행을 [라벨1, 라벨2, 값…] 형태로 읽습니다(왼쪽 표만).
+    const head=findRow(m,/^목표$/,start,end);if(!head)return [];
+    const c0=head.c,out=[];
+    for(let r=head.r+1;r<end;r++){
+      const row=m[r]||[],a=txt(row[c0-2]),b=txt(row[c0-1]);
+      const vals=Array.from({length:9},(_,i)=>num(row[c0+i]));
+      if(!a&&!b)continue;
+      if(vals.every(v=>v==null))continue;
+      out.push({a,b,v:vals});
+    }
+    return out;
+  }
+  const triple=v=>({t:v[0],a:v[1],r:v[2]});
+  function parseBody(ws){
+    const m=XLSX.utils.sheet_to_json(ws,{header:1,defval:null,raw:true});
+    // sheet_to_json 행 번호는 시트 범위 시작(!ref)부터 셉니다. 서식(미확정 색)은 실제 셀 주소로 읽습니다.
+    const rg=XLSX.utils.decode_range(ws['!ref']||'A1'),at=(r,c)=>ws[XLSX.utils.encode_cell({r:r+rg.s.r,c:c+rg.s.c})];
+    const titleAt=findRow(m,/\d+\s*월\s*\d+\s*주차/,0,6);if(!titleAt)throw new Error("'○월 ○주차' 제목을 찾지 못했습니다.");
+    const t=txt(m[titleAt.r][titleAt.c]).match(/(\d+)\s*월\s*(\d+)\s*주차/);
+    const baseAt=findRow(m,/^기준일/,0,6);let base=null;
+    if(baseAt){const row=m[baseAt.r];for(let c=baseAt.c+1;c<row.length;c++){if(row[c]!=null){base=excelDate(row[c]);break}}}
+    const s1=findRow(m,/^1\.\s*전사/),s2=findRow(m,/^2\.\s*법인/),s3=findRow(m,/^3\.\s*전사.*트렌드/);
+    if(!s1||!s2||!s3)throw new Error("'1. 전사 매출 · 2. 법인별 매출 · 3. 전사 매출 트렌드' 구역을 찾지 못했습니다.");
+    // 1. 전사 매출
+    let grp='';const company=[];
+    for(const x of blockRows(m,s1.r,s2.r)){if(x.a)grp=x.a;company.push({group:grp,sub:x.b||x.a,m:triple(x.v),cum:triple(x.v.slice(3)),y:triple(x.v.slice(6))})}
+    // 2. 법인별 매출
+    let parent='';const corps=[];
+    for(const x of blockRows(m,s2.r,s3.r)){
+      if(x.a){parent=x.a;corps.push({name:x.a,parent:'',m:triple(x.v),cum:triple(x.v.slice(3)),y:triple(x.v.slice(6))})}
+      else corps.push({name:x.b,parent,m:triple(x.v),cum:triple(x.v.slice(3)),y:triple(x.v.slice(6))});
+    }
+    // 3. 전사 매출 트렌드 (월·분기·합계, 미확정 칸 표시)
+    const head=findRow(m,/^1월$/,s3.r,m.length);if(!head)throw new Error('트렌드 표의 월 머리글을 찾지 못했습니다.');
+    const cols=[];for(let c=head.c;c<(m[head.r]||[]).length;c++){const l=txt(m[head.r][c]);if(!l)break;cols.push({c,l})}
+    const legend=findRow(m,/미확정/,s3.r,m.length);let pendFill='';
+    if(legend)pendFill=fillOf(at(legend.r,legend.c-1));
+    const years=[];
+    for(let r=head.r+1;r<m.length;r++){
+      const label=txt((m[r]||[])[head.c-1]),y=label.match(/^(\d{4})\s*년$/);if(!y)continue;
+      const labelFill=fillOf(at(r,head.c-1));
+      const months=[],pend=[];const q={},qPend={};let total=null;
+      for(const {c,l} of cols){
+        const v=num(m[r][c]),f=fillOf(at(r,c));
+        const mm=l.match(/^(\d+)월$/),qq=l.match(/^(\d)Q/i);
+        const isPend=v!=null&&f&&(pendFill?f===pendFill:f!==labelFill);
+        if(mm){months[+mm[1]-1]=v;if(isPend)pend.push(+mm[1])}
+        else if(qq)q[qq[1]]=v;
+        else if(/합계/.test(l))total=v;
+      }
+      years.push({year:+y[1],months:Array.from({length:12},(_,i)=>months[i]??null),pend,q,total});
+    }
+    if(!years.length)throw new Error('트렌드 표의 연도 행을 찾지 못했습니다.');
+    years.sort((a,b)=>b.year-a.year);
+    const year=base?base.getUTCFullYear():years[0].year;
+    return {year,month:+t[1],week:+t[2],baseDate:ymd(base),company,corps,trend:years};
+  }
+  function parseSheet(ws,name){
+    const m=XLSX.utils.sheet_to_json(ws,{header:1,defval:null,raw:true});
+    const unitAt=findRow(m,/단위\s*:/);const unit=unitAt?txt(m[unitAt.r][unitAt.c]).replace(/^\(|\)$/g,'').replace(/단위\s*:\s*/,''):'';
+    const sec=findRow(m,/^2\.\s*제품군/);if(!sec)return null;
+    let grp='';const rows=[];
+    for(const x of blockRows(m,sec.r,m.length)){
+      if(x.a)grp=x.a;
+      rows.push({group:grp,name:x.b||x.a,m:{t:x.v[0],a:x.v[1],r:x.v[2]},y:{t:x.v[3],a:x.v[4],r:x.v[5]}});
+    }
+    return rows.length?{name:name.replace(/^\s*\d+\.\s*/,'').trim(),unit,rows}:null;
+  }
+  function parseWorkbook(wb){
+    const bodyName=wb.SheetNames.find(n=>/본문/.test(n))||wb.SheetNames[0];
+    const report=parseBody(wb.Sheets[bodyName]);
+    report.sheets=wb.SheetNames.filter(n=>n!==bodyName&&!/환율|기타/.test(n)).map(n=>parseSheet(wb.Sheets[n],n)).filter(Boolean);
+    report.id=`${report.year}-${String(report.month).padStart(2,'0')}-w${report.week}`;
+    return report;
+  }
+  window.weeklyParse=parseWorkbook;
+
+  // ---------- 불러오기 ----------
+  const sortKey=e=>e.year*1000+e.month*10+e.week;
+  async function loadIndex(){
+    if(index)return index;
+    try{const res=await fetch(REPO.dir+'/index.json?v='+Date.now(),{cache:'no-store'});index=res.ok?await res.json():{reports:[]}}catch{index={reports:[]}}
+    index.reports=(index.reports||[]).sort((a,b)=>sortKey(b)-sortKey(a));
+    return index;
+  }
+  async function loadReport(entry){
+    if(cache[entry.id])return cache[entry.id];
+    const res=await fetch(REPO.dir+'/'+entry.file+'?v='+Date.now(),{cache:'no-store'});
+    if(!res.ok)throw new Error('주간 리포트 파일을 불러오지 못했습니다 ('+res.status+')');
+    return cache[entry.id]=await res.json();
+  }
+
+  // ---------- 그리기 ----------
+  const COLORS={cur:'#12336c',prev:'#e08a2c'};
+  const oldShade=i=>['#c7d0dc','#b4bfcd','#a2afc0','#8f9eb2','#7d8ea5'][i]||'#c7d0dc';
+  const sum=a=>a.reduce((n,v)=>n+(v||0),0);
+  // 휴대폰에서는 글자가 작아지지 않도록 좁은 그림을 원래 크기로 그리고 옆으로 밀어 봅니다.
+  const narrow=()=>innerWidth<=760;
+  function quarterVals(y){return [1,2,3,4].map(q=>{const ms=y.months.slice((q-1)*3,q*3);const has=ms.some(v=>v!=null);return has?sum(ms):null})}
+  function quarterChart(years){
+    const ys=years.slice().sort((a,b)=>a.year-b.year),cur=ys.at(-1),prev=ys.at(-2);
+    const W=narrow()?720:1080,H=330,L=54,R=14,T=26,B=58,gw=(W-L-R)/4,n=ys.length,bw=Math.min(30,(gw-36)/n);
+    const qv=ys.map(quarterVals),max=Math.max(...qv.flat().filter(v=>v!=null))*1.12,y=v=>T+(H-T-B)*(1-v/max);
+    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="분기별 매출 연도 비교"><defs><pattern id="wvHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#c9d6ea"/><rect width="3" height="6" fill="${COLORS.cur}"/></pattern></defs>`;
+    const step=max>30000?10000:5000;
+    for(let v=0;v<=max;v+=step)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e6eaf0"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="#667085">${(v/100).toLocaleString('ko-KR')}</text>`;
+    const lastMonth=cur.months.reduce((n,v,i)=>v!=null?i+1:n,0),curQ=Math.ceil(lastMonth/3);
+    for(let q=0;q<4;q++){
+      const gx=L+q*gw,x0=gx+(gw-n*bw-(n-1)*3)/2;
+      if(q%2===1)s+=`<rect x="${gx}" y="${T-6}" width="${gw}" height="${H-T-B+6}" fill="#f7f9fc"/>`;
+      ys.forEach((yr,i)=>{
+        const v=qv[i][q];if(v==null)return;
+        const partial=yr===cur&&q+1===curQ&&lastMonth%3!==0;
+        const isCur=yr===cur,isPrev=yr===prev;
+        const fill=isCur?(partial?'url(#wvHatch)':COLORS.cur):isPrev?COLORS.prev:oldShade(i);
+        const x=x0+i*(bw+3);
+        s+=`<rect x="${x}" y="${y(v)}" width="${bw}" height="${y(0)-y(v)}" rx="3" fill="${fill}"><title>${yr.year}년 ${q+1}Q${partial?` (${(q*3+1)}~${lastMonth}월)`:''}: ${eok(v)}억</title></rect>`;
+        if(isCur||isPrev)s+=`<text x="${x+bw/2}" y="${y(v)-6}" text-anchor="middle" font-size="${isCur?12.5:11}" font-weight="${isCur?800:600}" fill="${isCur?COLORS.cur:'#b45f12'}">${Math.round(v/100)}</text>`;
+      });
+      // 분기 이름과 전년 대비
+      const cv=qv[n-1][q];let line2='';
+      if(cv!=null&&prev){
+        const partial=q+1===curQ&&lastMonth%3!==0;
+        const base=partial?sum(prev.months.slice(q*3,lastMonth)):qv[n-2][q];
+        const c=chg(cv,base);
+        line2=c==null?'':`<tspan x="${gx+gw/2}" dy="17" font-size="12" font-weight="700" fill="${c>=0?'#0f7b4d':'#c2410c'}">${partial?'동기 ':'전년 '}${c>=0?'+':''}${(c*100).toFixed(1)}%</tspan>`;
+      }
+      const partial=q+1===curQ&&lastMonth%3!==0;
+      s+=`<text x="${gx+gw/2}" y="${H-B+20}" text-anchor="middle" font-size="14" font-weight="800" fill="#1b1e21">${q+1}Q${partial?` <tspan font-size="11" font-weight="600" fill="#667085">(${q*3+1}~${lastMonth}월 진행 중)</tspan>`:''}${line2}</text>`;
+    }
+    s+=`<text x="${L-8}" y="${T-12}" text-anchor="end" font-size="11" fill="#667085">억원</text></svg>`;
+    const lg=ys.map((yr,i)=>`<span><i style="background:${yr===cur?COLORS.cur:yr===prev?COLORS.prev:oldShade(i)}"></i>${yr.year}년</span>`).join('');
+    return {svg:s,legend:lg+`<span><i style="background:repeating-linear-gradient(45deg,${COLORS.cur} 0 3px,#c9d6ea 3px 6px)"></i>진행 중 분기</span>`};
+  }
+  function monthChart(years){
+    const ys=years.slice().sort((a,b)=>a.year-b.year),cur=ys.at(-1),prev=ys.at(-2);
+    const W=narrow()?720:1080,H=320,L=54,R=14,T=26,B=56,cw=(W-L-R)/12;
+    const all=[...cur.months,...(prev?prev.months:[])].filter(v=>v!=null),max=Math.max(...all)*1.15,y=v=>T+(H-T-B)*(1-v/max);
+    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 매출 전년 비교"><defs><pattern id="wvHatch2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#c9d6ea"/><rect width="3" height="6" fill="${COLORS.cur}"/></pattern></defs>`;
+    for(let q=0;q<4;q++){if(q%2===1)s+=`<rect x="${L+q*3*cw}" y="${T-6}" width="${3*cw}" height="${H-T-B+6}" fill="#f7f9fc"/>`;s+=`<text x="${L+(q*3+1.5)*cw}" y="${H-12}" text-anchor="middle" font-size="13" font-weight="800" fill="#1b1e21">${q+1}Q</text>`}
+    const step=max>12000?4000:2000;
+    for(let v=0;v<=max;v+=step)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e6eaf0"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="#667085">${(v/100).toLocaleString('ko-KR')}</text>`;
+    cur.months.forEach((v,i)=>{if(v==null)return;const x=L+i*cw+cw*.2,pend=cur.pend.includes(i+1);
+      s+=`<rect x="${x}" y="${y(v)}" width="${cw*.6}" height="${y(0)-y(v)}" rx="3" fill="${pend?'url(#wvHatch2)':COLORS.cur}"><title>${cur.year}년 ${i+1}월: ${eok(v)}억${pend?' (미확정)':''}</title></rect><text x="${x+cw*.3}" y="${y(v)-6}" text-anchor="middle" font-size="12" font-weight="800" fill="${COLORS.cur}">${Math.round(v/100)}</text>`});
+    if(prev){const pts=prev.months.map((v,i)=>v==null?null:[L+(i+.5)*cw,y(v)]).filter(Boolean);
+      s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${COLORS.prev}" stroke-width="2.5"/>`+pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${COLORS.prev}"><title>${prev.year}년 ${i+1}월: ${eok(prev.months[i])}억</title></circle>`).join('')}
+    for(let i=0;i<12;i++)s+=`<text x="${L+(i+.5)*cw}" y="${H-B+18}" text-anchor="middle" font-size="12" fill="#475467">${i+1}월</text>`;
+    s+=`<text x="${L-8}" y="${T-12}" text-anchor="end" font-size="11" fill="#667085">억원</text></svg>`;
+    return {svg:s,legend:`<span><i style="background:${COLORS.cur}"></i>${cur.year}년</span><span><i style="background:repeating-linear-gradient(45deg,${COLORS.cur} 0 3px,#c9d6ea 3px 6px)"></i>${cur.year}년 미확정</span>${prev?`<span><i style="background:${COLORS.prev};height:3px"></i>${prev.year}년</span>`:''}`};
+  }
+  function cumChart(years){
+    const ys=years.slice().sort((a,b)=>a.year-b.year),cur=ys.at(-1),prev=ys.at(-2);
+    const W=narrow()?720:1080,H=320,L=54,R=90,T=20,B=40,cw=(W-L-R)/11;
+    const series=ys.map(yr=>{let c=0;return yr.months.map(v=>v==null?null:(c+=v))});
+    const max=Math.max(...series.flat().filter(v=>v!=null))*1.06,y=v=>T+(H-T-B)*(1-v/max);
+    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="연간 누적 매출 추이">`;
+    for(let v=0;v<=max;v+=20000)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e6eaf0"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="#667085">${(v/100).toLocaleString('ko-KR')}</text>`;
+    [3,6,9].forEach(mo=>s+=`<line x1="${L+(mo-1)*cw}" x2="${L+(mo-1)*cw}" y1="${T}" y2="${H-B}" stroke="#dfe5ee" stroke-dasharray="3 4"/>`);
+    const labels=[];
+    ys.forEach((yr,i)=>{const pts=series[i].map((v,j)=>v==null?null:[L+j*cw,y(v)]).filter(Boolean);if(!pts.length)return;
+      const col=yr===cur?COLORS.cur:yr===prev?COLORS.prev:oldShade(i),w=yr===cur||yr===prev?3:1.6;
+      s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
+      const last=pts.at(-1);labels.push({x:last[0]+6,y:last[1]+4,t:`${String(yr.year).slice(2)}년 ${Math.round(series[i].filter(v=>v!=null).at(-1)/100)}`,col:col===oldShade(i)?'#8a95a3':col,bold:w===3});});
+    labels.sort((a,b)=>a.y-b.y);for(let i=1;i<labels.length;i++)if(labels[i].x===labels[i-1].x&&labels[i].y-labels[i-1].y<16)labels[i].y=labels[i-1].y+16;
+    labels.forEach(l=>s+=`<text x="${l.x}" y="${l.y}" font-size="12" font-weight="${l.bold?800:500}" fill="${l.col}">${l.t}</text>`);
+    for(let i=0;i<12;i++)s+=`<text x="${L+i*cw}" y="${H-B+18}" text-anchor="middle" font-size="12" fill="#475467">${i+1}월</text>`;
+    s+=`</svg>`;
+    return {svg:s,legend:`<span><i style="background:${COLORS.cur};height:3px"></i>${cur.year}년</span>${prev?`<span><i style="background:${COLORS.prev};height:3px"></i>${prev.year}년</span>`:''}<span><i style="background:#a2afc0;height:3px"></i>그 이전</span><span>· 해마다 1월부터 쌓은 누계</span>`};
+  }
+  function trendSection(r){
+    const ys=r.trend.slice().sort((a,b)=>b.year-a.year),cur=ys[0],prev=ys[1];
+    const lastMonth=cur.months.reduce((n,v,i)=>v!=null?i+1:n,0),curQ=Math.ceil(lastMonth/3);
+    const cq=quarterVals(cur),pq=prev?quarterVals(prev):[];
+    const ytd=sum(cur.months),pytd=prev?sum(prev.months.slice(0,lastMonth)):null;
+    const qCards=[1,2,3,4].map(q=>{
+      const v=cq[q-1];if(v==null)return `<div><div class="k">${q}Q</div><div class="v" style="color:#98a2b3">–</div><div class="d">아직 없음</div></div>`;
+      const partial=q===curQ&&lastMonth%3!==0,base=partial&&prev?sum(prev.months.slice((q-1)*3,lastMonth)):pq[q-1];
+      const pend=cur.pend.some(m=>Math.ceil(m/3)===q);
+      return `<div><div class="k">${q}Q${partial?` · ${(q-1)*3+1}~${lastMonth}월`:''}${pend?' · 미확정 포함':''}</div><div class="v">${eok(v)}<small>억</small></div><div class="d">${partial?'전년 동기':'전년'} ${eok(base)}억 · ${chgText(chg(v,base))}</div></div>`}).join('');
+    const charts={quarter:quarterChart,month:monthChart,cum:cumChart},c=charts[chart](r.trend);
+    const rows=ys.map((y,i)=>{
+      const cells=[];for(let q=0;q<4;q++){for(let k=0;k<3;k++){const mi=q*3+k,v=y.months[mi];cells.push(`<td class="${i===0&&y.pend.includes(mi+1)?'pend':''}">${v==null?'':eok(v)}</td>`)}const qv=quarterVals(y)[q];cells.push(`<td class="qc">${qv==null?'':eok(qv)}</td>`)}
+      const tot=y.months.some(v=>v!=null)?sum(y.months):null;
+      return `<tr class="${i===0?'cur':''}"><td class="l">${y.year}년</td>${cells.join('')}<td class="qc">${eok(tot)}</td></tr>`+(i===0&&prev?`<tr class="yoy"><td class="l">전년 대비</td>${Array.from({length:4},(_,q)=>{const ms=[0,1,2].map(k=>{const mi=q*3+k,v=y.months[mi];return `<td>${v==null?'':chgText(chg(v,prev.months[mi]))}</td>`}).join('');const qv=cq[q];const partial=q+1===curQ&&lastMonth%3!==0;const base=partial?sum(prev.months.slice(q*3,lastMonth)):pq[q];return ms+`<td class="qc">${qv==null?'':chgText(chg(qv,base))}</td>`}).join('')}<td class="qc">${chgText(chg(ytd,pytd))}</td></tr>`:'');
+    }).join('');
+    const head=`<tr><th>구분</th>${[1,2,3,4].map(q=>MONTHS.slice((q-1)*3,q*3).map(m=>`<th>${m}</th>`).join('')+`<th class="qh">${q}Q 합계</th>`).join('')}<th class="qh">합계</th></tr>`;
+    return `<section class="wv-sec"><h3>전사 매출 트렌드 <small>분기 흐름 · 단위 억원 · ‘3. 전사 매출 트렌드’ 표 기준</small></h3>
+      <div class="wv-q"><div class="total"><div class="k">${cur.year}년 누계 · 1~${lastMonth}월</div><div class="v">${eok(ytd)}<small>억</small></div><div class="d">전년 동기 ${eok(pytd)}억 · ${chgText(chg(ytd,pytd))}</div></div>${qCards}</div>
+      <div class="wv-seg" role="tablist">${[['quarter','분기별 비교'],['month','월별 (전년 비교)'],['cum','연간 누적']].map(([k,l])=>`<button type="button" data-chart="${k}" class="${chart===k?'on':''}">${l}</button>`).join('')}</div>
+      <div class="wv-chart">${c.svg}</div><div class="wv-lg">${c.legend}</div>
+      <div class="wv-scroll"><table class="wv-trend"><thead>${head}</thead><tbody>${rows}</tbody></table></div>
+      <p class="wv-note"><span class="wv-pendkey"></span>미확정 금액 · 월별 매출은 익월 말 확정되어 반영됩니다. 이 표는 주간 리포트 숫자를 그대로 쓰며, 앱의 다른 화면(원장 집계)과 조금 다를 수 있습니다.</p></section>`;
+  }
+  const bar=r=>`<div class="wv-bar"><i class="${r>=1?'over':''}" style="width:${Math.max(0,Math.min(100,(r||0)*100))}%"></i></div>`;
+  function companySection(r){
+    const groups=[...new Set(r.company.map(x=>x.group))];
+    const cards=groups.map(g=>{
+      const rows=r.company.filter(x=>x.group===g),tot=rows.find(x=>/계/.test(x.sub))||rows.at(-1),parts=rows.filter(x=>x!==tot);
+      const yr=tot.y.t?tot.y.a/tot.y.t:null;
+      return `<div class="wv-card"><h4><span>${esc(g)}</span><span>${pct(yr)}</span></h4><div class="big">${eok(tot.y.a)}<small style="font-size:13px"> / ${eok(tot.y.t)}억</small></div>${bar(yr)}
+        <div class="sub">${r.month}월 목표 ${eok(tot.m.t)}억 · 실적 ${tot.m.a?eok(tot.m.a)+'억 ('+pct(tot.m.a/tot.m.t)+')':'집계 전'}</div>
+        <table class="wv-mini"><tbody>${parts.map(p=>`<tr><td class="l">${esc(p.sub==='M'?'Medical':p.sub==='D'?'Dental':p.sub)}</td><td>${eok(p.y.a)} / ${eok(p.y.t)}억</td><td><b>${pct(p.y.t?p.y.a/p.y.t:null)}</b></td></tr>`).join('')}</tbody></table></div>`}).join('');
+    return `<section class="wv-sec"><h3>전사 매출 <small>연간 목표 대비 진척 · 단위 억원 · 확정 매출 아님</small></h3><div class="wv-cards">${cards}</div></section>`;
+  }
+  const SHEETS_FOR={'국내':['메디컬국내','덴탈국내'],'GK':['메디컬글로벌','덴탈글로벌'],'GAI':['GAI-US','GAI-LATAM'],'US':['GAI-US'],'LATAM':['GAI-LATAM'],'GEG':['GEG'],'GJ':['GJ'],'GT':['GT'],'GS':['GS']};
+  function corpSection(r,prevR){
+    const prevMap=new Map((prevR?.corps||[]).map(c=>[c.parent+'|'+c.name,c]));
+    const body=r.corps.map(c=>{
+      const sheets=(SHEETS_FOR[c.name]||[]).filter(n=>r.sheets.some(s=>s.name===n));
+      const rate=c.y.t?c.y.a/c.y.t:null,p=prevMap.get(c.parent+'|'+c.name);
+      const wow=p&&p.y.t&&c.y.t?rate-p.y.a/p.y.t:null;
+      const cls=[c.parent?'child':'',/합계/.test(c.name)?'sum':'',sheets.length?'click':''].join(' ');
+      return `<tr class="${cls}" ${sheets.length?`data-corp="${esc(c.name)}" tabindex="0"`:''}><td class="name">${esc(c.name)}${sheets.length?'<span class="more">제품군 ›</span>':''}</td><td>${eok(c.m.t)}</td><td>${c.m.a?eok(c.m.a):'–'}</td><td>${eok(c.y.t)}</td><td>${eok(c.y.a)}</td><td><div class="rate">${bar(rate)}<b>${pct(rate)}</b>${wow!=null&&Math.abs(wow)>=0.0005?`<span class="wow ${wow>=0?'up':'dn'}">${wow>=0?'+':''}${(wow*100).toFixed(1)}%p</span>`:''}</div></td></tr>`}).join('');
+    return `<section class="wv-sec"><h3>법인별 매출 <small>단위 억원 · 확정 매출 아님${prevR?` · 진척률 옆 숫자는 지난 주차(${prevR.month}월 ${prevR.week}주차) 대비`:''}</small></h3>
+      <div class="wv-scroll"><table class="wv-corp"><thead><tr><th rowspan="2">구분</th><th colspan="2">${r.month}월 당월</th><th colspan="3">연간</th></tr><tr><th>목표</th><th>실적</th><th>목표</th><th>실적</th><th>진척률</th></tr></thead><tbody>${body}</tbody></table></div>
+      <p class="wv-note">법인 이름을 누르면 그 법인 시트의 제품군별 실적(현지통화)을 볼 수 있습니다.</p></section>`;
+  }
+  function openCorp(r,name){
+    const sheets=(SHEETS_FOR[name]||[]).map(n=>r.sheets.find(s=>s.name===n)).filter(Boolean);if(!sheets.length)return;
+    const table=s=>`<h4>${esc(s.name)} <small style="font-weight:500;color:#5b6573">단위 ${esc(s.unit)}</small></h4><table><thead><tr><th>구분</th><th>제품군</th><th>${r.month}월 목표</th><th>${r.month}월 실적</th><th>연간 목표</th><th>연간 실적</th><th>진척률</th></tr></thead><tbody>${s.rows.filter(x=>x.y.t||x.y.a||x.m.t).map(x=>`<tr class="${/계|total/i.test(x.name)?'sum':''}"><td class="l">${esc(x.group)}</td><td class="l">${esc(x.name)}</td><td>${loc(x.m.t)}</td><td>${x.m.a?loc(x.m.a):'–'}</td><td>${loc(x.y.t)}</td><td>${loc(x.y.a)}</td><td>${pct(x.y.t?x.y.a/x.y.t:null)}</td></tr>`).join('')}</tbody></table>`;
+    pop.innerHTML=`<div class="box" role="dialog" aria-label="${esc(name)} 제품군별 실적"><button class="x" type="button" aria-label="닫기">×</button><h3>${esc(name)} 제품군별 실적</h3><div style="color:#5b6573;font-size:12px">${r.year}년 ${r.month}월 ${r.week}주차 · 확정 매출 아님</div>${sheets.map(table).join('')}</div>`;
+    pop.hidden=false;pop.querySelector('.x').focus();
+  }
+  pop.addEventListener('click',e=>{if(e.target===pop||e.target.closest('.x')){pop.hidden=true;pop.innerHTML=''}});
+
+  // ---------- 업로드 ----------
+  const token=()=>(view.querySelector('#wvToken')?.value||'').trim()||localStorage.getItem(TOKEN_KEY)||'';
+  async function gh(method,url,body){
+    const res=await fetch(url,{method,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token(),'X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+    const json=await res.json().catch(()=>({}));
+    if(!res.ok){const error=new Error(json.message||('GitHub '+res.status));error.status=res.status;throw error}
+    return json;
+  }
+  const encode=text=>{const bytes=new TextEncoder().encode(text);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(bin)};
+  const decode=b64=>new TextDecoder().decode(Uint8Array.from(atob(String(b64).replace(/\s/g,'')),c=>c.charCodeAt(0)));
+  async function shaOf(path){try{return (await gh('GET',API+path+'?ref='+REPO.branch)).sha}catch(e){if(e.status===404)return null;throw e}}
+  async function save(report,fileName){
+    const user=await gh('GET','https://api.github.com/user');
+    const input=view.querySelector('#wvToken');if(input&&input.value.trim()){localStorage.setItem(TOKEN_KEY,input.value.trim());input.value=''}
+    const file=report.id+'.json',path=REPO.dir+'/'+file;
+    const label=`${report.year}년 ${report.month}월 ${report.week}주차`;
+    await gh('PUT',API+path,{message:`주간 리포트 업로드: ${label}`,content:encode(JSON.stringify(report)),branch:REPO.branch,...(await shaOf(path).then(sha=>sha?{sha}:{}))});
+    const entry={id:report.id,file,year:report.year,month:report.month,week:report.week,baseDate:report.baseDate,fileName,uploader:user.login,uploadedAt:new Date().toISOString()};
+    for(let attempt=0;attempt<3;attempt++){
+      let sha=null,data={reports:[]};
+      try{const f=await gh('GET',API+REPO.dir+'/index.json?ref='+REPO.branch);sha=f.sha;data=JSON.parse(decode(f.content))}catch(e){if(e.status!==404)throw e}
+      data.reports=(data.reports||[]).filter(x=>x.id!==entry.id);data.reports.push(entry);data.reports.sort((a,b)=>sortKey(b)-sortKey(a));
+      try{await gh('PUT',API+REPO.dir+'/index.json',{message:`주간 리포트 목록 갱신: ${label}`,content:encode(JSON.stringify(data,null,1)+'\n'),branch:REPO.branch,...(sha?{sha}:{})});index=data;cache[entry.id]=report;return entry}
+      catch(e){if(e.status!==409&&e.status!==422)throw e}
+    }
+    throw new Error('다른 사람이 동시에 저장하고 있습니다. 잠시 후 다시 시도해 주세요.');
+  }
+  function uploadBox(){
+    if(!pending)return '';
+    const p=pending.report,ys=p.trend[0];
+    const has=index?.reports?.some(x=>x.id===p.id);
+    return `<div class="wv-upload"><b>${esc(pending.fileName)}</b> → <b>${p.year}년 ${p.month}월 ${p.week}주차</b>${p.baseDate?` · 기준일 ${esc(p.baseDate)}`:''} · ${ys.year}년 누계 ${eok(sum(ys.months))}억 · 법인 ${p.corps.length}줄 · 제품군 시트 ${p.sheets.length}개${has?'<br><b>같은 주차가 이미 있어 이 파일로 바꿔 끼웁니다.</b>':''}
+      <div class="row">${localStorage.getItem(TOKEN_KEY)?'':'<input id="wvToken" type="password" autocomplete="off" placeholder="GitHub 접근 토큰 (ghp_…) · 원장 공유 업로드와 같은 토큰">'}<button type="button" class="primary" id="wvSave">팀 공유로 저장</button><button type="button" id="wvCancel">취소</button><span id="wvStatus">지금은 미리보기입니다. 저장하면 팀 모두에게 보입니다.</span></div></div>`;
+  }
+  async function onFile(e){
+    const file=e.target.files[0];e.target.value='';if(!file)return;
+    try{
+      const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellStyles:true,sheetStubs:true});
+      const report=parseWorkbook(wb);
+      pending={report,fileName:file.name};cache['__pending']=report;chosen='__pending';draw();
+    }catch(error){alert('주간 리포트를 읽지 못했습니다: '+error.message)}
+  }
+
+  // ---------- 화면 ----------
+  async function draw(){
+    const list=index?.reports||[];
+    let report=null,entry=null;
+    if(chosen==='__pending')report=pending.report;
+    else{entry=list.find(x=>x.id===chosen)||list[0];if(entry){chosen=entry.id;report=await loadReport(entry)}}
+    const pos=list.findIndex(x=>x.id===(report?.id));
+    const prevEntry=report?list.filter(x=>sortKey(x)<sortKey(report))[0]:null;
+    const prevR=prevEntry?await loadReport(prevEntry).catch(()=>null):null;
+    const options=(pending?[`<option value="__pending"${chosen==='__pending'?' selected':''}>미리보기 · ${pending.report.month}월 ${pending.report.week}주차</option>`]:[]).concat(list.map(x=>`<option value="${esc(x.id)}"${x.id===chosen?' selected':''}>${x.year}년 ${x.month}월 ${x.week}주차</option>`)).join('');
+    const toolbar=`<div class="wv-toolbar"><b>주간 리포트</b>${options?`<select id="wvSelect" aria-label="주차">${options}</select>`:''}<span class="sp"></span><label class="wv-btn">주간 리포트 올리기<input type="file" id="wvFile" accept=".xlsx,.xls"></label>${report?'<button type="button" id="wvPrint">인쇄 / PDF로 저장</button>':''}<button type="button" id="wvClose">← 기존 화면으로 돌아가기</button></div>`;
+    let page;
+    if(!report)page=`<div class="wv-page"><div class="wv-empty">아직 올라온 주간 리포트가 없습니다.<br>위쪽 <b>주간 리포트 올리기</b>로 받은 엑셀(예: 매출실적_주간리포트_2026년_12월_1주차.xlsx)을 그대로 올려 주세요.</div></div>`;
+    else{
+      const by=entry?`올린 사람 ${esc(entry.uploader||'')} · ${esc(new Date(entry.uploadedAt).toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}))}`:'미리보기 (아직 저장 안 됨)';
+      page=`<div class="wv-page"><div class="wv-head"><h2>${report.year}년 ${report.month}월 ${report.week}주차 주간 매출 리포트</h2><span class="meta">${report.baseDate?`기준일 ${esc(report.baseDate)}`:''}</span><span class="sp"></span><span class="meta">${by}</span></div>
+        ${uploadBox()}${trendSection(report)}${companySection(report)}${corpSection(report,prevR)}
+        <p class="wv-note">※ 전사 매출·법인별 매출은 확정 매출이 아닙니다. 단위는 억원(엑셀의 백만 원 ÷ 100)이며, 법인 제품군 표는 각 시트의 현지통화 단위를 그대로 씁니다.</p></div>`;
+    }
+    const top=view.scrollTop;
+    view.innerHTML=toolbar+page;view.scrollTop=top;
+    view.querySelectorAll('.wv-chart').forEach(el=>{el.scrollLeft=el.scrollWidth});
+    view.querySelector('#wvClose').onclick=close;
+    view.querySelector('#wvFile').onchange=onFile;
+    view.querySelector('#wvPrint')?.addEventListener('click',()=>window.print());
+    view.querySelector('#wvSelect')?.addEventListener('change',e=>{chosen=e.target.value;draw()});
+    view.querySelectorAll('[data-chart]').forEach(b=>b.onclick=()=>{chart=b.dataset.chart;draw()});
+    view.querySelectorAll('tr[data-corp]').forEach(tr=>{const go=()=>openCorp(report,tr.dataset.corp);tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}});
+    view.querySelector('#wvCancel')?.addEventListener('click',()=>{pending=null;delete cache.__pending;chosen=null;draw()});
+    view.querySelector('#wvSave')?.addEventListener('click',async ev=>{
+      const st=view.querySelector('#wvStatus');
+      if(!token()){st.className='err';st.textContent='GitHub 접근 토큰을 넣어 주세요.';return}
+      ev.target.disabled=true;st.className='';st.textContent='저장하고 있습니다…';
+      try{const saved=await save(pending.report,pending.fileName);pending=null;delete cache.__pending;chosen=saved.id;await draw();}
+      catch(error){ev.target.disabled=false;st.className='err';st.textContent='저장하지 못했습니다: '+error.message+(error.status===401?' (토큰 확인)':error.status===403||error.status===404?' (저장소 쓰기 권한 확인)':'')}
+    });
+  }
+  async function open(){
+    view.hidden=false;document.body.classList.add('weekly-open');
+    view.innerHTML='<div class="wv-toolbar"><b>주간 리포트</b><span class="sp"></span></div><div class="wv-page"><div class="wv-empty">불러오는 중…</div></div>';
+    try{await loadIndex();await draw();view.querySelector('#wvClose')?.focus()}
+    catch(error){console.error(error);view.innerHTML=`<div class="wv-toolbar"><b>주간 리포트</b><span class="sp"></span><button type="button" id="wvClose">← 돌아가기</button></div><div class="wv-page"><div class="wv-empty">주간 리포트를 열지 못했습니다: ${esc(error.message)}</div></div>`;view.querySelector('#wvClose').onclick=close}
+  }
+  function close(){view.hidden=true;view.innerHTML='';pop.hidden=true;document.body.classList.remove('weekly-open');document.getElementById('weeklyViewButton')?.focus()}
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden){pop.hidden=true;pop.innerHTML=''}else if(!view.hidden)close()});
+  const btn=document.getElementById('weeklyViewButton');
+  if(btn)btn.onclick=()=>open();
+  window.openWeeklyView=open;
 })();
 </script>
 
