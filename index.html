@@ -4371,7 +4371,7 @@ window.SALES_APP_MANUAL = [
     [
       "‘법인선택’은 GK·GAI·GEG처럼 판매 법인 단위로, ‘제품군 선택’은 C-ARM·MAMMO·Dental·VET처럼 제품군 단위로 목표와 실적을 보여 줍니다.",
       "위쪽 탭 다섯 개로 화면을 바꿉니다. 목표달성현황(목표 대비 실적), Historical Data(과거 추이), 레포트 보기(월간 보고서), 실적회의 보기(회의 자료 양식), 주간 리포트(주간 매출 리포트 엑셀)입니다.",
-      "오른쪽 위에는 ‘ⓘ 데이터 출처’, ‘집계 내려받기’, ‘매출원장 불러오기’와 ⋮ 메뉴(기준정보 관리 · 기타매출 입력)가 있습니다. 이 매뉴얼은 제목 ‘매출실적 App’ 옆 ‘? 사용 매뉴얼’로 언제든 다시 열 수 있습니다.",
+      "오른쪽 위에는 ‘ⓘ 데이터 출처’, ‘집계 내려받기’, ‘매출원장 불러오기’와 ⋮ 메뉴(화면 저장·공유 · 기준정보 관리 · 기타매출 입력)가 있습니다. 이 매뉴얼은 제목 ‘매출실적 App’ 옆 ‘? 사용 매뉴얼’로 언제든 다시 열 수 있습니다.",
       "왼쪽 위 ‘매출실적 App’을 누르면 언제든 첫 화면(전사 기준)으로 돌아갑니다. 휴대폰에서는 데이터 출처·집계 내려받기·원장 불러오기가 ⋮ 메뉴 안에 있습니다."
     ],
     "시작하기",
@@ -4577,6 +4577,18 @@ window.SALES_APP_MANUAL = [
       "팀 공유 업로드로 올린 원장이 있으면 그 구간은 업로드한 원장이 우선하고, 목록에도 함께 표시됩니다."
     ],
     "숫자 기준"
+  ],
+  [
+    "favorites",
+    "화면 저장·공유",
+    "자주 보는 조회 조건을 저장해 두거나, 같은 화면을 링크로 보냅니다.",
+    [
+      "오른쪽 위 ⋮ 메뉴에서 ‘☆ 화면 저장·공유’를 누르고 이름(예: GJ·GC·MORITA 월별)을 적어 ‘즐겨찾기 저장’을 누르면, 다음부터 목록의 ‘열기’로 같은 화면이 바로 열립니다.",
+      "저장되는 조건은 기간, 법인·제품군 선택, 법인/제품군 기준, 환율 기준, Historical 단위, 실적회의 보기 여부입니다.",
+      "‘이 화면 링크 복사’로 만든 링크를 열면 받는 사람도 같은 조건의 화면을 봅니다.",
+      "저장한 목록은 지금 쓰는 브라우저에만 남습니다. 다른 PC나 휴대폰에서는 링크로 옮기세요."
+    ],
+    "데이터 관리"
   ],
   [
     "ledger",
@@ -6365,7 +6377,8 @@ body.meeting-open{overflow:hidden}
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close()});
   document.addEventListener('click',e=>{if(!e.target.isConnected)return;if(!panel.hidden&&!panel.contains(e.target)&&e.target!==btnSrc&&e.target!==btnFav&&!btnSrc.contains(e.target)&&!btnFav.contains(e.target))close()});
   function show(kind,anchor,html){panel.innerHTML='<button type="button" class="pop-x" aria-label="닫기">×</button>'+html;panel.querySelector('.pop-x').onclick=close;panel.hidden=false;openFor=kind;place(anchor);}
-  addEventListener('resize',()=>{if(!panel.hidden)place(openFor==='src'?btnSrc:btnFav)});
+  let favAnchor=btnFav;
+  addEventListener('resize',()=>{if(!panel.hidden)place(openFor==='src'?btnSrc:favAnchor)});
 
   function sourcesHtml(){
     const m=typeof window.sharedManifest==='function'?window.sharedManifest():null;
@@ -6429,7 +6442,7 @@ body.meeting-open{overflow:hidden}
       <ul class="fav-list">${list.length?list.map((x,i)=>`<li><span>${esc(x.name)}<small>${esc(describe(x.s))}</small></span><button type="button" data-fav-open="${i}">열기</button><button type="button" data-fav-link="${i}">링크</button><button type="button" data-fav-del="${i}" aria-label="삭제">삭제</button></li>`).join(''):'<li class="fav-empty"><span><small>저장된 즐겨찾기가 없습니다. 즐겨찾기는 이 브라우저에만 저장되며, 다른 사람에게는 링크로 보내세요.</small></span></li>'}</ul>`;
   }
   function openFav(){
-    show('fav',btnFav,favHtml());
+    show('fav',favAnchor,favHtml());
     const msg=panel.querySelector('#favMsg');
     panel.querySelector('#favCopyLink').onclick=()=>copy(linkFor(snapshot()),msg);
     panel.querySelector('#favSave').onclick=()=>{const name=panel.querySelector('#favName').value.trim()||describe(snapshot());const list=readFavs();list.unshift({name,s:snapshot()});writeFavs(list);openFav();panel.querySelector('#favMsg').textContent='‘'+name+'’을(를) 저장했습니다.';};
@@ -6437,7 +6450,14 @@ body.meeting-open{overflow:hidden}
     panel.querySelectorAll('[data-fav-link]').forEach(b=>b.onclick=()=>{const x=readFavs()[+b.dataset.favLink];if(x)copy(linkFor(x.s),msg);});
     panel.querySelectorAll('[data-fav-del]').forEach(b=>b.onclick=()=>{const list=readFavs();list.splice(+b.dataset.favDel,1);writeFavs(list);openFav();});
   }
-  btnFav.onclick=()=>{if(openFor==='fav'){close();return}openFav()};
+  btnFav.onclick=()=>{if(openFor==='fav'){close();return}favAnchor=btnFav;openFav()};
+  // 오른쪽 위 버튼은 숨겨 두고(12/15 요청), ⋮ 메뉴 안에서 '화면 저장·공유'를 엽니다.
+  const moreList=document.querySelector('.more-menu-list'),moreBtn=document.querySelector('.more-menu-button');
+  if(moreList&&moreBtn){
+    const item=document.createElement('button');item.type='button';item.id='favoriteMenuItem';item.setAttribute('role','menuitem');item.textContent='☆ 화면 저장·공유';
+    item.addEventListener('click',()=>{moreList.hidden=true;moreBtn.setAttribute('aria-expanded','false');setTimeout(()=>{favAnchor=moreBtn;openFav()},0)});
+    const first=[...moreList.children].find(el=>!el.classList.contains('mobile-proxy'));moreList.insertBefore(item,first||null);
+  }
   function fromHash(){
     const m=location.hash.match(/^#view=([A-Za-z0-9_-]+)/);if(!m)return;
     try{apply(dec(m[1]))}catch(error){console.error('공유 링크를 읽지 못했습니다',error)}
