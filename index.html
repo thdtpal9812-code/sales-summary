@@ -2737,6 +2737,8 @@ function regionalCorporationName(row) {if(row.publicAggregate)return row.region|
   const [, entity, division] = match;
   // 원장 관리항목(북미·중남미·유럽·러시아)이 있으면 그 분류를 따릅니다(회의자료 기준).
   const managed = {'북미':'US','중남미':'LATAM','유럽':'Europe','러시아':'Russia'}[String(row.category||'').trim()];
+  // 푸에르토리코는 원장 관리항목과 관계없이 GAI-US로 봅니다.
+  if (entity === 'GAI' && String(row.country||'').trim() === '푸에르토리코') return [entity,'US',division].join('-');
   if (managed && (entity === 'GAI') === ['US','LATAM'].includes(managed)) return [entity,managed,division].join('-');
   const region = entity === 'GAI' ? (latamCountries.includes(row.country) ? 'LATAM' : 'US')
     : (/^(러시아|RUSSIA|RUS|RU)$/i.test(String(row.country || '').trim()) ? 'Russia' : 'Europe');
