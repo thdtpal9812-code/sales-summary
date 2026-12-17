@@ -3369,7 +3369,16 @@ function useProductBusinessTree(names){
 }
 function corporationHierarchy(names,renderRow){
   const branch=(name,keys,level,children='')=>renderRow(name,keys,level,children);
-  return ['국내','글로벌'].map(market=>{
+  // 해당 법인이 없는 쪽(국내/글로벌)은 빈 줄로 보이지 않게 뺍니다.
+  const markets=['국내','글로벌'].filter(market=>names.some(name=>name.startsWith('국내')===(market==='국내')));
+  // 법인을 골라 조회했고(예: GJ·GC·MORITA) 한쪽 시장만 남으면 '글로벌' 같은 묶음 줄 없이 고른 법인을 바로 보여 줍니다.
+  const ts=state.filters.territories||[],specific=ts.length&&!ts.some(t=>['ALL','DOMESTIC','GLOBAL'].includes(t));
+  if(specific&&markets.length===1&&markets[0]==='글로벌'){
+    const groups=[...Map.groupBy(names,parentCorporation)];
+    if(groups.length===1)return groups[0][1].map(leaf=>branch(leaf,[leaf],1)).join('');
+    return groups.map(([name,leaves])=>branch(name,leaves,1,leaves.some(leaf=>leaf!==name)?leaves.map(leaf=>branch(leaf,[leaf],2)).join(''):'')).join('');
+  }
+  return markets.map(market=>{
     const domestic=market==='국내';
     const keys=names.filter(name=>name.startsWith('국내')===domestic);
     const children=domestic
