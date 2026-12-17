@@ -4128,10 +4128,25 @@ const historicalBusinessSeries = [
 ];
 // 막대 색 구분: 제품군 선택이면 사업군별, 법인 선택이면 국내/글로벌
 const historyMarketSeries=[['Global','글로벌','#18448e'],['Domestic','국내','#76a841'],['CompanyOther','기타매출','#95a3b5']];
-function historyChartSeries(){return state.reportPerspective==='product'?historicalBusinessSeries:historyMarketSeries}
+// 법인을 골라 조회하면(예: GJ·GC·MORITA) 국내/글로벌 대신 고른 법인별로 막대 색을 나눕니다.
+const historyCorpPalette=['#18448e','#0097dd','#76a841','#e08a2c','#9a7fbf','#c05a7e','#2a9d8f','#b08d2a'];
+const historyTerritoryNames={GK:'GK',GJ:'GJ',GC:'GC',MORITA:'MORITA',US:'US',GT:'GT',LATAM:'LATAM',GS:'GS',EUROPE:'Europe',RUSSIA:'Russia'};
+function historyCorpTerritories(){const ts=state.filters.territories||[];return state.reportPerspective!=='product'&&ts.length&&!ts.some(t=>['ALL','DOMESTIC','GLOBAL'].includes(t))?ts:null}
+function historyChartSeries(){
+  if(state.reportPerspective==='product')return historicalBusinessSeries;
+  const ts=historyCorpTerritories();
+  if(!ts)return historyMarketSeries;
+  return [...ts.map((t,i)=>['T:'+t,historyTerritoryNames[t]||String(t).replace(/^CORP:/,''),historyCorpPalette[i%historyCorpPalette.length]]),['CompanyOther','기타매출','#95a3b5'],['Other','기타','#8d99a9']];
+}
 function historyChartKey(row){
   if(row.companyOtherSales||row.annualReconciliation)return 'CompanyOther';
-  return state.reportPerspective==='product'?reportBusinessSegment(row):chartSalesMarket(row);
+  if(state.reportPerspective==='product')return reportBusinessSegment(row);
+  const ts=historyCorpTerritories();
+  if(!ts)return chartSalesMarket(row);
+  if(ts.length===1)return 'T:'+ts[0];
+  const saved=state.filters.territories;
+  try{for(const t of ts){state.filters.territories=[t];if(territoryMatches(row))return 'T:'+t}}finally{state.filters.territories=saved}
+  return 'Other';
 }
 function renderHistoricalBusinessLegend(used) {
   const items=historyChartSeries().filter(([key,name])=>name&&used.has(key)).map(([,name,color])=>'<span><i style="background:'+color+(color==='#fff'?';box-shadow:inset 0 0 0 1px #6b7685':'')+'"></i>'+name+'</span>').join('');
